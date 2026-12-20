@@ -1,0 +1,42 @@
+# FINORA — Technology Stack
+
+## Tujuan dan ruang lingkup
+
+Dokumen ini mencatat technology stack FINORA yang sudah disetujui beserta aturan pemakaiannya.
+
+## Status keputusan
+
+**APPROVED (DEC-007, 20 Desember 2026).** Arsitektur: **Modular Monorepo — Two Applications**.
+
+| Lapisan | Pilihan | Status |
+|---|---|---|
+| Runtime | Node.js 24 | APPROVED |
+| Language | TypeScript | APPROVED |
+| Frontend | Next.js (`apps/web`) | APPROVED |
+| Backend | NestJS REST API (`apps/api`) | APPROVED |
+| Shared API contracts | `packages/contracts` | APPROVED |
+| Shared utilities | `packages/shared` | APPROVED |
+| Database | PostgreSQL, satu database | APPROVED; versi OPEN (DEC-031) |
+| ORM | Prisma ORM 7 | APPROVED |
+| Validation (API) | class-validator dan class-transformer pada DTO NestJS | APPROVED (DEC-018) |
+| API contract | OpenAPI/Swagger | APPROVED (DEC-018) |
+| Authentication | Session cookie, Argon2id, CSRF protection, rate limiting | APPROVED (DEC-009) |
+| Cache/queue | Tidak ada; Redis bukan dependency wajib MVP | APPROVED |
+| Deployment | VPS | APPROVED |
+| Package manager, workspace tool, test framework, lint/format, CI | — | OPEN (DEC-036) |
+| Email delivery | — | OPEN (DEC-034) |
+
+## Aturan arsitektur
+
+- Satu repository, satu PostgreSQL database.
+- Dua aplikasi dengan proses runtime terpisah: `apps/web` dan `apps/api`.
+- Business logic hanya berada di NestJS.
+- Frontend tidak boleh mengakses Prisma atau PostgreSQL secara langsung; seluruh data melalui REST API.
+- Tidak menggunakan microservices untuk MVP.
+- Jangan menambahkan infrastruktur atau dependency tanpa kebutuhan nyata. Setiap dependency baru disertai alasan.
+
+## Jangan lakukan
+
+- Menambahkan teknologi hanya karena tren.
+- Menyimpan secret di repository.
+- Menempatkan aturan bisnis atau perhitungan keuangan di `apps/web` atau `packages/shared`.

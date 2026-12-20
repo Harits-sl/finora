@@ -1,0 +1,64 @@
+# FINORA Documentation
+
+Dokumentasi resmi perencanaan dan pengembangan FINORA, aplikasi **Personal Finance Management** berbasis web.
+
+## Status
+
+Dokumentasi ini diselaraskan dengan **FINORA — Project Final Rules** (`../CLAUDE.md`) pada 20 Desember 2026. Keputusan yang sudah disetujui berstatus APPROVED di ADR; hal yang belum diputuskan berstatus OPEN dan dirujuk dengan nomor DEC di [`07-decisions/architecture-decision-records.md`](07-decisions/architecture-decision-records.md).
+
+Belum ada kode aplikasi yang diimplementasikan. Skema, endpoint, dan struktur folder berstatus rancangan sampai difinalisasi pada tahap Implementation Blueprint.
+
+## Struktur
+
+| Folder | Isi |
+|---|---|
+| [`01-product/`](01-product/) | [Project overview](01-product/project-overview.md), [PRD](01-product/product-requirements.md), [MVP scope](01-product/mvp-scope.md), [personas](01-product/user-personas.md) |
+| [`02-design/`](02-design/) | [Color palette](02-design/color-palette.md), [design system](02-design/design-system.md), [UI/UX guidelines](02-design/ui-ux-guidelines.md), [wireframes](02-design/wireframes.md) |
+| [`03-architecture/`](03-architecture/) | [System architecture](03-architecture/system-architecture.md), [module architecture](03-architecture/module-architecture.md), [folder structure](03-architecture/folder-structure.md), [technology stack](03-architecture/technology-stack.md) |
+| [`04-database/`](04-database/) | [Database design](04-database/database-design.md), [ERD](04-database/erd.md), [data dictionary](04-database/data-dictionary.md) |
+| [`05-api/`](05-api/) | [API overview](05-api/api-overview.md), [API endpoints](05-api/api-endpoints.md) |
+| [`06-development/`](06-development/) | [Development setup](06-development/development-setup.md), [coding guidelines](06-development/coding-guidelines.md), [roadmap](06-development/development-roadmap.md) |
+| [`07-decisions/`](07-decisions/) | [Decision log / ADR](07-decisions/architecture-decision-records.md) |
+
+## Single source of truth
+
+Urutan prioritas sumber kebenaran mengikuti Project Final Rules §2: keputusan eksplisit terbaru yang disetujui pengguna → ADR → product requirements dan business rules → domain model dan dokumentasi database → API contract → UI/UX dan design system → dokumentasi implementasi → source code.
+
+Agar tidak ada definisi ganda, setiap topik punya satu dokumen pemilik. Dokumen lain merujuk, tidak menulis ulang.
+
+| Topik | Dokumen pemilik |
+|---|---|
+| Status keputusan (APPROVED / OPEN) | `07-decisions/architecture-decision-records.md` |
+| Daftar modul dan canonical business calculations | `03-architecture/module-architecture.md` |
+| Business rules integritas data finansial | `04-database/database-design.md` |
+| Nama dan tipe field data | `04-database/data-dictionary.md` |
+| Konvensi API dan format error | `05-api/api-overview.md` |
+| Nilai warna | `02-design/color-palette.md` |
+| Pembagian cakupan MVP | `01-product/mvp-scope.md` |
+
+## Cara menggunakan
+
+1. Mulai dari [`01-product/project-overview.md`](01-product/project-overview.md).
+2. Periksa status keputusan di ADR sebelum menganggap sesuatu sudah final.
+3. Jangan memperlakukan contoh skema, endpoint, atau struktur folder sebagai implementasi final.
+4. Saat keputusan OPEN disetujui, perbarui ADR terlebih dahulu, lalu dokumen turunannya.
+5. Sinkronkan dokumentasi dengan kode saat implementasi dimulai.
+
+## Status keputusan utama
+
+| Area | Status | Rujukan |
+|---|---|---|
+| Produk | Personal Finance Management untuk individu, pasar Indonesia, IDR | DEC-021 |
+| Platform | Web-first; native mobile Post-MVP | DEC-003 |
+| Arsitektur | Modular Monorepo — Two Applications (Next.js + NestJS) | DEC-001, DEC-007 |
+| Database | PostgreSQL, Prisma ORM 7, UUID v7 | DEC-007, DEC-019 |
+| Cakupan MVP | Core: Authentication, Accounts, Categories, Transactions, Transfers, Dashboard | DEC-008 |
+| Authentication | Email/password, verifikasi email, session cookie, CSRF, Argon2id | DEC-009 |
+| Saldo | Hybrid Stored Balance + Ledger; saldo tidak boleh negatif | DEC-011 |
+| Koreksi transaksi | Reversal, tanpa hapus langsung | DEC-012 |
+| API | REST `/api/v1`, OpenAPI, RFC 9457 | DEC-018 |
+| Desain | Light/dark, collapsible sidebar, Inter, `#2684FF` / `#1769D2` / `#39D98A` | DEC-004, DEC-005, DEC-020 |
+| AI Assistant | Post-MVP | DEC-006 |
+| Keputusan terbuka | DEC-023 sampai DEC-040 | ADR Bagian 2 |
+
+**Tanggal snapshot:** 20 Desember 2026.

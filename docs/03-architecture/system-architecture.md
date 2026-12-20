@@ -1,0 +1,87 @@
+# FINORA — System Architecture
+
+## Tujuan dan ruang lingkup
+
+Dokumen ini menjelaskan arsitektur sistem FINORA pada tingkat aplikasi dan lapisan: siapa memanggil siapa, di mana aturan bisnis berada, dan di mana keamanan ditegakkan. Daftar dan tanggung jawab modul dirinci di `module-architecture.md`.
+
+## Keputusan saat ini
+
+| Aspek | Status | Rujukan |
+|---|---|---|
+| Arsitektur modular | APPROVED | DEC-001 |
+| Web-first, native mobile Post-MVP | APPROVED | DEC-003 |
+| Modular Monorepo — Two Applications | APPROVED | DEC-007 |
+| REST API `/api/v1`, session cookie | APPROVED | DEC-009, DEC-018 |
+| Hybrid Stored Balance + Ledger | APPROVED | DEC-011 |
+
+## Prinsip arsitektur
+
+1. Pisahkan domain berdasarkan tanggung jawab; larang circular dependency.
+2. Business logic hanya di NestJS (`apps/api`). Frontend tidak memiliki aturan bisnis dan tidak mengakses database.
+3. Kontrak API eksplisit melalui OpenAPI dan `packages/contracts`.
+4. Autentikasi, otorisasi, dan isolasi data per pengguna ditegakkan di server.
+5. Satu set canonical business calculations untuk Dashboard dan Reports.
+6. Invariant yang harus selalu benar dijaga oleh database constraint, bukan hanya kode aplikasi.
+7. Sistem mudah diuji, termasuk integration test berbasis PostgreSQL.
+
+## Gambaran konseptual
+
+```mermaid
+flowchart TD
+    Browser[Browser]
+    Web[apps/web — Next.js]
+    API[apps/api — NestJS REST /api/v1]
+    Guard[Session, CSRF, Rate Limit Guards]
+    Domain[Domain Modules]
+    Calc[Canonical Calculation Service]
+    Read[Dashboard dan Reports]
+    DB[(PostgreSQL via Prisma 7)]
+
+    Browser --> Web
+    Browser --> API
+    Web --> API
+    API --> Guard
+    Guard --> Domain
+    Guard --> Read
+    Read --> Calc
+    Domain --> DB
+    Calc --> DB
+```
+
+Catatan diagram:
+
+- Dua proses runtime terpisah: `apps/web` dan `apps/api`. Keduanya berbagi kontrak dari `packages/contracts`.
+- Apakah browser memanggil `apps/api` langsung atau melalui proxy/same-origin routing dari `apps/web` ditetapkan di Implementation Blueprint; keputusan ini memengaruhi konfigurasi cookie dan CSRF.
+- Setiap request melewati pemeriksaan session dan otorisasi sebelum menyentuh domain.
+- Dashboard dan Reports membaca melalui canonical calculation service.
+- AI Assistant (Post-MVP) tidak digambarkan.
+
+## Batas tanggung jawab
+
+| Lapisan | Tanggung jawab | Bukan tanggung jawabnya |
+|---|---|---|
+| `apps/web` | Rendering, interaksi, validasi untuk pengalaman pengguna | Business rule, otorisasi, akses database |
+| Controller (NestJS) | HTTP concerns: routing, DTO validation, mapping response | Business rule |
+| Service / domain | Business rules, ownership, orkestrasi database transaction | Detail HTTP |
+| Repository | Persistence melalui Prisma | Keputusan bisnis |
+| PostgreSQL | Constraint integritas (FK, unique, check), transaksi, locking | — |
+| Infrastructure | Logging, konfigurasi, email | Logika domain |
+
+## Integritas data finansial
+
+- Setiap operasi yang mengubah saldo (transaksi, reversal, transfer) berjalan dalam satu database transaction yang menulis ledger entry dan memperbarui `accounts.balance` secara atomik.
+- Validasi saldo tidak negatif harus aman terhadap request bersamaan (row locking atau atomic conditional update).
+- Transfer memakai idempotency key.
+- Detail aturan ada di `../04-database/database-design.md`.
+
+## Keamanan tingkat arsitektur
+
+- Session berbasis secure cookie; seluruh endpoint privat memerlukan session valid.
+- CSRF protection untuk request yang mengubah state.
+- Rate limiting sejak MVP tanpa Redis; mekanisme penyimpanannya ditetapkan di Implementation Blueprint.
+- Password di-hash dengan Argon2id.
+- Identitas pengguna diambil dari session; `user_id` tidak pernah dipercaya dari request.
+- Pemeriksaan ownership dilakukan pada setiap operasi baca maupun tulis.
+- Log tidak memuat detail finansial sensitif atau kredensial.
+
+Detail kontrak keamanan per endpoint ada di `../05-api/api-overview.md` dan `../05-api/api-endpoints.md`.

@@ -1,0 +1,158 @@
+# FINORA — Entity Relationship Diagram (Draft)
+
+## Tujuan dan ruang lingkup
+
+Diagram konseptual relasi antar entitas **Core dan Optional MVP** FINORA. Nama kolom pada diagram ini harus identik dengan `data-dictionary.md`; bila berbeda, data dictionary adalah rujukan dan diagram harus dikoreksi. Business rules dibahas di `database-design.md`.
+
+Status: **draft (PROPOSED)**, belum menjadi skema final. Tipe `uuid` adalah UUID v7 native PostgreSQL (DEC-019); `money` adalah notasi untuk tipe numerik presisi tetap (DEC-030).
+
+```mermaid
+erDiagram
+    USERS ||--o{ SESSIONS : has
+    USERS ||--o{ AUTH_TOKENS : has
+    USERS ||--o{ ACCOUNTS : owns
+    USERS ||--o{ CATEGORIES : defines
+    USERS ||--o{ HIDDEN_CATEGORIES : hides
+    CATEGORIES ||--o{ HIDDEN_CATEGORIES : "hidden as"
+    USERS ||--o{ TRANSACTIONS : records
+    USERS ||--o{ TRANSFERS : records
+    USERS ||--o{ REVERSALS : records
+    USERS ||--o| USER_SETTINGS : has
+    ACCOUNTS ||--o{ TRANSACTIONS : contains
+    CATEGORIES ||--o{ TRANSACTIONS : classifies
+    ACCOUNTS ||--o{ TRANSFERS : "source of"
+    ACCOUNTS ||--o{ TRANSFERS : "destination of"
+    TRANSACTIONS ||--o| REVERSALS : "reversed by"
+    TRANSFERS ||--o| REVERSALS : "reversed by"
+    ACCOUNTS ||--o{ LEDGER_ENTRIES : "balance of"
+    TRANSACTIONS ||--o| LEDGER_ENTRIES : produces
+    TRANSFERS ||--|{ LEDGER_ENTRIES : "produces two"
+    REVERSALS ||--|{ LEDGER_ENTRIES : produces
+
+    USERS {
+      uuid id PK
+      string email
+      string display_name
+      string password_hash
+      timestamptz email_verified_at
+      timestamptz created_at
+      timestamptz updated_at
+    }
+    SESSIONS {
+      uuid id PK
+      uuid user_id FK
+      string token_hash
+      string user_agent
+      timestamptz created_at
+      timestamptz last_activity_at
+      timestamptz idle_expires_at
+      timestamptz absolute_expires_at
+      timestamptz revoked_at
+    }
+    AUTH_TOKENS {
+      uuid id PK
+      uuid user_id FK
+      string purpose
+      string token_hash
+      timestamptz expires_at
+      timestamptz used_at
+      timestamptz created_at
+    }
+    ACCOUNTS {
+      uuid id PK
+      uuid user_id FK
+      string name
+      string type
+      string currency_code
+      money balance
+      timestamptz created_at
+      timestamptz updated_at
+      timestamptz deleted_at
+    }
+    CATEGORIES {
+      uuid id PK
+      uuid user_id FK "null = system"
+      string name
+      string type
+      string icon
+      timestamptz created_at
+      timestamptz deleted_at
+    }
+    HIDDEN_CATEGORIES {
+      uuid user_id PK
+      uuid category_id PK
+      timestamptz created_at
+    }
+    TRANSACTIONS {
+      uuid id PK
+      uuid user_id FK
+      uuid account_id FK
+      uuid category_id FK
+      string type
+      money amount
+      string currency_code
+      string note
+      timestamptz occurred_at
+      timestamptz created_at
+    }
+    TRANSFERS {
+      uuid id PK
+      uuid user_id FK
+      uuid from_account_id FK
+      uuid to_account_id FK
+      money amount
+      string currency_code
+      string note
+      timestamptz occurred_at
+      string idempotency_key
+      timestamptz created_at
+    }
+    REVERSALS {
+      uuid id PK
+      uuid user_id FK
+      uuid transaction_id FK "unique"
+      uuid transfer_id FK "unique"
+      string reason
+      timestamptz created_at
+    }
+    LEDGER_ENTRIES {
+      uuid id PK
+      uuid user_id FK
+      uuid account_id FK
+      string direction
+      money amount
+      string currency_code
+      uuid transaction_id FK
+      uuid transfer_id FK
+      uuid reversal_id FK
+      timestamptz created_at
+    }
+    USER_SETTINGS {
+      uuid user_id PK
+      string theme
+    }
+```
+
+## Aturan relasi
+
+| Relasi | Kardinalitas | Catatan integritas |
+|---|---|---|
+| USERS → SESSIONS | 1 ke banyak | Multiple sessions per pengguna (DEC-009) |
+| USERS → ACCOUNTS | 1 ke banyak | Setiap account punya tepat satu pemilik (DEC-022) |
+| ACCOUNTS → TRANSACTIONS | 1 ke banyak | Account dan transaksi milik pengguna yang sama dan ber-currency sama |
+| CATEGORIES → TRANSACTIONS | 1 ke banyak | Category system atau milik pengguna yang sama; tipe cocok |
+| ACCOUNTS → TRANSFERS | 1 ke banyak (dua peran) | Sumber ≠ tujuan; keduanya milik pengguna yang sama dan ber-currency sama |
+| TRANSACTIONS/TRANSFERS → REVERSALS | 1 ke 0..1 | Unique constraint mencegah duplicate reversal |
+| TRANSACTIONS → LEDGER_ENTRIES | 1 ke 1 | Satu entry per transaksi |
+| TRANSFERS → LEDGER_ENTRIES | 1 ke 2 | Satu debit (sumber) dan satu credit (tujuan) |
+| REVERSALS → LEDGER_ENTRIES | 1 ke 1 atau 2 | Membalik entry asli; dua entry untuk transfer reversal |
+| ACCOUNTS → LEDGER_ENTRIES | 1 ke banyak | Jumlah credit − debit = `accounts.balance` |
+| USERS → USER_SETTINGS | 1 ke 0..1 | `user_id` sekaligus primary key |
+
+**Konsistensi lintas pengguna:** setiap foreign key ke entitas milik pengguna wajib divalidasi di service layer dan, bila memungkinkan, ditegakkan dengan composite foreign key `(…_id, user_id)` (lihat `database-design.md`).
+
+## Catatan
+
+- Entitas Post-MVP (`budgets`, `budget_items`, `goals`, `goal_accounts`) tidak digambarkan; lihat `data-dictionary.md`.
+- Representasi opening balance di ledger mengikuti DEC-026; pemilik modul transfer/ledger mengikuti DEC-023.
+- `goals.current_amount` dan `goal_contributions` DEPRECATED (DEC-017).
