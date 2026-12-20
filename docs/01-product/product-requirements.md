@@ -37,8 +37,9 @@ Daftar modul mengikuti `../03-architecture/module-architecture.md`. Cakupan MVP 
 ### Accounts (Core MVP)
 - Mengelola rekening keuangan dan melihat saldo per rekening.
 - Riwayat pergerakan saldo per rekening (ledger).
-- Saldo tidak boleh negatif.
-- Penghapusan memakai soft delete; aturan untuk rekening bersaldo OPEN (DEC-032).
+- Saldo awal diisi saat rekening dibuat (opsional, default Rp0) dan dicatat sebagai opening balance di ledger. Saldo awal tidak dihitung sebagai pemasukan, tidak dapat diedit, dan dikoreksi melalui transaksi biasa (DEC-026).
+- Saldo aktual saat ini tidak boleh negatif. Transaksi boleh dicatat mundur; riwayat saldo dapat menampilkan saldo negatif di masa lalu (DEC-041).
+- Penghapusan memakai soft delete dan hanya diizinkan bila saldo rekening nol. Pengguna mengosongkan saldo lebih dulu lewat transfer atau pengeluaran. Riwayat rekening tetap disimpan, dan rekening yang dihapus tidak bisa dipakai untuk transaksi baru (DEC-032).
 
 ### Transactions dan Categories (Core MVP)
 - Mencatat pemasukan dan pengeluaran; pengeluaran ditolak bila saldo tidak mencukupi.
@@ -46,7 +47,8 @@ Daftar modul mengikuti `../03-architecture/module-architecture.md`. Cakupan MVP 
 - Membatalkan transaksi melalui reversal dengan alasan wajib; satu transaksi hanya dapat direversal sekali.
 - Koreksi dilakukan dengan reversal dan membuat transaksi pengganti. Transaksi tidak dihapus langsung.
 - Kategori hybrid: system categories (dapat disembunyikan) dan user-created categories (soft delete).
-- Field yang boleh diedit tanpa reversal: OPEN (DEC-024).
+- Setiap pemasukan dan pengeluaran wajib memiliki kategori yang tipenya cocok. Kategori sistem "Lainnya" tersedia untuk pemasukan dan pengeluaran, serta tidak dapat dihapus atau disembunyikan. Transfer dan saldo awal tidak memiliki kategori (DEC-040).
+- Hanya `note` dan kategori yang dapat diedit langsung, dan hanya selama transaksi belum direversal; perubahan kategori ikut mengubah laporan historis (DEC-024).
 
 ### Transfers (Core MVP)
 - Memindahkan saldo antar dua rekening milik sendiri dengan currency yang sama.
@@ -63,6 +65,8 @@ Daftar modul mengikuti `../03-architecture/module-architecture.md`. Cakupan MVP 
 ### Reports (Optional MVP)
 - Ringkasan pemasukan dan pengeluaran, tren berdasarkan periode dan kategori, filter rentang tanggal.
 - Angka Reports dan Dashboard untuk periode yang sama wajib identik karena memakai canonical business calculations yang sama.
+- Transaksi yang dibatalkan (reversal) dikeluarkan dari periode aslinya, sehingga laporan periode lampau dapat berubah (DEC-025).
+- Laporan aktivitas transaksi berbeda dari riwayat saldo rekening: riwayat saldo mengikuti waktu pergerakan saldo sebenarnya.
 
 ### Settings (Optional MVP)
 - Minimal: theme preference (light/dark).
@@ -109,4 +113,4 @@ Daftar modul mengikuti `../03-architecture/module-architecture.md`. Cakupan MVP 
 
 ## 9. Pertanyaan terbuka
 
-Seluruh pertanyaan terbuka tercatat di ADR Bagian 2 (DEC-023 sampai DEC-040).
+Seluruh pertanyaan terbuka tercatat di ADR Bagian 2 (DEC-027 sampai DEC-029 dan DEC-033 sampai DEC-039).

@@ -51,7 +51,10 @@ Agar tidak ada definisi ganda, setiap topik punya satu dokumen pemilik. Dokumen 
 | Produk | Personal Finance Management untuk individu, pasar Indonesia, IDR | DEC-021 |
 | Platform | Web-first; native mobile Post-MVP | DEC-003 |
 | Arsitektur | Modular Monorepo — Two Applications (Next.js + NestJS) | DEC-001, DEC-007 |
-| Database | PostgreSQL, Prisma ORM 7, UUID v7 | DEC-007, DEC-019 |
+| Kategori transaksi | Wajib untuk income/expense dengan tipe cocok; "Lainnya" selalu tersedia; transfer dan opening balance tanpa kategori | DEC-014, DEC-040 |
+| Hapus rekening | Soft delete hanya untuk saldo nol; selain itu `ACCOUNT_BALANCE_NOT_ZERO` | DEC-032 |
+| Kepemilikan saldo | Accounts memiliki ledger, saldo, dan posting service; Transactions (termasuk transfer dan reversal) memanggilnya | DEC-023 |
+| Database | PostgreSQL 18, Prisma ORM 7, UUID v7 dari `uuidv7()` database | DEC-007, DEC-019, DEC-031 |
 | Cakupan MVP | Core: Authentication, Accounts, Categories, Transactions, Transfers, Dashboard | DEC-008 |
 | Authentication | Email/password, verifikasi email, session cookie, CSRF, Argon2id | DEC-009 |
 | Saldo | Hybrid Stored Balance + Ledger; saldo tidak boleh negatif | DEC-011 |
@@ -59,6 +62,6 @@ Agar tidak ada definisi ganda, setiap topik punya satu dokumen pemilik. Dokumen 
 | API | REST `/api/v1`, OpenAPI, RFC 9457 | DEC-018 |
 | Desain | Light/dark, collapsible sidebar, Inter, `#2684FF` / `#1769D2` / `#39D98A` | DEC-004, DEC-005, DEC-020 |
 | AI Assistant | Post-MVP | DEC-006 |
-| Keputusan terbuka | DEC-023 sampai DEC-040 | ADR Bagian 2 |
+| Keputusan terbuka | DEC-027 sampai DEC-029, DEC-033 sampai DEC-039 | ADR Bagian 2 |
 
 **Tanggal snapshot:** 20 Desember 2026.

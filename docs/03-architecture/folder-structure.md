@@ -45,8 +45,8 @@ apps/api/
 ├── src/
 │   ├── modules/
 │   │   ├── authentication/
-│   │   ├── accounts/
-│   │   ├── transactions/      # termasuk sub-domain categories
+│   │   ├── accounts/          # termasuk ledger, posting service, rekonsiliasi
+│   │   ├── transactions/      # termasuk reversal, transfers, dan sub-domain categories
 │   │   ├── dashboard/
 │   │   ├── reports/
 │   │   └── settings/
@@ -55,7 +55,7 @@ apps/api/
 └── test/                      # integration test dengan PostgreSQL
 ```
 
-- Lokasi `transfers` dan `ledger` mengikuti DEC-023.
+- Transfers berada di `transactions/`; ledger dan posting service berada di `accounts/`. Tidak ada modul `ledger/` atau `transfers/` terpisah untuk MVP (DEC-023).
 - Canonical business calculations ditempatkan di modul backend yang dipakai bersama oleh Dashboard dan Reports; lokasinya ditetapkan di Implementation Blueprint.
 - Modul Post-MVP (`budgets`, `goals`, `ai-assistant`) tidak dibuat sebelum dijadwalkan.
 

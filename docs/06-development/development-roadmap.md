@@ -10,7 +10,8 @@ Dokumen ini menyusun **urutan kerja** yang disarankan, bukan komitmen tanggal. I
 |---|---|
 | Final Consistency Review seluruh dokumentasi | Selesai 20 Desember 2026 |
 | Penyelarasan ADR dan dokumen turunan dengan Project Final Rules | Selesai 20 Desember 2026 |
-| Keputusan OPEN yang memengaruhi migration pertama: DEC-023, DEC-024, DEC-025, DEC-026, DEC-030, DEC-031, DEC-032, DEC-040 | Belum |
+| Keputusan yang memengaruhi migration pertama: DEC-023, DEC-026, DEC-030, DEC-031, DEC-032, DEC-040, DEC-041 | APPROVED 20 Desember 2026 |
+| Final Pre-Migration Audit (schema, constraint, index, ownership, soft delete, ledger, UUID v7, presisi uang, konsistensi API ↔ database) | Belum |
 | Keputusan OPEN yang memengaruhi API contract: DEC-027, DEC-028, DEC-029, DEC-033, DEC-035 | Belum |
 | Finalisasi Implementation Blueprint | Belum |
 | Finalisasi database schema (Prisma) dan API contract | Belum |
@@ -21,9 +22,9 @@ Coding fitur tidak dimulai sebelum keputusan dan dokumen yang menjadi dependensi
 ## Phase 1 — Repository dan fondasi teknis
 
 - Setup monorepo: `apps/web`, `apps/api`, `packages/contracts`, `packages/shared`.
-- Setup PostgreSQL, Prisma 7, dan migration awal.
+- Setup PostgreSQL 18, Prisma 7, dan migration awal dengan primary key `DEFAULT uuidv7()` (DEC-031).
 - Error handling RFC 9457, validasi DTO, OpenAPI.
-- CI dengan lint, type check, build, dan test (termasuk integration test PostgreSQL).
+- CI dengan lint, type check, build, dan test (termasuk integration test PostgreSQL 18). CI wajib memverifikasi bahwa UUID yang dihasilkan adalah v7, misalnya `uuid_extract_version(id) = 7` (DEC-031).
 
 ## Phase 2 — Authentication (Core MVP)
 
@@ -34,12 +35,15 @@ Coding fitur tidak dimulai sebelum keputusan dan dokumen yang menjadi dependensi
 
 ## Phase 3 — Core finance (Core MVP)
 
-- Accounts dengan stored balance dan ledger.
-- Categories hybrid (system + user, hide, soft delete).
-- Transactions dan reversal.
-- Transfers dengan idempotency dan transfer reversal.
-- Rekonsiliasi saldo dari ledger.
-- Test atomicity, idempotency, concurrency, dan constraint reversal.
+Urutan fondasi backend (DEC-023). Transactions dan Transfer tidak boleh membangun mekanisme saldo sendiri, sehingga posting service dibangun lebih dulu:
+
+1. Database schema dan migration (Phase 1).
+2. Accounts module dan posting service (ledger, update saldo atomik, validasi saldo, locking, penolakan posting ke rekening soft-deleted), termasuk soft delete rekening bersaldo nol (DEC-032).
+3. Opening balance.
+4. Transactions module, termasuk categories hybrid (system + user, hide, soft delete) dan kategori wajib dengan seed "Lainnya" untuk income dan expense (DEC-040).
+5. Transfer dengan idempotency.
+6. Reversal transaksi dan transfer reversal.
+7. Reconciliation dan pengujian integritas saldo: atomicity, idempotency, concurrency, constraint reversal, dan tidak ada jalur penulisan saldo selain posting service.
 
 ## Phase 4 — Dashboard dan insight awal
 

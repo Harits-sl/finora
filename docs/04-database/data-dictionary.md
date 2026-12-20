@@ -7,8 +7,8 @@ Dokumen ini adalah rujukan **nama kolom database** dan semantiknya. Nama di sini
 Status: **draft (PROPOSED)**. Konsep yang diwajibkan Project Final Rules (ledger, transfer, reversal, session, soft delete, `currency_code`, UUID v7) sudah APPROVED; kolom konkret difinalkan bersama Prisma schema.
 
 Konvensi tipe:
-- `uuid`: UUID v7, tipe native PostgreSQL (DEC-019).
-- `money`: tipe numerik presisi tetap; tipe dan skala OPEN (DEC-030). Bukan tipe `money` PostgreSQL.
+- `uuid`: UUID v7, tipe native PostgreSQL (DEC-019). Primary key tabel utama memakai `DEFAULT uuidv7()` dari PostgreSQL 18; aplikasi tidak membuat UUID (DEC-031). Foreign key bertipe `uuid` tanpa default.
+- `numeric(19,4)`: PostgreSQL `NUMERIC(19,4)` untuk semua kolom nominal finansial, maksimum 15 digit integer dan 4 digit desimal (DEC-030). Bukan `FLOAT`/`REAL`/`DOUBLE PRECISION`, dan bukan tipe `money` PostgreSQL.
 - `timestamptz`: timestamp dengan zona waktu.
 - `currency_code`: kode ISO 4217 tiga huruf, default `IDR` (DEC-013).
 
@@ -23,9 +23,9 @@ Konvensi tipe:
 | Category | `categories` | Transactions | Core |
 | HiddenCategory | `hidden_categories` | Transactions | Core |
 | Transaction | `transactions` | Transactions | Core |
-| Transfer | `transfers` | DEC-023 | Core |
-| Reversal | `reversals` | DEC-023 | Core |
-| LedgerEntry | `ledger_entries` | DEC-023 | Core |
+| Transfer | `transfers` | Transactions (DEC-023) | Core |
+| Reversal | `reversals` | Transactions (DEC-023) | Core |
+| LedgerEntry | `ledger_entries` | Accounts; ditulis hanya lewat posting service (DEC-023) | Core |
 | UserSetting | `user_settings` | Settings | Optional |
 | Budget, BudgetItem | `budgets`, `budget_items` | Budgets | Post-MVP |
 | Goal, GoalAccount | `goals`, `goal_accounts` | Goals | Post-MVP |
@@ -79,12 +79,12 @@ Konvensi tipe:
 | `name` | string | ya | Nama rekening |
 | `type` | enum | ya | Daftar nilai OPEN (DEC-038) |
 | `currency_code` | currency_code | ya | Default `IDR`; tidak dapat diubah setelah ada ledger entry (PROPOSED) |
-| `balance` | money | ya | Stored balance; check `>= 0`; hanya berubah bersama ledger entry |
+| `balance` | numeric(19,4) | ya | Stored balance; check `>= 0`; hanya berubah bersama ledger entry, dan hanya oleh Accounts posting service (DEC-023) |
 | `created_at` | timestamptz | ya | — |
 | `updated_at` | timestamptz | ya | — |
-| `deleted_at` | timestamptz | tidak | Soft delete |
+| `deleted_at` | timestamptz | tidak | Soft delete; hanya boleh diisi bila `balance` = 0 (DEC-032). Rekening dengan nilai ini tidak menerima posting ledger baru |
 
-Opening balance: representasinya OPEN (DEC-026).
+Saldo awal dicatat sebagai ledger entry `OPENING_BALANCE` saat rekening dibuat, bukan sebagai kolom terpisah (DEC-026). `accounts.balance` diinisialisasi dengan saldo awal dalam database transaction yang sama.
 
 ### categories
 
@@ -93,7 +93,8 @@ Opening balance: representasinya OPEN (DEC-026).
 | `id` | uuid | ya | PK |
 | `user_id` | uuid (FK → `users.id`) | tidak | Kosong = system category; terisi = user-created category |
 | `name` | string | ya | Unik per pengguna per `type` di antara kategori yang belum dihapus (PROPOSED) |
-| `type` | enum `income` \| `expense` | ya | Harus cocok dengan `transactions.type` |
+| `type` | enum `income` \| `expense` | ya | Harus cocok dengan `transactions.type` (DEC-040) |
+| `system_key` | string | tidak | PROPOSED. Penanda system category khusus: `OTHER_INCOME`, `OTHER_EXPENSE` ("Lainnya"; DEC-040). Unique; hanya pada system category |
 | `icon` | string | tidak | Pengenal ikon |
 | `created_at` | timestamptz | ya | — |
 | `deleted_at` | timestamptz | tidak | Soft delete; hanya untuk user-created category (check: system category selalu kosong) |
@@ -103,7 +104,7 @@ Opening balance: representasinya OPEN (DEC-026).
 | Kolom | Tipe | Wajib | Keterangan |
 |---|---|---|---|
 | `user_id` | uuid (FK → `users.id`) | ya | PK bagian 1 |
-| `category_id` | uuid (FK → `categories.id`) | ya | PK bagian 2; hanya system category |
+| `category_id` | uuid (FK → `categories.id`) | ya | PK bagian 2; hanya system category, bukan "Lainnya" (DEC-040) |
 | `created_at` | timestamptz | ya | — |
 
 Tabel penghubung memakai composite PK, bukan UUID v7, karena tidak memiliki identitas sendiri. Pengecualian ini dicatat sesuai aturan primary key.
@@ -115,15 +116,16 @@ Tabel penghubung memakai composite PK, bukan UUID v7, karena tidak memiliki iden
 | `id` | uuid | ya | PK |
 | `user_id` | uuid (FK → `users.id`) | ya | Pemilik |
 | `account_id` | uuid (FK → `accounts.id`) | ya | Milik user yang sama |
-| `category_id` | uuid (FK → `categories.id`) | DEC-040 | Tersedia untuk pengguna; tipe cocok |
+| `category_id` | uuid (FK → `categories.id`) | ya (`NOT NULL`, DEC-040) | System category atau milik pengguna; tipe sama dengan `type`; untuk transaksi baru harus tidak tersembunyi dan tidak soft-deleted. Transaksi lama tetap mempertahankan referensinya |
 | `type` | enum `income` \| `expense` | ya | Dasar agregasi pemasukan/pengeluaran |
-| `amount` | money | ya | Selalu > 0; arah ditentukan `type` |
+| `amount` | numeric(19,4) | ya | Selalu > 0; arah ditentukan `type` |
 | `currency_code` | currency_code | ya | Sama dengan `accounts.currency_code` |
 | `note` | string | tidak | Catatan bebas |
-| `occurred_at` | timestamptz | ya | Waktu kejadian; dasar periode laporan |
-| `created_at` | timestamptz | ya | Waktu pencatatan |
+| `occurred_at` | timestamptz | ya | Waktu kejadian menurut pengguna; dasar periode laporan dan `effective_at` ledger entry-nya (DEC-041) |
+| `created_at` | timestamptz | ya | Waktu pencatatan ke sistem |
+| `updated_at` | timestamptz | ya | Diperbarui saat `note` atau `category_id` diedit (DEC-024) |
 
-Tidak ada `deleted_at`: transaksi tidak dihapus (DEC-012).
+Tidak ada `deleted_at`: transaksi tidak dihapus (DEC-012). Hanya `note`, `category_id`, dan `updated_at` yang boleh berubah setelah dibuat, dan hanya selama transaksi belum direversal (DEC-024).
 
 ### transfers
 
@@ -133,10 +135,10 @@ Tidak ada `deleted_at`: transaksi tidak dihapus (DEC-012).
 | `user_id` | uuid (FK → `users.id`) | ya | Pemilik |
 | `from_account_id` | uuid (FK → `accounts.id`) | ya | Didebit |
 | `to_account_id` | uuid (FK → `accounts.id`) | ya | Dikredit; check ≠ `from_account_id` |
-| `amount` | money | ya | > 0 |
+| `amount` | numeric(19,4) | ya | > 0 |
 | `currency_code` | currency_code | ya | Sama dengan kedua account |
 | `note` | string | tidak | — |
-| `occurred_at` | timestamptz | ya | — |
+| `occurred_at` | timestamptz | ya | Waktu kejadian menurut pengguna; `effective_at` kedua ledger entry (DEC-041) |
 | `idempotency_key` | string | ya | Unik per `user_id` |
 | `created_at` | timestamptz | ya | — |
 
@@ -149,7 +151,7 @@ Tidak ada `deleted_at`: transaksi tidak dihapus (DEC-012).
 | `transaction_id` | uuid (FK → `transactions.id`) | salah satu | Unik |
 | `transfer_id` | uuid (FK → `transfers.id`) | salah satu | Unik |
 | `reason` | string | ya | Alasan pembatalan, tidak boleh kosong |
-| `created_at` | timestamptz | ya | Waktu reversal |
+| `created_at` | timestamptz | ya | Waktu reversal; menjadi `effective_at` ledger entry reversal (DEC-025) |
 
 Check constraint: tepat satu dari `transaction_id` dan `transfer_id` terisi.
 
@@ -160,15 +162,18 @@ Check constraint: tepat satu dari `transaction_id` dan `transfer_id` terisi.
 | `id` | uuid | ya | PK |
 | `user_id` | uuid (FK → `users.id`) | ya | Pemilik |
 | `account_id` | uuid (FK → `accounts.id`) | ya | Rekening yang berubah saldonya |
-| `direction` | enum `debit` \| `credit` | ya | Debit mengurangi, credit menambah saldo |
-| `amount` | money | ya | > 0 |
+| `entry_type` | enum | ya | Jenis entry. `OPENING_BALANCE` APPROVED (DEC-026); nilai untuk entry lain PROPOSED: `TRANSACTION`, `TRANSFER`, `REVERSAL` |
+| `source_type` | enum | ya | Asal entry. `ACCOUNT_OPENING` APPROVED (DEC-026); nilai untuk entry lain PROPOSED: `TRANSACTION`, `TRANSFER`, `REVERSAL`, sesuai FK sumber yang terisi |
+| `direction` | enum `debit` \| `credit` | ya | Debit mengurangi, credit menambah saldo. Opening balance selalu credit |
+| `amount` | numeric(19,4) | ya | > 0 |
 | `currency_code` | currency_code | ya | Sama dengan account |
 | `transaction_id` | uuid (FK → `transactions.id`) | salah satu | Sumber: transaksi |
 | `transfer_id` | uuid (FK → `transfers.id`) | salah satu | Sumber: transfer |
 | `reversal_id` | uuid (FK → `reversals.id`) | salah satu | Sumber: reversal |
-| `created_at` | timestamptz | ya | — |
+| `effective_at` | timestamptz | ya | Waktu pergerakan saldo berlaku; dasar saldo historis (DEC-025). Transaksi = `transactions.occurred_at`; transfer = `transfers.occurred_at`; reversal = `reversals.created_at` (DEC-041); opening balance = `accounts.created_at` (DEC-026) |
+| `created_at` | timestamptz | ya | Waktu pencatatan ke sistem |
 
-Check constraint: tepat satu sumber terisi (atau sumber opening balance, bergantung DEC-026). Unique (PROPOSED): `transaction_id`; `(transfer_id, direction)`; `(reversal_id, direction)`. Append-only.
+Check constraint: tepat satu dari `transaction_id`, `transfer_id`, `reversal_id` terisi, kecuali entry `OPENING_BALANCE` yang ketiganya kosong (DEC-026). Unique (PROPOSED, DEC-026): partial unique `(account_id) WHERE entry_type = 'OPENING_BALANCE'`. Unique (PROPOSED): `transaction_id`; `(transfer_id, direction)`; `(reversal_id, direction)`. Index (PROPOSED): `(account_id, effective_at, id)` untuk saldo historis. Append-only. Saldo historis boleh negatif; hanya `accounts.balance` yang dibatasi ≥ 0 (DEC-041).
 
 ### user_settings (Optional MVP)
 
@@ -177,6 +182,8 @@ Check constraint: tepat satu sumber terisi (atau sumber opening balance, bergant
 | `user_id` | uuid (PK, FK → `users.id`) | ya | Satu baris per pengguna |
 | `theme` | enum `light` \| `dark` | ya | DEC-004 |
 | `timezone` | string | — | Bergantung DEC-037 |
+
+Primary key memakai `user_id` (relasi 1 ke 0..1 dengan `users`), bukan UUID v7 baru, sehingga tidak memakai `uuidv7()`. Pengecualian ini dicatat sesuai aturan primary key (DEC-031).
 
 Locale tidak termasuk Settings minimal MVP; tampilan memakai format Indonesia.
 
@@ -195,6 +202,6 @@ Rancangan dari draft sebelumnya dipertahankan untuk referensi dan difinalkan saa
 
 ## Aturan data
 
-- Nilai uang memakai tipe presisi tetap; representasi di JSON (rekomendasi: string desimal) mengikuti DEC-030.
+- Nilai uang disimpan sebagai `NUMERIC(19,4)`, diolah sebagai `Prisma.Decimal`, dan dikirim di JSON sebagai string empat desimal (DEC-030). Input dengan lebih dari 4 desimal atau lebih dari 15 digit integer ditolak, bukan dibulatkan.
 - Field sensitif (`password_hash`, `token_hash`) tidak pernah dikembalikan ke klien.
 - Validasi enum, rentang nominal, currency, dan kepemilikan relasi dilakukan di server dan diperkuat database constraint.

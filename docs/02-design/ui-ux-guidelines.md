@@ -50,8 +50,21 @@ Setiap halaman mendefinisikan:
 - Validasi di klien hanya untuk umpan balik cepat dan **selalu** diulang di server (lihat `../05-api/api-overview.md`). Frontend tidak menjalankan business rule sebagai sumber kebenaran.
 - Pesan error ditampilkan di dekat field terkait berdasarkan `errors` pada response RFC 9457, dengan bahasa yang menjelaskan cara memperbaikinya.
 - Nominal ditampilkan dalam format IDR locale Indonesia; nominal selalu diisi positif, arah uang ditentukan oleh tipe transaksi.
+- Nominal dari API berupa string empat desimal (DEC-030). Tampilan IDR boleh tanpa desimal (misalnya Rp150.000), tetapi formatting hanya untuk tampilan dan tidak mengubah nilai sumber.
+- Frontend tidak menghitung uang dengan JavaScript `number`. Total dan saldo yang ditampilkan berasal dari API.
+- Input nominal dikirim ke API sebagai string. Validasi klien menolak lebih dari 4 desimal dan karakter non-angka untuk umpan balik cepat; server tetap memvalidasi ulang.
 - Kategori dan rekening hanya menampilkan data milik pengguna yang tersedia (tidak disembunyikan, tidak dihapus).
+- Kategori wajib pada form pemasukan dan pengeluaran, dan pilihan kategori difilter sesuai tipe transaksi. "Lainnya" boleh menjadi default; validasi akhir tetap di server (DEC-040).
+- Form transfer tidak memiliki field kategori.
+- Transaksi lama yang kategorinya sudah disembunyikan atau dihapus tetap menampilkan nama kategori tersebut.
 - Saldo tidak cukup ditampilkan sebagai pesan yang jelas, termasuk saldo tersedia saat ini.
+- Form tambah rekening memuat field saldo awal (opsional, default Rp0, tidak boleh negatif). Jelaskan bahwa saldo awal tidak dapat diubah setelah rekening dibuat dan kesalahan dikoreksi melalui transaksi biasa (DEC-026).
+- Form edit rekening tidak menampilkan saldo awal sebagai field yang dapat diubah.
+- Riwayat rekening menampilkan opening balance sebagai baris "Saldo pembukaan" yang dibedakan dengan label, tanpa aksi edit atau batalkan (DEC-026).
+- Aksi hapus rekening (DEC-032): bila saldo bukan nol, jelaskan bahwa saldo harus dikosongkan lebih dulu dan tawarkan jalan pintas ke form transfer atau pengeluaran. Bila respons API berisi `ACCOUNT_BALANCE_NOT_ZERO`, tampilkan penjelasan yang sama. Pemeriksaan di klien hanya untuk umpan balik cepat; server tetap menentukan.
+- Konfirmasi hapus rekening menjelaskan bahwa riwayat tetap tersimpan dan rekening tidak bisa dipakai untuk transaksi baru.
+- Rekening yang sudah dihapus tidak muncul di pilihan rekening pada form transaksi dan transfer.
+- Riwayat saldo rekening dapat memuat saldo historis negatif akibat transaksi yang dicatat mundur. Tampilkan apa adanya dengan tanda minus, bukan hanya dengan warna (DEC-041).
 
 ## Pembatalan dan koreksi transaksi
 
@@ -59,7 +72,9 @@ Setiap halaman mendefinisikan:
 - Koreksi ditampilkan sebagai alur "batalkan lalu buat ulang" (reversal + transaksi pengganti).
 - Transaksi yang sudah direversal ditandai jelas (label, bukan hanya warna) dan tidak dapat direversal lagi.
 - Reversal memerlukan konfirmasi eksplisit karena memengaruhi saldo.
-- Field yang boleh diedit langsung tanpa reversal masih OPEN (DEC-024).
+- Hanya catatan dan kategori yang dapat diedit langsung (DEC-024). Field lain ditampilkan read-only dengan arahan ke alur "batalkan lalu buat ulang".
+- Transaksi yang sudah direversal sepenuhnya read-only, termasuk catatan dan kategori.
+- Saat mengubah kategori, beri tahu pengguna bahwa laporan periode lampau ikut berubah. Kategori tidak dapat dikosongkan (DEC-040).
 
 ## Dashboard
 

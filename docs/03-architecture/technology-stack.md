@@ -16,7 +16,7 @@ Dokumen ini mencatat technology stack FINORA yang sudah disetujui beserta aturan
 | Backend | NestJS REST API (`apps/api`) | APPROVED |
 | Shared API contracts | `packages/contracts` | APPROVED |
 | Shared utilities | `packages/shared` | APPROVED |
-| Database | PostgreSQL, satu database | APPROVED; versi OPEN (DEC-031) |
+| Database | PostgreSQL 18 (minimum 18, patch release terbaru), satu database; UUID v7 dibuat oleh `uuidv7()` native | APPROVED (DEC-031) |
 | ORM | Prisma ORM 7 | APPROVED |
 | Validation (API) | class-validator dan class-transformer pada DTO NestJS | APPROVED (DEC-018) |
 | API contract | OpenAPI/Swagger | APPROVED (DEC-018) |

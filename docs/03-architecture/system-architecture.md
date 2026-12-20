@@ -32,19 +32,26 @@ flowchart TD
     Web[apps/web — Next.js]
     API[apps/api — NestJS REST /api/v1]
     Guard[Session, CSRF, Rate Limit Guards]
-    Domain[Domain Modules]
+    Domain[Modul domain lain: Authentication, Settings]
+    Tx[Transactions: transaksi, reversal, transfer, kategori]
+    Acc[Accounts: rekening, posting service, ledger, saldo]
     Calc[Canonical Calculation Service]
     Read[Dashboard dan Reports]
-    DB[(PostgreSQL via Prisma 7)]
+    DB[(PostgreSQL 18 via Prisma 7)]
 
     Browser --> Web
     Browser --> API
     Web --> API
     API --> Guard
     Guard --> Domain
+    Guard --> Tx
+    Guard --> Acc
+    Tx -->|posting| Acc
     Guard --> Read
     Read --> Calc
     Domain --> DB
+    Tx --> DB
+    Acc --> DB
     Calc --> DB
 ```
 
@@ -54,6 +61,7 @@ Catatan diagram:
 - Apakah browser memanggil `apps/api` langsung atau melalui proxy/same-origin routing dari `apps/web` ditetapkan di Implementation Blueprint; keputusan ini memengaruhi konfigurasi cookie dan CSRF.
 - Setiap request melewati pemeriksaan session dan otorisasi sebelum menyentuh domain.
 - Dashboard dan Reports membaca melalui canonical calculation service.
+- Transactions memanggil Accounts posting service untuk setiap perubahan saldo (DEC-023). Hanya Accounts yang menulis `ledger_entries` dan `accounts.balance`.
 - AI Assistant (Post-MVP) tidak digambarkan.
 
 ## Batas tanggung jawab
@@ -64,12 +72,12 @@ Catatan diagram:
 | Controller (NestJS) | HTTP concerns: routing, DTO validation, mapping response | Business rule |
 | Service / domain | Business rules, ownership, orkestrasi database transaction | Detail HTTP |
 | Repository | Persistence melalui Prisma | Keputusan bisnis |
-| PostgreSQL | Constraint integritas (FK, unique, check), transaksi, locking | — |
+| PostgreSQL 18 | Constraint integritas (FK, unique, check), transaksi, locking, generation UUID v7 lewat `uuidv7()` | DEC-031 |
 | Infrastructure | Logging, konfigurasi, email | Logika domain |
 
 ## Integritas data finansial
 
-- Setiap operasi yang mengubah saldo (transaksi, reversal, transfer) berjalan dalam satu database transaction yang menulis ledger entry dan memperbarui `accounts.balance` secara atomik.
+- Setiap operasi yang mengubah saldo (transaksi, reversal, transfer, opening balance) berjalan dalam satu database transaction yang menulis ledger entry dan memperbarui `accounts.balance` secara atomik, hanya melalui Accounts posting service (DEC-023).
 - Validasi saldo tidak negatif harus aman terhadap request bersamaan (row locking atau atomic conditional update).
 - Transfer memakai idempotency key.
 - Detail aturan ada di `../04-database/database-design.md`.

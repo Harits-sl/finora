@@ -4,7 +4,7 @@
 
 Diagram konseptual relasi antar entitas **Core dan Optional MVP** FINORA. Nama kolom pada diagram ini harus identik dengan `data-dictionary.md`; bila berbeda, data dictionary adalah rujukan dan diagram harus dikoreksi. Business rules dibahas di `database-design.md`.
 
-Status: **draft (PROPOSED)**, belum menjadi skema final. Tipe `uuid` adalah UUID v7 native PostgreSQL (DEC-019); `money` adalah notasi untuk tipe numerik presisi tetap (DEC-030).
+Status: **draft (PROPOSED)**, belum menjadi skema final. Tipe `uuid` adalah UUID v7 native PostgreSQL; primary key dibuat oleh database lewat `uuidv7()` di PostgreSQL 18 (DEC-019, DEC-031); `numeric` adalah PostgreSQL `NUMERIC(19,4)` untuk semua kolom nominal (DEC-030).
 
 ```mermaid
 erDiagram
@@ -64,7 +64,7 @@ erDiagram
       string name
       string type
       string currency_code
-      money balance
+      numeric balance
       timestamptz created_at
       timestamptz updated_at
       timestamptz deleted_at
@@ -74,6 +74,7 @@ erDiagram
       uuid user_id FK "null = system"
       string name
       string type
+      string system_key
       string icon
       timestamptz created_at
       timestamptz deleted_at
@@ -89,18 +90,19 @@ erDiagram
       uuid account_id FK
       uuid category_id FK
       string type
-      money amount
+      numeric amount
       string currency_code
       string note
       timestamptz occurred_at
       timestamptz created_at
+      timestamptz updated_at
     }
     TRANSFERS {
       uuid id PK
       uuid user_id FK
       uuid from_account_id FK
       uuid to_account_id FK
-      money amount
+      numeric amount
       string currency_code
       string note
       timestamptz occurred_at
@@ -119,12 +121,15 @@ erDiagram
       uuid id PK
       uuid user_id FK
       uuid account_id FK
+      string entry_type
+      string source_type
       string direction
-      money amount
+      numeric amount
       string currency_code
       uuid transaction_id FK
       uuid transfer_id FK
       uuid reversal_id FK
+      timestamptz effective_at
       timestamptz created_at
     }
     USER_SETTINGS {
@@ -140,13 +145,14 @@ erDiagram
 | USERS → SESSIONS | 1 ke banyak | Multiple sessions per pengguna (DEC-009) |
 | USERS → ACCOUNTS | 1 ke banyak | Setiap account punya tepat satu pemilik (DEC-022) |
 | ACCOUNTS → TRANSACTIONS | 1 ke banyak | Account dan transaksi milik pengguna yang sama dan ber-currency sama |
-| CATEGORIES → TRANSACTIONS | 1 ke banyak | Category system atau milik pengguna yang sama; tipe cocok |
+| CATEGORIES → TRANSACTIONS | 1 ke banyak (wajib di sisi transaksi) | `transactions.category_id` `NOT NULL`; category system atau milik pengguna yang sama; tipe cocok (DEC-040). Transfer dan ledger entry tidak berelasi ke kategori |
 | ACCOUNTS → TRANSFERS | 1 ke banyak (dua peran) | Sumber ≠ tujuan; keduanya milik pengguna yang sama dan ber-currency sama |
 | TRANSACTIONS/TRANSFERS → REVERSALS | 1 ke 0..1 | Unique constraint mencegah duplicate reversal |
 | TRANSACTIONS → LEDGER_ENTRIES | 1 ke 1 | Satu entry per transaksi |
 | TRANSFERS → LEDGER_ENTRIES | 1 ke 2 | Satu debit (sumber) dan satu credit (tujuan) |
 | REVERSALS → LEDGER_ENTRIES | 1 ke 1 atau 2 | Membalik entry asli; dua entry untuk transfer reversal |
-| ACCOUNTS → LEDGER_ENTRIES | 1 ke banyak | Jumlah credit − debit = `accounts.balance` |
+| ACCOUNTS → LEDGER_ENTRIES | 1 ke banyak | Jumlah credit − debit = `accounts.balance`; jumlah sampai `effective_at` ≤ T = saldo historis pada T (DEC-025). `effective_at` = `occurred_at` sumber, atau waktu reversal dibuat (DEC-041) |
+| ACCOUNTS → LEDGER_ENTRIES (opening balance) | 1 ke 0..1 | Entry `OPENING_BALANCE` milik rekening dan pemilik yang sama; tidak ada bila saldo awal Rp0 (DEC-026) |
 | USERS → USER_SETTINGS | 1 ke 0..1 | `user_id` sekaligus primary key |
 
 **Konsistensi lintas pengguna:** setiap foreign key ke entitas milik pengguna wajib divalidasi di service layer dan, bila memungkinkan, ditegakkan dengan composite foreign key `(…_id, user_id)` (lihat `database-design.md`).
@@ -154,5 +160,7 @@ erDiagram
 ## Catatan
 
 - Entitas Post-MVP (`budgets`, `budget_items`, `goals`, `goal_accounts`) tidak digambarkan; lihat `data-dictionary.md`.
-- Representasi opening balance di ledger mengikuti DEC-026; pemilik modul transfer/ledger mengikuti DEC-023.
+- Opening balance adalah ledger entry `OPENING_BALANCE` tanpa FK sumber (DEC-026).
+- `ledger_entries` dan `accounts.balance` dimiliki Accounts; `transfers` dan `reversals` dimiliki Transactions. Relasi lintas modul ini ditulis hanya lewat Accounts posting service (DEC-023).
+- Soft delete account tidak memutus relasi ke `ledger_entries`, `transactions`, maupun `transfers`; histori tetap utuh. Account soft-deleted tidak menerima ledger entry baru (DEC-032).
 - `goals.current_amount` dan `goal_contributions` DEPRECATED (DEC-017).

@@ -4,7 +4,12 @@
 
 Rancangan endpoint FINORA: method, path, tujuan, autentikasi, otorisasi, request/response, validasi, dan error.
 
-**Status: rancangan (PROPOSED).** Belum ada endpoint yang diimplementasikan. Konvensi mengikuti `api-overview.md`. Setelah implementasi, OpenAPI/Swagger menjadi API contract resmi. Contoh JSON memakai `camelCase`, UUID v7, dan nilai uang sebagai string (rekomendasi DEC-028 dan DEC-030).
+**Status: rancangan (PROPOSED).** Belum ada endpoint yang diimplementasikan. Konvensi mengikuti `api-overview.md`. Setelah implementasi, OpenAPI/Swagger menjadi API contract resmi. Contoh JSON memakai `camelCase`, UUID v7, dan nilai uang sebagai string empat desimal (DEC-030; casing mengikuti rekomendasi DEC-028).
+
+**Format nominal (APPROVED, DEC-030):**
+- Request dan response mengirim nominal sebagai JSON string, bukan number.
+- Response selalu empat angka desimal, misalnya `"150000.0000"`.
+- Request: maksimum 15 digit integer dan 4 digit desimal. Input dengan lebih dari 4 desimal, notasi eksponensial (misalnya `"1e5"`), `NaN`, `Infinity`, atau nominal bertipe JSON number ditolak dengan `400 VALIDATION_ERROR` beserta `errors` per field, bukan dibulatkan. Pola yang diterima (PROPOSED): `^\d{1,15}(\.\d{1,4})?$`.
 
 ## Ringkasan endpoint
 
@@ -27,6 +32,7 @@ Rancangan endpoint FINORA: method, path, tujuan, autentikasi, otorisasi, request
 | PATCH | `/api/v1/accounts/{id}` | Memperbarui atribut non-finansial | Wajib | Core |
 | DELETE | `/api/v1/accounts/{id}` | Soft delete rekening | Wajib | Core |
 | GET | `/api/v1/accounts/{id}/ledger-entries` | Riwayat pergerakan saldo | Wajib | Core |
+| GET | `/api/v1/accounts/{id}/balance` | Saldo saat ini atau saldo historis (`asOf`) | Wajib | PROPOSED |
 | GET | `/api/v1/categories` | Daftar kategori yang tersedia | Wajib | Core |
 | POST | `/api/v1/categories` | Membuat user category | Wajib | Core |
 | PATCH | `/api/v1/categories/{id}` | Memperbarui user category | Wajib | Core |
@@ -36,7 +42,7 @@ Rancangan endpoint FINORA: method, path, tujuan, autentikasi, otorisasi, request
 | GET | `/api/v1/transactions` | Daftar transaksi | Wajib | Core |
 | POST | `/api/v1/transactions` | Membuat transaksi income/expense | Wajib | Core |
 | GET | `/api/v1/transactions/{id}` | Detail transaksi | Wajib | Core |
-| PATCH | `/api/v1/transactions/{id}` | Mengubah field yang diizinkan | Wajib | Core, bergantung DEC-024 |
+| PATCH | `/api/v1/transactions/{id}` | Mengubah `note` dan `categoryId` | Wajib | Core |
 | POST | `/api/v1/transactions/{id}/reversal` | Reversal transaksi | Wajib | Core |
 | GET | `/api/v1/transfers` | Daftar transfer | Wajib | Core |
 | POST | `/api/v1/transfers` | Membuat transfer (idempotency key wajib) | Wajib | Core |
@@ -136,7 +142,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
       "name": "Rekening Utama",
       "type": "bank",
       "currencyCode": "IDR",
-      "balance": "1250000",
+      "balance": "1250000.0000",
       "createdAt": "2026-12-01T03:00:00Z"
     }
   ],
@@ -148,8 +154,10 @@ Nilai `type` di atas hanya contoh (DEC-038). Format string nominal mengikuti DEC
 
 ### POST `/api/v1/accounts`
 
-- **Request:** `name`, `type`, `currencyCode` (default `IDR`; MVP hanya menerima `IDR`), opening balance sesuai DEC-026.
-- **Response 201:** objek rekening. **Error:** `400`, `401`.
+- **Request:** `name`, `type`, `currencyCode` (default `IDR`; MVP hanya menerima `IDR`), `openingBalance` (string nominal, opsional, default `"0.0000"`, harus ≥ 0; nama field PROPOSED).
+- **Perilaku (DEC-026, DEC-023):** dalam satu database transaction yang dikendalikan modul Accounts, sistem membuat rekening, membuat ledger entry `OPENING_BALANCE` bila `openingBalance` > 0, dan menginisialisasi `balance`. Tidak ada ledger entry bila `openingBalance` = 0.
+- **Response 201:** objek rekening dengan `balance` = saldo awal. **Error:** `400` (termasuk `openingBalance` negatif), `401`.
+- Opening balance tidak dapat dibuat lewat `POST /api/v1/transactions`.
 
 ### GET `/api/v1/accounts/{id}`
 
@@ -157,15 +165,29 @@ Nilai `type` di atas hanya contoh (DEC-038). Format string nominal mengikuti DEC
 
 ### PATCH `/api/v1/accounts/{id}`
 
-- **Request:** `name`, `type`. `balance` tidak dapat diubah langsung; `currencyCode` tidak dapat diubah setelah ada ledger entry (PROPOSED).
+- **Request:** `name`, `type`. `balance` dan saldo awal tidak dapat diubah langsung; kesalahan saldo awal dikoreksi dengan transaksi biasa (DEC-026); `currencyCode` tidak dapat diubah setelah ada ledger entry (PROPOSED).
 
 ### DELETE `/api/v1/accounts/{id}`
 
-- Soft delete. Aturan untuk saldo bukan nol mengikuti DEC-032. **Response:** `204`.
+- Soft delete (DEC-032). Hanya berhasil bila `balance` = `"0.0000"`; pemeriksaan aman terhadap transaksi bersamaan.
+- **Response:** `204`.
+- **Error:** `ACCOUNT_BALANCE_NOT_ZERO` bila saldo bukan nol (status HTTP mengikuti DEC-027); `404` bila bukan milik pengguna atau sudah dihapus. `detail` menjelaskan bahwa saldo harus dikosongkan lebih dulu lewat transfer atau pengeluaran.
+- Ledger dan riwayat rekening tetap disimpan. Setelah soft delete, rekening tidak bisa dipakai pada transaksi, transfer, atau reversal baru.
 
 ### GET `/api/v1/accounts/{id}/ledger-entries`
 
-- Riwayat ledger rekening milik pengguna, dipaginasi.
+- Riwayat pergerakan saldo rekening milik pengguna, dipaginasi.
+- Setiap item memuat `direction`, `amount`, `effectiveAt`, `createdAt`, `entryType`, dan sumbernya (transaksi, transfer, reversal, atau pembukaan rekening). Opening balance tampil sebagai saldo pembukaan dengan `effectiveAt` = waktu rekening dibuat (DEC-026). Entry reversal muncul pada waktu reversal dibuat, bukan pada tanggal transaksi asli (DEC-025).
+- Ordering (PROPOSED): `effectiveAt DESC, id DESC`, karena riwayat saldo mengikuti waktu pergerakan.
+- Timestamp (DEC-041): `effectiveAt` = `occurredAt` transaksi/transfer sumber, atau waktu reversal dibuat; `createdAt` = waktu pencatatan ke sistem.
+
+### GET `/api/v1/accounts/{id}/balance` (PROPOSED)
+
+- **Query:** `asOf` (opsional, ISO 8601). Tanpa `asOf`, mengembalikan saldo saat ini (`accounts.balance`).
+- **Perilaku:** dengan `asOf`, saldo dihitung dari ledger entries dengan `effectiveAt` ≤ `asOf` (canonical calculation "saldo account historis").
+- **Response 200:** `{ "data": { "accountId": "...", "currencyCode": "IDR", "asOf": "...", "balance": "..." } }`.
+- `balance` historis boleh negatif akibat transaksi yang dicatat mundur (DEC-041); saldo tanpa `asOf` selalu ≥ 0.
+- Endpoint ini menjadi dasar riwayat saldo di detail rekening; masuk Core MVP bila UI riwayat saldo dijadwalkan.
 
 ---
 
@@ -176,7 +198,7 @@ Kategori adalah bagian dari domain Transactions.
 ### GET `/api/v1/categories`
 
 - Mengembalikan system categories dan user categories milik pengguna yang belum dihapus. **Filter:** `type=income|expense`, `includeHidden=true|false` (default `false`).
-- Setiap item memuat `isSystem` dan `isHidden`.
+- Setiap item memuat `isSystem`, `isHidden`, dan penanda "Lainnya" (nama field PROPOSED: `systemKey`). Kategori "Lainnya" income dan expense selalu ada dan tidak pernah tersembunyi (DEC-040).
 
 ### POST / PATCH / DELETE `/api/v1/categories[/{id}]`
 
@@ -187,10 +209,13 @@ Kategori adalah bagian dari domain Transactions.
 ### PUT / DELETE `/api/v1/categories/{id}/hidden`
 
 - Menyembunyikan atau menampilkan kembali system category untuk pengguna aktif. **Response:** `204`.
+- Menyembunyikan "Lainnya" ditolak (DEC-040; error code PROPOSED: `CATEGORY_NOT_HIDEABLE`).
 
 ---
 
 ## Transactions
+
+Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakukan lewat Accounts posting service dalam database transaction yang sama (DEC-023).
 
 ### GET `/api/v1/transactions`
 
@@ -206,7 +231,7 @@ Kategori adalah bagian dari domain Transactions.
       "accountId": "0193f1a2-8d11-7b20-8c3e-4a5b6c7d8e9f",
       "categoryId": "0193f1a1-1111-7000-8000-000000000001",
       "type": "expense",
-      "amount": "50000",
+      "amount": "50000.0000",
       "currencyCode": "IDR",
       "note": "Makan siang",
       "occurredAt": "2026-12-16T05:30:00Z",
@@ -222,18 +247,25 @@ Kategori adalah bagian dari domain Transactions.
 
 ### POST `/api/v1/transactions`
 
-- **Request:** `accountId`, `categoryId` (wajib atau opsional mengikuti DEC-040), `type` (`income`/`expense`), `amount`, `occurredAt`, `note`.
+- **Request:** `accountId`, `categoryId` (wajib, DEC-040), `type` (`income`/`expense`), `amount`, `occurredAt`, `note`.
 - **Validasi:**
   - `amount` > 0; arah ditentukan `type`.
-  - `accountId` milik pengguna dan aktif; `categoryId` tersedia bagi pengguna dan tipenya cocok.
+  - `accountId` milik pengguna dan aktif.
+  - `categoryId` wajib; `null` atau tidak ada ditolak dengan `400 VALIDATION_ERROR` (DEC-040).
+  - `categoryId` harus system category atau milik pengguna, tidak tersembunyi, dan tidak soft-deleted (error code PROPOSED: `CATEGORY_NOT_AVAILABLE`); kategori milik pengguna lain dikembalikan sebagai `404`.
+  - Tipe kategori harus sama dengan `type` (error code PROPOSED: `CATEGORY_TYPE_MISMATCH`).
+  - UI boleh mengirim "Lainnya" sebagai default; backend tetap memvalidasi.
   - `currencyCode` transaksi mengikuti rekening.
-  - Expense ditolak dengan `INSUFFICIENT_BALANCE` bila saldo tidak mencukupi.
+  - Expense ditolak dengan `INSUFFICIENT_BALANCE` bila saldo aktual saat ini tidak mencukupi, berapa pun `occurredAt`-nya; saldo historis tidak divalidasi (DEC-041).
 - **Perilaku:** transaksi, ledger entry, dan pembaruan `accounts.balance` dalam satu database transaction.
 - **Response 201:** objek transaksi.
 
 ### PATCH `/api/v1/transactions/{id}`
 
-- Hanya field yang diizinkan DEC-024. Field finansial dikoreksi lewat reversal + transaksi pengganti.
+- **Request:** `note` dan/atau `categoryId` (DEC-024). Field lain ditolak dengan `400 VALIDATION_ERROR`; field finansial dikoreksi lewat reversal + transaksi pengganti.
+- **Validasi:** `categoryId` tidak boleh `null`, tersedia bagi pengguna (tidak tersembunyi, tidak soft-deleted), dan tipenya cocok dengan `type` transaksi (DEC-040).
+- **Perilaku:** memperbarui `updatedAt`; tidak mengubah ledger entries maupun saldo. Perubahan kategori ikut mengubah laporan historis.
+- **Error:** transaksi yang sudah direversal ditolak dengan `409 ALREADY_REVERSED`; `404` bila bukan milik pengguna.
 
 ### POST `/api/v1/transactions/{id}/reversal`
 
@@ -245,12 +277,14 @@ Kategori adalah bagian dari domain Transactions.
 
 ## Transfers
 
+Dilayani modul Transactions, bukan modul tersendiri; path `/api/v1/transfers` tetap (DEC-023). Debit dan credit dikirim ke Accounts posting service sebagai satu batch atomik.
+
 ### POST `/api/v1/transfers`
 
 - **Header:** `Idempotency-Key` (wajib).
-- **Request:** `fromAccountId`, `toAccountId`, `amount`, `occurredAt`, `note`.
-- **Validasi:** kedua rekening milik pengguna, aktif, berbeda, dan ber-currency sama; `amount` > 0; saldo sumber mencukupi.
-- **Perilaku:** transfer + dua ledger entries + pembaruan dua saldo dalam satu database transaction.
+- **Request:** `fromAccountId`, `toAccountId`, `amount`, `occurredAt`, `note`. Transfer tidak memiliki kategori; `categoryId` tidak diterima (DEC-040).
+- **Validasi:** kedua rekening milik pengguna, aktif, berbeda, dan ber-currency sama; `amount` > 0; saldo aktual saat ini di rekening sumber mencukupi, berapa pun `occurredAt`-nya (DEC-041).
+- **Perilaku:** transfer + dua ledger entries (keduanya `effectiveAt` = `occurredAt` transfer, DEC-041) + pembaruan dua saldo dalam satu database transaction.
 - **Response 201:** objek transfer. Retry dengan key dan payload sama mengembalikan transfer yang sama.
 - **Error:** `400`, `404`, `INSUFFICIENT_BALANCE`, `CURRENCY_MISMATCH`, `409 IDEMPOTENCY_KEY_REUSED`.
 
@@ -272,16 +306,19 @@ Kategori adalah bagian dari domain Transactions.
 
 - **Query:** `dateFrom`, `dateTo`.
 - **Perhitungan:** wajib memakai canonical business calculations di `../03-architecture/module-architecture.md`.
+  - `totalIncome`, `totalExpense`, `netCashflow`: perhitungan aktivitas transaksi; transaksi yang sudah di-reverse tidak dihitung (DEC-025).
+  - `totalBalance`: saldo saat ini dari `accounts.balance`, bukan saldo pada `dateTo`.
+  - `recentTransactions` tetap menampilkan transaksi yang sudah di-reverse beserta penandanya.
 
 ```json
 {
   "data": {
     "period": { "dateFrom": "2026-12-01", "dateTo": "2026-12-31" },
     "currencyCode": "IDR",
-    "totalBalance": "1250000",
-    "totalIncome": "5000000",
-    "totalExpense": "3750000",
-    "netCashflow": "1250000",
+    "totalBalance": "1250000.0000",
+    "totalIncome": "5000000.0000",
+    "totalExpense": "3750000.0000",
+    "netCashflow": "1250000.0000",
     "recentTransactions": []
   }
 }
@@ -295,11 +332,14 @@ Kategori adalah bagian dari domain Transactions.
 
 - **Query:** `dateFrom`, `dateTo` (wajib), `granularity` (`day`/`week`/`month`), `accountId` (opsional).
 - **Response:** deret waktu `income`, `expense`, dan `net` per interval. Angka harus identik dengan Dashboard untuk periode yang sama.
+- **Perhitungan:** aktivitas transaksi berdasarkan `occurredAt`; transaksi yang sudah di-reverse dikeluarkan dari interval aslinya dan reversal tidak muncul di interval mana pun (DEC-025). Hasil periode lampau dapat berubah bila ada reversal baru.
+- Laporan ini bukan laporan saldo: `net` tidak harus sama dengan perubahan saldo rekening pada interval yang sama.
 
 ### GET `/api/v1/reports/categories`
 
 - **Query:** `dateFrom`, `dateTo` (wajib), `type` (opsional).
 - **Response:** total per kategori beserta porsinya.
+- **Perhitungan:** sama dengan `cashflow` (tanpa transaksi yang sudah di-reverse), dikelompokkan menurut kategori saat ini (DEC-024, DEC-025).
 
 ---
 

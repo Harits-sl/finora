@@ -40,7 +40,7 @@ Target awal (DEC-021): pengguna individu di Indonesia dengan mata uang utama IDR
 8. AI Assistant
 9. Settings
 
-Tanggung jawab tiap modul dirinci di `../03-architecture/module-architecture.md`, dan cakupan MVP-nya di `mvp-scope.md`. Kepemilikan modul untuk Transfers dan Ledger masih OPEN (DEC-023).
+Tanggung jawab tiap modul dirinci di `../03-architecture/module-architecture.md`, dan cakupan MVP-nya di `mvp-scope.md`. Transfers berada di domain Transactions, sedangkan ledger dan saldo dimiliki Accounts (DEC-023).
 
 ## Status
 

@@ -27,7 +27,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 - **Status:** APPROVED
 - **Tanggal:** 17 Desember 2026; diperbarui 20 Desember 2026 (Project Final Rules §4)
 - **Keputusan:** Modul domain FINORA: Authentication, Accounts, Transactions (dengan Categories sebagai sub-domain untuk MVP), Dashboard, Reports, Budgets, Goals, AI Assistant, Settings. Domain modules berdiri sendiri dan tidak menjadi submodule Dashboard. Authentication adalah modul tersendiri.
-- **Konsekuensi:** Dashboard hanya menyajikan ringkasan dari domain lain. Dashboard dan Reports wajib memakai canonical business calculations yang sama. Kepemilikan modul untuk Transfer dan Ledger masih OPEN (DEC-023). Rujuk `../03-architecture/module-architecture.md`.
+- **Konsekuensi:** Dashboard hanya menyajikan ringkasan dari domain lain. Dashboard dan Reports wajib memakai canonical business calculations yang sama. Ledger, saldo, dan opening balance dimiliki Accounts; transaksi, reversal, dan transfer dimiliki Transactions (DEC-023). Rujuk `../03-architecture/module-architecture.md`.
 
 ### DEC-002 — Target pengembangan MVP
 
@@ -73,7 +73,8 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - `packages/shared`: reusable utilities yang benar-benar digunakan bersama.
   - Node.js 24, TypeScript, Prisma ORM 7, PostgreSQL, deployment ke VPS.
 - **Aturan:** satu repository; satu PostgreSQL database; dua aplikasi dengan proses runtime terpisah; business logic hanya di NestJS; frontend tidak mengakses Prisma/PostgreSQL secara langsung; tanpa microservices untuk MVP; Redis bukan dependency wajib MVP; tidak menambah infrastruktur atau dependency tanpa kebutuhan nyata.
-- **Belum ditetapkan:** versi PostgreSQL (DEC-031), tooling monorepo, package manager, dan test framework (DEC-036), penyedia email (DEC-034).
+- **Versi PostgreSQL:** PostgreSQL 18 (DEC-031).
+- **Belum ditetapkan:** tooling monorepo, package manager, dan test framework (DEC-036), penyedia email (DEC-034).
 
 ### DEC-008 — Ruang lingkup MVP
 
@@ -111,7 +112,8 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 - **Status:** APPROVED
 - **Tanggal:** 20 Desember 2026 (Project Final Rules §7 Balance)
 - **Keputusan:** Ledger adalah source of truth; `accounts.balance` adalah stored balance untuk pembacaan cepat. Ledger dan stored balance diperbarui atomik. Concurrency ditangani dengan locking atau atomic database updates. Rekonsiliasi harus dapat menghitung ulang balance dari ledger. Saldo tidak boleh negatif pada MVP; pengeluaran dan transfer ditolak bila saldo tidak mencukupi, dan validasinya aman terhadap transaksi bersamaan.
-- **Belum ditetapkan:** representasi opening balance di ledger (DEC-026).
+- **Penjelasan:** aturan saldo tidak negatif berlaku pada saldo aktual saat ini; saldo historis boleh negatif (DEC-041).
+- **Opening balance:** dicatat sebagai ledger entry `OPENING_BALANCE` (DEC-026).
 
 ### DEC-012 — Reversal dan penghapusan
 
@@ -125,20 +127,23 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - Accounts dan user-created categories memakai soft delete. Built-in categories tidak dihapus, hanya dapat disembunyikan.
   - Sessions dan expired tokens boleh di-hard delete.
 - **Konsekuensi:** Tidak ada endpoint `DELETE` untuk transaksi maupun transfer. Audit trail terpisah tidak ditambahkan karena ledger dan reversal sudah mempertahankan histori finansial.
-- **Belum ditetapkan:** field yang boleh diedit tanpa reversal (DEC-024), perlakuan reversal pada total periode (DEC-025), soft delete account dengan saldo bukan nol (DEC-032).
+- **Field yang dapat diedit:** lihat DEC-024.
+- **Perlakuan reversal pada laporan dan saldo:** lihat DEC-025.
+- **Soft delete rekening bersaldo:** ditolak dengan `ACCOUNT_BALANCE_NOT_ZERO` (DEC-032).
 
 ### DEC-013 — Currency
 
 - **Status:** APPROVED
 - **Tanggal:** 20 Desember 2026 (Project Final Rules §7 Currency)
 - **Keputusan:** IDR satu-satunya mata uang MVP. Schema siap multi-currency: relevant financial entities memiliki `currency_code` dengan default `IDR`. Mata uang tidak boleh dicampur dalam balance calculations. Currency conversion tidak tersedia pada MVP.
-- **Belum ditetapkan:** tipe dan skala penyimpanan nilai uang (DEC-030).
+- **Tipe nilai uang:** `NUMERIC(19,4)`, Decimal di backend, string di API (DEC-030).
 
 ### DEC-014 — Kategori hybrid
 
 - **Status:** APPROVED
 - **Tanggal:** 20 Desember 2026 (Project Final Rules §8)
 - **Keputusan:** Built-in system categories + user-created categories. System categories tidak dihapus permanen dan dapat disembunyikan per pengguna. User-created categories memiliki ownership dan memakai soft delete. Backend memvalidasi ownership dan availability kategori. Kategori yang telah dipakai transaksi mempertahankan referential integrity.
+- **Kategori wajib dan "Lainnya":** transaksi income/expense wajib berkategori dengan tipe yang cocok; "Lainnya" untuk income dan expense tidak dapat dihapus atau disembunyikan (DEC-040).
 
 ### DEC-015 — Recurring transactions
 
@@ -172,7 +177,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 - **Status:** APPROVED
 - **Tanggal:** 20 Desember 2026 (Project Final Rules §10)
 - **Keputusan:** UUID v7 untuk primary key tabel utama, tipe native `uuid` PostgreSQL, foreign key bertipe sama. Strategi tidak dicampur tanpa alasan terdokumentasi.
-- **Belum ditetapkan:** mekanisme generation (DEC-031).
+- **Generation:** database native `uuidv7()`; generation di aplikasi dilarang (DEC-031).
 
 ### DEC-020 — Design tokens
 
@@ -194,34 +199,277 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 - **Tanggal:** 20 Desember 2026 (Project Final Rules §7 Account Ownership)
 - **Keputusan:** Setiap account dimiliki satu user dan user hanya dapat mengakses datanya sendiri. Multi-user / shared household tidak didukung.
 
+### DEC-024 — Field transaksi yang dapat diedit tanpa reversal
+
+- **Status:** APPROVED
+- **Tanggal:** 20 Desember 2026
+- **Keputusan:**
+  - `note` dan `category_id` boleh diedit langsung.
+  - `amount`, `type`, `account_id`, `occurred_at`, dan `currency_code` hanya boleh dikoreksi melalui reversal dan transaksi pengganti.
+  - Transaksi yang sudah di-reverse tidak boleh diedit lagi, termasuk metadata.
+  - Perubahan metadata memperbarui `updated_at`.
+  - Perubahan metadata tidak boleh mengubah ledger entries maupun saldo.
+  - Audit trail perubahan metadata tidak diwajibkan untuk MVP.
+- **Konsekuensi (DEC-024):** Perubahan kategori memengaruhi laporan historis: breakdown kategori pada Reports untuk periode lampau mengikuti kategori terbaru. Nilai kategori sebelumnya tidak disimpan. Edit tetap wajib memvalidasi ownership, availability, dan kecocokan tipe kategori; `category_id` tidak boleh dikosongkan (DEC-040).
+
+### DEC-025 — Perlakuan reversal pada laporan dan saldo
+
+- **Status:** APPROVED
+- **Tanggal:** 20 Desember 2026
+- **Keputusan — laporan transaksi:**
+  - Transaksi yang sudah di-reverse dikeluarkan dari total periode transaksi aslinya; periode transaksi asli dikoreksi secara historis.
+  - Reversal tidak dihitung sebagai pemasukan atau pengeluaran pada periode reversal.
+  - Transaksi pengganti dihitung berdasarkan `occurred_at` miliknya sendiri.
+- **Keputusan — ledger dan saldo rekening:**
+  - Transaksi asli dan reversal tetap tersimpan di ledger.
+  - Reversal memengaruhi saldo pada tanggal reversal dibuat.
+  - Saldo historis tidak ditulis ulang seolah-olah reversal terjadi pada tanggal transaksi asli.
+  - Saldo historis dihitung berdasarkan ledger entries yang efektif sampai tanggal yang diminta.
+- **Konsekuensi:**
+  - Laporan transaksi periode lampau dapat berubah.
+  - Riwayat saldo rekening tetap mengikuti waktu pergerakan saldo sebenarnya.
+  - Laporan aktivitas transaksi (pemasukan, pengeluaran, net cashflow) dan perubahan saldo adalah dua jenis perhitungan berbeda, sehingga untuk periode yang memuat reversal, net cashflow tidak harus sama dengan selisih saldo awal dan akhir periode.
+  - `ledger_entries` memerlukan waktu efektif (`effective_at`). Waktu efektif entry reversal adalah waktu reversal dibuat. Waktu efektif entry transaksi dan transfer asli ditetapkan di DEC-041.
+
+### DEC-041 — Waktu efektif ledger entry dan aturan saldo historis
+
+- **Status:** APPROVED
+- **Tanggal:** 20 Desember 2026
+- **Konteks:** DEC-025 menetapkan saldo historis dihitung dari ledger entries yang efektif sampai tanggal yang diminta, tetapi waktu efektif entry transaksi dan transfer asli belum ditetapkan.
+- **Keputusan — penetapan `effective_at`:**
+
+  | Ledger entry | `effective_at` |
+  |---|---|
+  | Transaksi asli | `occurred_at` transaksi |
+  | Transfer keluar (debit) | `occurred_at` transfer |
+  | Transfer masuk (credit) | `occurred_at` transfer |
+  | Reversal | Waktu reversal dibuat (`reversals.created_at`) |
+
+- **Keputusan — aturan saldo:**
+  - Saldo aktual saat ini wajib tidak negatif.
+  - Expense dan transfer ditolak bila saldo aktual tidak mencukupi.
+  - Validasi harus aman terhadap transaksi bersamaan.
+  - Saldo historis boleh negatif akibat pencatatan transaksi mundur.
+- **Keputusan — pemisahan timestamp:**
+  - `occurred_at`: waktu kejadian menurut pengguna.
+  - `effective_at`: waktu efektif untuk perhitungan saldo historis.
+  - `created_at`: waktu pencatatan ke sistem.
+- **Keputusan — prinsip implementasi:**
+  - Saldo saat ini dan saldo historis memakai perhitungan berbeda.
+  - Validasi saldo saat ini tidak boleh bergantung pada urutan `effective_at`.
+  - Ledger tetap menjadi source of truth.
+- **Konsekuensi:**
+  - Aturan saldo tidak negatif (DEC-011) berlaku pada saldo aktual saat ini (`accounts.balance`), bukan pada setiap titik saldo historis.
+  - Riwayat saldo dan endpoint saldo historis dapat menampilkan nilai negatif; UI dan API contract harus mengizinkannya.
+  - Entry opening balance efektif pada waktu rekening dibuat (DEC-026).
+
+### DEC-026 — Opening balance
+
+- **Status:** APPROVED
+- **Tanggal:** 20 Desember 2026
+- **Konteks:** Saldo awal rekening harus tercatat agar saldo dapat direkonsiliasi sepenuhnya dari ledger (DEC-011) tanpa dihitung sebagai pemasukan.
+- **Keputusan — pembuatan:**
+  - Saat rekening dibuat, sistem membuat ledger entry khusus dengan entry type `OPENING_BALANCE` dan source `ACCOUNT_OPENING`.
+  - Direction: credit. `amount` mengikuti saldo awal yang dimasukkan pengguna.
+  - `effective_at` mengikuti waktu rekening dibuat; `created_at` mengikuti waktu ledger entry dibuat.
+  - Jika saldo awal Rp0, tidak dibuat ledger entry.
+- **Keputusan — integritas:**
+  1. Satu rekening maksimal memiliki satu opening balance entry.
+  2. Opening balance harus terhubung dengan rekening pemiliknya.
+  3. Opening balance tidak boleh dibuat melalui endpoint transaksi biasa.
+  4. Pembuatan rekening, opening balance, dan inisialisasi `accounts.balance` harus atomik.
+  5. Rekonsiliasi saldo harus memasukkan opening balance.
+  6. Opening balance tidak boleh diedit atau dihapus.
+- **Keputusan — laporan:** opening balance tidak dihitung sebagai income atau expense, tidak masuk net cashflow, dan tidak masuk breakdown kategori, tetapi tetap terlihat dalam riwayat rekening sebagai saldo pembukaan.
+- **Keputusan — koreksi:** kesalahan saldo awal dikoreksi melalui transaksi biasa, bukan dengan mengedit opening balance.
+- **Konsekuensi:**
+  - `ledger_entries` memerlukan penanda entry type dan source, karena opening balance tidak memiliki transaksi, transfer, atau reversal sebagai sumber.
+  - Opening balance tidak dapat direversal, karena reversal hanya mereferensikan transaksi atau transfer (DEC-012).
+  - Saldo awal tidak boleh negatif (DEC-011).
+  - Transaksi yang dicatat mundur sebelum rekening dibuat menghasilkan saldo historis sebelum opening balance; hal ini diperbolehkan oleh DEC-041.
+  - Koreksi saldo awal melalui transaksi biasa ikut tercatat sebagai income atau expense pada laporan.
+
+### DEC-030 — Tipe nilai uang
+
+- **Status:** APPROVED
+- **Tanggal:** 20 Desember 2026
+- **Konteks:** Nilai uang tidak boleh kehilangan presisi di database, backend, API, maupun frontend.
+- **Keputusan — database:**
+  - Semua kolom nominal finansial memakai PostgreSQL `NUMERIC(19,4)`.
+  - Tidak memakai `FLOAT`, `REAL`, atau `DOUBLE PRECISION`.
+  - Maksimum 15 digit integer dan 4 digit desimal.
+  - Input dengan lebih dari 4 angka desimal ditolak, bukan dibulatkan diam-diam.
+- **Keputusan — backend:**
+  - Memakai `Prisma.Decimal`.
+  - Seluruh operasi aritmetika finansial memakai Decimal.
+  - Nominal tidak dikonversi menjadi JavaScript `number` untuk perhitungan.
+  - Validasi presisi dan skala dilakukan di backend.
+- **Keputusan — API:**
+  - Semua nominal dikirim dan diterima sebagai JSON string.
+  - Format output selalu empat angka desimal, misalnya `"150000.0000"`.
+  - Notasi eksponensial, `NaN`, dan `Infinity` tidak diterima.
+- **Keputusan — frontend:**
+  - Nilai nominal tetap string selama pertukaran data.
+  - JavaScript `number` tidak dipakai untuk kalkulasi uang.
+  - Tampilan IDR boleh diformat tanpa angka desimal, misalnya Rp150.000.
+  - Formatting tampilan tidak mengubah nilai sumber.
+- **Cakupan:** seluruh modul finansial, termasuk Accounts, Transactions, Transfers, Ledger, Dashboard, dan Reports (serta Budgets dan Goals saat dirilis).
+- **Konsekuensi:**
+  - Contoh JSON di dokumen API memakai empat angka desimal.
+  - Nilai yang melebihi 15 digit integer ditolak sebagai validation error. Operasi yang membuat `accounts.balance` melampaui batas `NUMERIC(19,4)` juga harus ditolak; backend memvalidasinya sebelum menulis (PROPOSED), karena database tetap akan menolak.
+  - Agregat yang tidak disimpan (misalnya total saldo Dashboard) dihitung dengan Decimal dan tidak dibatasi kolom.
+
+### DEC-031 — PostgreSQL dan UUID v7
+
+- **Status:** APPROVED
+- **Tanggal:** 20 Desember 2026
+- **Konteks:** DEC-019 menetapkan UUID v7 tetapi belum menetapkan versi PostgreSQL dan generator UUID-nya.
+- **Keputusan:**
+
+  | Komponen | Keputusan |
+  |---|---|
+  | Database | PostgreSQL 18 |
+  | Minimum versi | PostgreSQL 18 |
+  | Primary key | UUID v7 |
+  | Generator | Database native `uuidv7()` |
+  | Prisma | `@default(dbgenerated("uuidv7()")) @db.Uuid` |
+  | UUID generation di aplikasi | Dilarang |
+  | Application fallback | Tidak ada |
+
+- **Aturan implementasi:**
+  1. Semua primary key utama memakai UUID v7.
+  2. Foreign key memakai PostgreSQL native UUID.
+  3. Database menjadi satu-satunya generator UUID.
+  4. Prisma, raw SQL, seed, dan jalur insert lainnya memakai default database.
+  5. Tidak boleh ada fallback generator UUID di aplikasi.
+  6. Development, testing, staging, dan production memakai PostgreSQL 18 atau lebih baru.
+  7. CI wajib memverifikasi bahwa UUID yang dihasilkan adalah v7.
+  8. Gunakan patch release PostgreSQL 18 terbaru.
+- **Contoh Prisma:**
+
+  ```prisma
+  model User {
+    id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  }
+  ```
+
+- **Konsekuensi:**
+  - Insert tidak mengirim `id`; aplikasi memperoleh ID dari baris yang dikembalikan database.
+  - Prisma `@default(uuid())`, `@default(uuid(7))`, `crypto.randomUUID()`, dan library `uuid` tidak dipakai untuk primary key.
+  - Tabel tanpa identitas sendiri (`hidden_categories` dengan composite PK, `user_settings` dengan PK `user_id`) tidak memakai `uuidv7()`; pengecualian ini sudah tercatat di data dictionary.
+
+### DEC-023 — Kepemilikan modul Transfer dan Ledger
+
+- **Status:** APPROVED
+- **Tanggal:** 20 Desember 2026
+- **Konteks:** Perubahan saldo harus melalui satu jalur agar aturan saldo tidak negatif, locking, dan rekonsiliasi hanya ditegakkan di satu tempat.
+- **Keputusan:**
+
+  | Aspek | Keputusan |
+  |---|---|
+  | Pemilik `ledger_entries` | Accounts |
+  | Pemilik `accounts.balance` | Accounts |
+  | Pemilik validasi saldo | Accounts |
+  | Pemilik locking dan atomic balance update | Accounts |
+  | Pemilik reconciliation | Accounts |
+  | Pemilik transaksi dan reversal | Transactions |
+  | Pemilik Transfer entity dan proses transfer | Transactions |
+  | Pemilik opening balance | Accounts |
+  | Jalur penulisan ledger | Satu public posting service milik Accounts |
+  | Arah dependensi | Transactions → Accounts |
+  | Ledger module terpisah | Tidak untuk MVP |
+
+- **Aturan implementasi wajib:**
+  1. Semua perubahan saldo harus melalui Accounts posting service.
+  2. Semua pembuatan ledger entry harus melalui jalur posting tersebut.
+  3. Modul pemanggil mengendalikan database transaction.
+  4. Accounts menerima `Prisma.TransactionClient` agar semua operasi berada dalam database transaction yang sama.
+  5. Tidak boleh ada nested transaction independen di dalam posting service.
+  6. Transfer memproses debit dan credit sebagai satu batch atomik.
+  7. Penguncian akun transfer dilakukan berdasarkan urutan ID yang konsisten untuk mengurangi risiko deadlock.
+  8. Modul lain dilarang mengubah `accounts.balance` atau `ledger_entries` secara langsung.
+- **Urutan implementasi fondasi backend:**
+  1. Database schema dan migration.
+  2. Accounts module dan posting service.
+  3. Opening balance.
+  4. Transactions module.
+  5. Transfer.
+  6. Reversal.
+  7. Reconciliation dan pengujian integritas saldo.
+- **Konsekuensi dan batas modul:**
+  - Transactions dan Transfer tidak membangun mekanisme saldo sendiri; urutan implementasi di atas mengikuti hal ini.
+  - Accounts tidak bergantung pada Transactions. Tidak ada dependensi siklik.
+  - Tabel `transactions`, `transfers`, `reversals`, `categories`, dan `hidden_categories` dimiliki Transactions. Tabel `accounts` dan `ledger_entries` dimiliki Accounts.
+  - Untuk opening balance, Accounts sendiri yang menjadi pemanggil sehingga mengendalikan database transaction pembuatan rekening.
+  - Transfers bukan modul NestJS tersendiri. Path API `/api/v1/transfers` tetap, dilayani oleh modul Transactions.
+
+### DEC-032 — Soft delete rekening bersaldo
+
+- **Status:** APPROVED
+- **Tanggal:** 20 Desember 2026
+- **Konteks:** Total saldo hanya menjumlahkan rekening aktif. Bila rekening bersaldo boleh dihapus, saldonya hilang dari Dashboard padahal ledger masih mencatatnya.
+- **Keputusan:**
+
+  | Aspek | Keputusan |
+  |---|---|
+  | Rekening dengan saldo `0.0000` | Boleh soft delete |
+  | Rekening dengan saldo positif | Soft delete ditolak |
+  | Rekening dengan saldo negatif | Soft delete ditolak |
+  | Error code | `ACCOUNT_BALANCE_NOT_ZERO` |
+  | Ledger dan riwayat | Tetap dipertahankan |
+  | Rekening terhapus | Tidak dapat digunakan untuk transaksi baru |
+  | Rekonsiliasi | Tetap memperhitungkan ledger rekening tersebut |
+  | Dashboard | Tidak masuk total saldo rekening aktif |
+
+- **Aturan implementasi wajib:**
+  1. Saldo diperiksa menggunakan `accounts.balance`.
+  2. Pemeriksaan saldo dan soft delete harus aman terhadap transaksi bersamaan.
+  3. Soft delete tidak boleh menghapus ledger entries.
+  4. Rekening soft-deleted tidak boleh menerima posting ledger baru.
+  5. Pengosongan saldo harus melalui transaksi finansial normal.
+  6. Tidak boleh mengubah saldo secara langsung untuk memenuhi syarat penghapusan.
+- **Konsekuensi:**
+  - Soft delete dimiliki Accounts (DEC-023). Pemeriksaan `deleted_at` pada posting dilakukan oleh Accounts posting service di bawah lock yang sama dengan pemeriksaan saldo, sehingga soft delete dan posting bersamaan tidak dapat lolos keduanya.
+  - Aturan 4 berlaku untuk semua posting, termasuk transfer masuk, reversal transaksi, dan transfer reversal yang menyentuh rekening soft-deleted; operasi tersebut ditolak.
+  - Saldo negatif tidak seharusnya terjadi (DEC-011, DEC-041); penolakannya tetap ditulis eksplisit sebagai pertahanan berlapis.
+  - Status HTTP untuk `ACCOUNT_BALANCE_NOT_ZERO` mengikuti DEC-027.
+
+### DEC-040 — Kategori wajib pada transaksi
+
+- **Status:** APPROVED
+- **Tanggal:** 20 Desember 2026
+- **Konteks:** Breakdown kategori pada Dashboard dan Reports harus lengkap tanpa kelompok "tanpa kategori".
+- **Keputusan:**
+
+  | Jenis | `category_id` |
+  |---|---|
+  | Income | Wajib (`NOT NULL`) |
+  | Expense | Wajib (`NOT NULL`) |
+  | Transfer | NULL (tidak memiliki kategori) |
+  | Opening balance | NULL (tidak memiliki kategori) |
+
+- **Aturan implementasi wajib:**
+  1. Kategori income hanya boleh dipakai untuk transaksi income.
+  2. Kategori expense hanya boleh dipakai untuk transaksi expense.
+  3. Kategori sistem "Lainnya" tersedia terpisah untuk income dan expense.
+  4. Kategori sistem "Lainnya" tidak dapat dihapus atau disembunyikan.
+  5. Kategori tersembunyi atau soft-deleted tidak tersedia untuk transaksi baru.
+  6. Transaksi historis tetap mempertahankan referensi kategori.
+  7. UI boleh memakai "Lainnya" sebagai default, tetapi backend tetap memvalidasi.
+  8. Perubahan kategori mengikuti DEC-024.
+  9. Transfer dan opening balance tidak memiliki kategori.
+- **Catatan database:** constraint harus membedakan transaksi bisnis dari jenis ledger entry. `NOT NULL` berlaku pada `transactions.category_id` (tabel yang hanya berisi income/expense), bukan pada `ledger_entries`, `transfers`, atau opening balance yang memang tidak memiliki kategori.
+- **Konsekuensi:**
+  - `ledger_entries` tidak memiliki kolom kategori; breakdown kategori dihitung dari `transactions` (DEC-025).
+  - "Lainnya" perlu penanda di `categories` agar dapat dikenali tanpa bergantung pada nama (PROPOSED: `system_key`).
+  - Kategori soft-deleted atau tersembunyi yang masih direferensikan transaksi lama tetap ditampilkan pada transaksi tersebut.
+  - Error code untuk pelanggaran aturan ini masih PROPOSED; status HTTP-nya mengikuti DEC-027.
+
 ---
 
 ## Bagian 2 — Keputusan OPEN
 
 Entri berikut belum diputuskan. Dokumen lain wajib merujuk nomor DEC terkait dan tidak menetapkan jawabannya sendiri. Rekomendasi tim berstatus PROPOSED.
-
-### DEC-023 — Kepemilikan modul Transfer dan Ledger
-
-- **Status:** OPEN
-- **Pertanyaan:** Modul mana yang memiliki `transfers` dan `ledger_entries`?
-- **Rekomendasi (PROPOSED):** `ledger_entries` dan pembaruan `accounts.balance` dimiliki Accounts sebagai satu-satunya jalur perubahan saldo; Transactions dan Transfers memanggilnya di dalam database transaction yang sama. Transfers ditempatkan di domain Transactions.
-
-### DEC-024 — Field transaksi yang dapat diedit tanpa reversal
-
-- **Status:** OPEN
-- **Pertanyaan:** Apakah ada field yang boleh diubah langsung?
-- **Rekomendasi (PROPOSED):** Hanya field non-finansial (`note`, dan kemungkinan `category_id`). `amount`, `type`, `account_id`, `occurred_at`, dan `currency_code` hanya berubah melalui reversal + transaksi pengganti.
-
-### DEC-025 — Perlakuan reversal pada total periode
-
-- **Status:** OPEN
-- **Pertanyaan:** Pada Dashboard/Reports, apakah transaksi yang direversal dikeluarkan dari total periode transaksi asli, atau reversal dihitung sebagai pergerakan pada periode saat reversal dibuat?
-- **Dampak:** Canonical calculation untuk total pemasukan, pengeluaran, dan net cashflow.
-
-### DEC-026 — Representasi opening balance
-
-- **Status:** OPEN
-- **Rekomendasi (PROPOSED):** Opening balance dicatat sebagai ledger entry jenis `opening` saat account dibuat, sehingga rekonsiliasi saldo murni dari ledger. Opening balance tidak dihitung sebagai pemasukan.
 
 ### DEC-027 — Status HTTP untuk kegagalan validasi
 
@@ -239,22 +487,6 @@ Entri berikut belum diputuskan. Dokumen lain wajib merujuk nomor DEC terkait dan
 
 - **Status:** OPEN
 - **Pertanyaan:** Project Final Rules menetapkan stable ordering `createdAt DESC, id DESC`. Apakah daftar transaksi boleh default diurutkan menurut `occurredAt DESC, id DESC`, yang lebih sesuai harapan pengguna?
-
-### DEC-030 — Tipe dan skala nilai uang
-
-- **Status:** OPEN
-- **Pertanyaan:** Tipe penyimpanan nilai uang (misalnya `NUMERIC(19,4)` atau integer minor unit) dan representasinya di JSON.
-- **Rekomendasi (PROPOSED):** `NUMERIC` presisi tetap di database, dikirim sebagai string desimal di JSON.
-
-### DEC-031 — Versi PostgreSQL dan generation UUID v7
-
-- **Status:** OPEN
-- **Pertanyaan:** Versi PostgreSQL yang dipakai, dan apakah UUID v7 dibuat oleh database (`uuidv7()` tersedia sejak PostgreSQL 18) atau oleh aplikasi melalui Prisma.
-
-### DEC-032 — Soft delete account dengan saldo bukan nol
-
-- **Status:** OPEN
-- **Rekomendasi (PROPOSED):** Tolak soft delete bila saldo bukan nol; pengguna memindahkan saldo lewat transfer terlebih dahulu.
 
 ### DEC-033 — Idempotency untuk transaksi non-transfer
 
@@ -291,12 +523,6 @@ Entri berikut belum diputuskan. Dokumen lain wajib merujuk nomor DEC terkait dan
 
 - **Status:** OPEN
 - **Pertanyaan:** Model bisnis dan metrik keberhasilan produk (sisa dari DEC-021).
-
-### DEC-040 — Kategori wajib pada transaksi
-
-- **Status:** OPEN
-- **Pertanyaan:** Apakah setiap transaksi income/expense wajib memiliki `category_id`?
-- **Rekomendasi (PROPOSED):** Wajib, agar breakdown kategori pada Reports lengkap; system categories menyediakan pilihan umum seperti "Lainnya".
 
 ---
 

@@ -19,13 +19,13 @@ Dokumen ini membagi fitur FINORA ke dalam tiga tingkat cakupan: **Core MVP**, **
 | Modul | Kemampuan | Rujukan |
 |---|---|---|
 | Authentication | Registrasi, verifikasi email, login, logout, password reset, change password, daftar dan pencabutan session, rate limiting | DEC-009 |
-| Accounts | Membuat, melihat, mengubah, dan soft delete rekening; stored balance + ledger; saldo tidak boleh negatif | DEC-011, DEC-012 |
-| Categories (sub-domain Transactions) | System categories + user-created categories; sembunyikan system category; soft delete user category | DEC-014 |
+| Accounts | Membuat, melihat, mengubah, dan soft delete rekening bersaldo nol; saldo awal sebagai opening balance; stored balance + ledger; saldo tidak boleh negatif | DEC-011, DEC-012, DEC-026, DEC-032 |
+| Categories (sub-domain Transactions) | System categories + user-created categories; sembunyikan system category (kecuali "Lainnya"); soft delete user category; kategori wajib pada income/expense | DEC-014, DEC-040 |
 | Transactions | Mencatat income/expense, melihat dan memfilter daftar, reversal dengan alasan, koreksi melalui reversal + transaksi pengganti | DEC-012 |
 | Transfers | Transfer antar rekening milik sendiri dengan currency sama, idempotency key, transfer reversal | DEC-010 |
 | Dashboard | Total saldo, pemasukan, pengeluaran, net cashflow, transaksi terbaru | `../03-architecture/module-architecture.md` |
 
-Mata uang MVP hanya IDR; schema tetap menyimpan `currency_code` (DEC-013).
+Mata uang MVP hanya IDR; schema tetap menyimpan `currency_code` (DEC-013). Nominal disimpan sebagai `NUMERIC(19,4)` dan dikirim di API sebagai string (DEC-030).
 
 ### Optional MVP
 
@@ -54,7 +54,8 @@ Dikerjakan bila kapasitas memungkinkan setelah Core selesai dan stabil.
 
 - Alur utama dapat digunakan dari awal hingga akhir.
 - Tidak ada kebocoran data antar pengguna, dibuktikan dengan pengujian ownership isolation.
-- Atomicity, idempotency, concurrency pada pembaruan saldo, dan constraint reversal terbukti lewat integration test berbasis PostgreSQL.
+- Atomicity, idempotency, concurrency pada pembaruan saldo, dan constraint reversal terbukti lewat integration test berbasis PostgreSQL 18.
+- CI memverifikasi bahwa primary key yang dihasilkan database adalah UUID v7 (DEC-031).
 - Rekonsiliasi saldo dari ledger menghasilkan nilai yang sama dengan stored balance.
 - Validasi dan pesan error jelas pada seluruh form inti.
 - Tampilan mendukung light dan dark theme dengan kontras WCAG AA.
@@ -63,4 +64,4 @@ Dikerjakan bila kapasitas memungkinkan setelah Core selesai dan stabil.
 
 ## Hal yang masih terbuka
 
-Keputusan OPEN yang memengaruhi detail cakupan MVP tercatat di `../07-decisions/architecture-decision-records.md`, terutama DEC-024 (field yang dapat diedit), DEC-025 (reversal pada total periode), DEC-032 (soft delete account bersaldo), dan DEC-035 (akses sebelum verifikasi email).
+Keputusan OPEN yang memengaruhi detail cakupan MVP tercatat di `../07-decisions/architecture-decision-records.md`, terutama DEC-035 (akses sebelum verifikasi email).

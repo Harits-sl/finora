@@ -41,7 +41,7 @@ Perilaku sebelum email terverifikasi mengikuti DEC-035.
 - Tabel/list transaksi dengan penanda transaksi yang sudah direversal.
 - Form tambah transaksi (income/expense).
 - Detail transaksi dengan aksi **Batalkan (reversal)** dan isian alasan wajib; tanpa aksi hapus.
-- Pengelolaan kategori diakses dari dalam area Transactions: daftar system categories (dengan aksi sembunyikan/tampilkan) dan user categories (tambah, ubah, hapus dengan soft delete).
+- Pengelolaan kategori diakses dari dalam area Transactions: daftar system categories (dengan aksi sembunyikan/tampilkan, kecuali "Lainnya" yang tidak dapat disembunyikan; DEC-040) dan user categories (tambah, ubah, hapus dengan soft delete).
 
 ## Transfers — Core MVP
 
@@ -53,9 +53,9 @@ Perilaku sebelum email terverifikasi mengikuti DEC-035.
 
 - Ringkasan total saldo.
 - Daftar rekening beserta saldonya.
-- Aksi tambah dan edit rekening.
-- Aksi hapus (soft delete); aturan untuk rekening bersaldo mengikuti DEC-032.
-- Detail rekening dan riwayat pergerakan saldonya.
+- Aksi tambah dan edit rekening; form tambah memuat saldo awal (DEC-026).
+- Aksi hapus (soft delete) hanya untuk rekening bersaldo nol; bila saldo bukan nol, tampilkan penjelasan dan tautan ke transfer atau pengeluaran (DEC-032).
+- Detail rekening dan riwayat pergerakan saldonya, termasuk baris saldo pembukaan.
 
 ## Reports — Optional MVP
 

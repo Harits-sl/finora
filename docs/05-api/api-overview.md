@@ -31,10 +31,9 @@ Belum ditetapkan:
 | Status HTTP untuk pelanggaran business rule (400 atau 422) | DEC-027 |
 | Casing field JSON | DEC-028 |
 | Urutan default daftar transaksi | DEC-029 |
-| Representasi nilai uang di JSON | DEC-030 |
 | Idempotency untuk transaksi non-transfer dan reversal | DEC-033 |
 
-Contoh JSON di dokumen API memakai `camelCase` dan nilai uang sebagai string desimal sesuai rekomendasi DEC-028 dan DEC-030 (PROPOSED). Contoh harus diperbarui bila keputusannya berbeda.
+Contoh JSON di dokumen API memakai `camelCase` sesuai rekomendasi DEC-028 (PROPOSED); contoh harus diperbarui bila keputusannya berbeda. Nilai uang dikirim sebagai string empat desimal (APPROVED, DEC-030); aturan formatnya ada di `api-endpoints.md`.
 
 ## Autentikasi dan otorisasi
 
@@ -96,6 +95,10 @@ Response error memakai media type `application/problem+json`.
 | 409 | `ALREADY_REVERSED` | Transaksi atau transfer sudah direversal | PROPOSED |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency key dipakai ulang dengan payload berbeda | PROPOSED |
 | 400/422 | `INSUFFICIENT_BALANCE` | Saldo tidak mencukupi | Status HTTP OPEN (DEC-027) |
+| 400/422 | `ACCOUNT_BALANCE_NOT_ZERO` | Soft delete rekening ditolak karena `balance` bukan nol | APPROVED (DEC-032); status HTTP OPEN (DEC-027) |
+| 400/422 | `CATEGORY_TYPE_MISMATCH` | Tipe kategori tidak sama dengan tipe transaksi (DEC-040) | PROPOSED; status HTTP OPEN (DEC-027) |
+| 400/422 | `CATEGORY_NOT_AVAILABLE` | Kategori tersembunyi atau soft-deleted dipakai untuk transaksi baru atau edit (DEC-040) | PROPOSED; status HTTP OPEN (DEC-027) |
+| 400/422 | `CATEGORY_NOT_HIDEABLE` | Upaya menyembunyikan kategori sistem "Lainnya" (DEC-040) | PROPOSED; status HTTP OPEN (DEC-027) |
 | 400/422 | `CURRENCY_MISMATCH` | Currency account/transfer tidak sama | Status HTTP OPEN (DEC-027) |
 | 429 | `RATE_LIMITED` | Terlalu banyak request | PROPOSED |
 | 500 | `INTERNAL_ERROR` | Kesalahan tak terduga | PROPOSED |
