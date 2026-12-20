@@ -79,7 +79,7 @@ Catatan diagram:
 
 - Setiap operasi yang mengubah saldo (transaksi, reversal, transfer, opening balance) berjalan dalam satu database transaction yang menulis ledger entry dan memperbarui `accounts.balance` secara atomik, hanya melalui Accounts posting service (DEC-023).
 - Validasi saldo tidak negatif harus aman terhadap request bersamaan (row locking atau atomic conditional update).
-- Transfer memakai idempotency key.
+- Pembuatan rekening, transaksi, dan transfer memakai idempotency key yang disimpan di tabel `idempotency_keys` dalam database transaction yang sama dengan operasinya (DEC-033).
 - Detail aturan ada di `../04-database/database-design.md`.
 
 ## Keamanan tingkat arsitektur

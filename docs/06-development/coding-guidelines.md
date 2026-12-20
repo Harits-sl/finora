@@ -29,6 +29,37 @@ Pedoman penulisan kode lintas aplikasi di monorepo FINORA (DEC-007). Aturan tool
 - Repository hanya menangani persistence.
 - Request DTO dan Response DTO terpisah; entity database tidak dikembalikan langsung.
 
+## Ownership di database (DEC-045)
+
+- Relasi Prisma ke `accounts`, `transactions`, `transfers`, dan `reversals` memakai composite `fields`/`references` sesuai DEC-045, dengan `@@unique` yang cocok di model induk dan `onDelete: Restrict`.
+- Composite FK tidak menggantikan validasi service: ownership tetap diperiksa di service agar error yang dikembalikan jelas (`404`, `CURRENCY_MISMATCH`), bukan pelanggaran constraint mentah.
+- Test integrasi: insert lintas pengguna dan lintas currency ditolak database; penghapusan baris induk finansial ditolak; perubahan `accounts.currency_code` yang direferensikan ditolak.
+
+## Idempotency (DEC-033)
+
+- `POST /accounts`, `POST /transactions`, dan `POST /transfers` wajib memakai `Idempotency-Key`. Reversal dan `PATCH` tidak.
+- Normalisasi payload sebelum menghitung `request_hash`, agar urutan field atau format setara tidak menghasilkan hash berbeda.
+- Tulis idempotency record di database transaction yang sama dengan perubahan bisnis; simpan `response_status` dan `response_body` pertama. Jangan menulis record sukses untuk operasi yang rollback.
+- Konflik unique `(user_id, operation, key)` pada request bersamaan ditangani dengan membaca record pemenang, lalu replay atau `409 IDEMPOTENCY_KEY_REUSED`.
+- Jangan mencatat `response_body` ke log.
+- Test: replay key + payload sama tidak membuat data baru; payload berbeda → `409`; dua request bersamaan hanya membuat satu resource; operasi yang rollback dapat dicoba ulang.
+
+## Waktu (DEC-044)
+
+- Ambil **satu** referensi waktu server per request (misalnya di awal use case) dan pakai nilai itu untuk validasi `occurredAt`, nilai default `occurredAt`, `reversals.created_at`, dan `effective_at` entry `REVERSAL`. Jangan memanggil `new Date()` atau `now()` berulang dalam satu operasi.
+- Bandingkan instant waktu, bukan string tanggal lokal. Tolak `occurredAt` yang melewati referensi waktu request.
+- Jangan memakai CHECK constraint berbasis `now()`.
+- Simpan semua waktu sebagai `TIMESTAMPTZ`; konversi ke zona waktu pengguna hanya untuk tampilan.
+- Test: `occurredAt` masa depan ditolak untuk income, expense, dan transfer; tanpa `occurredAt` terisi waktu server; backdated diterima; reversal menolak input waktu; `reversals.created_at` sama dengan `effective_at` entry `REVERSAL`.
+
+## Enum (DEC-042)
+
+- Nilai enum di PostgreSQL, Prisma schema, dan JSON API ditulis UPPER_SNAKE_CASE, misalnya `INCOME`, `DEBIT`, `OPENING_BALANCE`, `E_WALLET`.
+- Jangan membuat mapping nilai enum (misalnya lowercase ↔ uppercase) di DTO, serializer, maupun `apps/web`. Request dan response memakai nilai yang sama.
+- Label di UI memakai bahasa Indonesia dari tabel label di `apps/web`; nilai enum tidak ditampilkan ke pengguna.
+- Enum baru wajib mengikuti konvensi ini.
+- `accounts.type` (DEC-038): `CASH`, `BANK`, `E_WALLET`, `OTHER`, satu enum yang sama di PostgreSQL, Prisma, dan kontrak API. Jangan menambahkan logika saldo yang berbeda per tipe. Tipe baru hanya lewat perubahan schema dan ADR.
+
 ## Primary key (DEC-031)
 
 - Primary key tabel utama di Prisma schema ditulis `id String @id @default(dbgenerated("uuidv7()")) @db.Uuid`. Foreign key ditulis `String @db.Uuid`.
@@ -51,6 +82,7 @@ Pedoman penulisan kode lintas aplikasi di monorepo FINORA (DEC-007). Aturan tool
   - Kontrak: menerima `Prisma.TransactionClient` dari pemanggil dan satu batch posting; tidak memanggil `$transaction` sendiri dan tidak membuka nested transaction independen.
   - Mengunci rekening dalam urutan `id`, memvalidasi ownership, status aktif, currency, dan saldo aktual, lalu menulis ledger dan saldo.
   - Transfer dan transfer reversal mengirim debit dan credit dalam satu panggilan batch.
+  - `entry_type`/`source_type` mengikuti tabel kombinasi DEC-043; posting service memvalidasi kecocokan entry dengan entitas sumbernya. Test: kombinasi di luar tabel ditolak database; entry `REVERSAL` satu operasi merujuk `reversal_id` yang sama.
   - Arah dependensi Transactions → Accounts; Accounts tidak mengimpor Transactions.
   - Test integrasi memastikan tidak ada jalur lain yang mengubah saldo.
 - Kategori transaksi (DEC-040):
@@ -76,7 +108,7 @@ Wajib menguji:
 - Business rules.
 - Ownership isolation antar pengguna.
 - Atomicity transaksi database (rollback saat salah satu langkah gagal).
-- Idempotency transfer.
+- Idempotency pembuatan rekening, transaksi, dan transfer (DEC-033).
 - Concurrency pada pembaruan saldo.
 - Constraint reversal (tidak dapat direversal dua kali).
 

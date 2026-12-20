@@ -104,7 +104,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 
 - **Status:** APPROVED
 - **Tanggal:** 20 Desember 2026 (Project Final Rules §7 Transfer)
-- **Keputusan:** Transfer adalah Core MVP dan direpresentasikan sebagai entitas `transfers` tersendiri dengan ID unik. Satu transfer menghasilkan dua ledger entries yang mereferensikan transfer yang sama: debit pada rekening sumber, credit pada rekening tujuan. Kedua rekening harus milik user yang sama dan ber-currency sama. Transfer dan kedua ledger entries disimpan dalam satu database transaction. Idempotency key wajib untuk mencegah duplikasi akibat retry. Transfer reversal membalik kedua sisi secara atomik.
+- **Keputusan:** Transfer adalah Core MVP dan direpresentasikan sebagai entitas `transfers` tersendiri dengan ID unik. Satu transfer menghasilkan dua ledger entries yang mereferensikan transfer yang sama: debit pada rekening sumber, credit pada rekening tujuan. Kedua rekening harus milik user yang sama dan ber-currency sama. Transfer dan kedua ledger entries disimpan dalam satu database transaction. Idempotency key wajib untuk mencegah duplikasi akibat retry (mekanisme: tabel `idempotency_keys`, DEC-033). Transfer reversal membalik kedua sisi secara atomik.
 - **Konsekuensi:** Transfer tidak dihitung sebagai pemasukan maupun pengeluaran.
 
 ### DEC-011 — Saldo akun: Hybrid Stored Balance + Ledger
@@ -124,6 +124,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - Reversal mereferensikan transaksi asli, wajib menyimpan alasan, dan hanya boleh terjadi satu kali per transaksi (dicegah oleh database constraint).
   - Koreksi = reversal + transaksi pengganti.
   - Transfer reversal membalik kedua sisi secara atomik.
+  - Satu tabel `reversals` untuk pembatalan transaksi dan transfer; entry ledger-nya `REVERSAL` (DEC-043).
   - Accounts dan user-created categories memakai soft delete. Built-in categories tidak dihapus, hanya dapat disembunyikan.
   - Sessions dan expired tokens boleh di-hard delete.
 - **Konsekuensi:** Tidak ada endpoint `DELETE` untuk transaksi maupun transfer. Audit trail terpisah tidak ditambahkan karena ledger dan reversal sudah mempertahankan histori finansial.
@@ -170,7 +171,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 - **Status:** APPROVED
 - **Tanggal:** 20 Desember 2026 (Project Final Rules §11)
 - **Keputusan:** REST, prefix `/api/v1`, JSON, cookie-based session authentication, validasi DTO NestJS dengan class-validator dan class-transformer, OpenAPI/Swagger sebagai API contract resmi, page-based pagination dengan stable ordering `createdAt DESC, id DESC`, format error RFC 9457 Problem Details dengan `code` internal yang stabil dan `errors` untuk validasi field. Request DTO dan Response DTO terpisah; database entity tidak diekspos.
-- **Belum ditetapkan:** status HTTP validasi bisnis (DEC-027), casing JSON (DEC-028), urutan default daftar transaksi (DEC-029), idempotency untuk transaksi non-transfer (DEC-033).
+- **Belum ditetapkan:** status HTTP validasi bisnis (DEC-027), casing JSON (DEC-028), urutan default daftar transaksi (DEC-029). Idempotency operasi finansial: DEC-033.
 
 ### DEC-019 — Primary key
 
@@ -465,6 +466,251 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - Kategori soft-deleted atau tersembunyi yang masih direferensikan transaksi lama tetap ditampilkan pada transaksi tersebut.
   - Error code untuk pelanggaran aturan ini masih PROPOSED; status HTTP-nya mengikuti DEC-027.
 
+### DEC-042 — Konvensi penulisan nilai enum
+
+- **Status:** APPROVED
+- **Tanggal:** 20 Desember 2026
+- **Konteks:** Final Pre-Migration Audit (blocker B7) menemukan penulisan nilai enum yang tidak konsisten: sebagian lowercase (`income`, `debit`, `email_verification`), sebagian UPPER_SNAKE_CASE (`OPENING_BALANCE`, `ACCOUNT_OPENING` dari DEC-026).
+- **Keputusan:** Semua nilai enum memakai **UPPER_SNAKE_CASE** di tiga lapisan:
+
+  | Lapisan | Konvensi |
+  |---|---|
+  | PostgreSQL | UPPER_SNAKE_CASE |
+  | Prisma | UPPER_SNAKE_CASE |
+  | JSON API | UPPER_SNAKE_CASE |
+
+  Contoh ilustrasi nilai di JSON (nama field mengikuti DEC-028 dan API contract):
+
+  ```json
+  {
+    "type": "EXPENSE",
+    "accountType": "E_WALLET",
+    "theme": "DARK",
+    "granularity": "MONTHLY"
+  }
+  ```
+
+- **Aturan:**
+  1. Tidak ada mapping enum lowercase ke uppercase.
+  2. Semua request dan response API memakai nilai enum yang sama.
+  3. Label UI tetap memakai bahasa Indonesia, bukan nilai enum internal.
+  4. Enum baru wajib mengikuti konvensi ini.
+  5. DEC-038 tetap konsisten karena memakai aturan global DEC-042.
+- **Penerapan pada enum yang sudah ada:**
+
+  | Enum | Nilai |
+  |---|---|
+  | `auth_tokens.purpose` | `EMAIL_VERIFICATION`, `PASSWORD_RESET` |
+  | `categories.type`, `transactions.type` | `INCOME`, `EXPENSE` |
+  | `ledger_entries.direction` | `DEBIT`, `CREDIT` |
+  | `ledger_entries.entry_type` | `OPENING_BALANCE`, `INCOME`, `EXPENSE`, `TRANSFER_OUT`, `TRANSFER_IN`, `REVERSAL` (DEC-026, DEC-043) |
+  | `ledger_entries.source_type` | `ACCOUNT_OPENING`, `TRANSACTION`, `TRANSFER`, `REVERSAL` (DEC-026, DEC-043) |
+  | `user_settings.theme` | `LIGHT`, `DARK` |
+  | `accounts.type` | `CASH`, `BANK`, `E_WALLET`, `OTHER` (DEC-038) |
+
+- **Pembagian tanggung jawab:** DEC-042 mengatur penulisan nilai enum. DEC-028 mengatur konvensi nama field JSON (misalnya `camelCase` atau `snake_case`).
+- **Konsekuensi:**
+  - Enum baru langsung ditulis UPPER_SNAKE_CASE, termasuk `accounts.type` (DEC-038).
+  - Nama tipe enum dan nama kolom tidak diatur oleh keputusan ini; kolom tetap `snake_case`.
+  - Contoh JSON di dokumen API memakai nilai enum UPPER_SNAKE_CASE (APPROVED); nama field pada contoh masih mengikuti rekomendasi DEC-028.
+
+### DEC-038 — Daftar tipe account
+
+- **Status:** APPROVED
+- **Tanggal:** 20 Desember 2026
+- **Konteks:** `accounts.type` adalah enum; nilainya harus ditetapkan sebelum migration pertama (Final Pre-Migration Audit, blocker B1).
+- **Keputusan:** enum `accounts.type` memakai empat nilai:
+
+  | Nilai | Keterangan |
+  |---|---|
+  | `CASH` | Uang tunai |
+  | `BANK` | Rekening bank |
+  | `E_WALLET` | Dompet digital |
+  | `OTHER` | Jenis rekening lainnya |
+
+- **Aturan implementasi:**
+  1. PostgreSQL dan Prisma memakai enum yang sama.
+  2. JSON API memakai UPPER_SNAKE_CASE, sesuai DEC-042.
+  3. Kartu kredit tidak termasuk tipe rekening MVP.
+  4. Semua tipe rekening tetap mengikuti aturan saldo aktual tidak negatif (DEC-011, DEC-041).
+  5. Penambahan tipe baru harus melalui perubahan schema dan ADR.
+- **Konsekuensi:**
+  - Tipe rekening tidak memengaruhi business rule apa pun; tipe dipakai untuk label, ikon, dan pengelompokan tampilan.
+  - Mengubah tipe lewat `PATCH /api/v1/accounts/{id}` tidak memengaruhi saldo maupun ledger.
+  - Penambahan nilai enum memerlukan migration (`ALTER TYPE ... ADD VALUE`) dan pembaruan API contract.
+
+### DEC-043 — Jenis dan sumber ledger entry
+
+- **Status:** APPROVED
+- **Tanggal:** 20 Desember 2026
+- **Konteks:** DEC-026 menetapkan kolom `entry_type` dan `source_type` dengan nilai untuk opening balance, tetapi nilai untuk entry lain belum ditetapkan (Final Pre-Migration Audit, blocker B6).
+- **Keputusan — makna kolom:**
+  - `ledger_entries.entry_type`: jenis pergerakan saldo.
+  - `ledger_entries.source_type`: jenis entitas sumber yang direferensikan.
+  - Keduanya memiliki tanggung jawab berbeda dan tidak redundan.
+- **Keputusan — kombinasi yang diizinkan:**
+
+  | `entry_type` | `source_type` | `direction` | FK wajib |
+  |---|---|---|---|
+  | `OPENING_BALANCE` | `ACCOUNT_OPENING` | `CREDIT` | Tidak ada |
+  | `INCOME` | `TRANSACTION` | `CREDIT` | `transaction_id` |
+  | `EXPENSE` | `TRANSACTION` | `DEBIT` | `transaction_id` |
+  | `TRANSFER_OUT` | `TRANSFER` | `DEBIT` | `transfer_id` |
+  | `TRANSFER_IN` | `TRANSFER` | `CREDIT` | `transfer_id` |
+  | `REVERSAL` | `REVERSAL` | `DEBIT` atau `CREDIT` | `reversal_id` |
+
+  Kombinasi di luar tabel ditolak oleh database melalui CHECK constraint.
+- **Keputusan — reversal:**
+  - Satu tabel `reversals` merepresentasikan operasi pembatalan transaksi maupun transfer.
+  - Semua ledger entries hasil pembatalan memakai `entry_type = REVERSAL` dan `source_type = REVERSAL`.
+  - Seluruh entry dalam satu operasi reversal merujuk ke `reversal_id` yang sama.
+  - Pembatalan transfer menghasilkan dua ledger entries yang diproses secara atomik.
+  - Arah debit/kredit mengikuti dampak pembalikan terhadap saldo.
+  - Validasi kecocokan entry dengan entitas sumber dilakukan oleh posting service.
+- **Konsekuensi:**
+  - Tabel `reversals` (sebelumnya PROPOSED) menjadi APPROVED sebagai satu-satunya sumber ledger entry reversal.
+  - Arah entry reversal: pembatalan `INCOME` → `DEBIT`; pembatalan `EXPENSE` → `CREDIT`; pembatalan transfer → `CREDIT` pada rekening asal dan `DEBIT` pada rekening tujuan.
+  - CHECK constraint hanya dapat memeriksa kolom dalam satu baris. Kecocokan `INCOME`/`EXPENSE` dengan `transactions.type`, account, amount, dan currency terhadap entitas sumber divalidasi posting service.
+  - Nilai `INCOME`/`EXPENSE` muncul di dua tipe enum berbeda (`transactions.type` dan `ledger_entries.entry_type`).
+
+### DEC-044 — Transaksi bertanggal masa depan dan referensi waktu
+
+- **Status:** APPROVED
+- **Tanggal:** 20 Desember 2026
+- **Konteks:** Belum ada aturan apakah `occurred_at` boleh melewati waktu sekarang (Final Pre-Migration Audit, blocker B3). Bila diterima, `accounts.balance` berubah sebelum `effective_at` berlaku, sehingga saldo saat ini tidak sama dengan saldo historis pada saat ini.
+- **Keputusan:**
+
+  | Aturan | Keputusan |
+  |---|---|
+  | Transaksi masa depan | Ditolak |
+  | `occurredAt` opsional | Ya |
+  | Default `occurredAt` | Waktu server |
+  | Transaksi backdated | Diizinkan |
+  | Validasi | Backend |
+  | Database CHECK berbasis `now()` | Tidak digunakan |
+  | Waktu reversal | Selalu ditentukan server |
+  | Penyimpanan timestamp | PostgreSQL `TIMESTAMPTZ` |
+  | Zona waktu tampilan | Mengikuti pengaturan pengguna |
+
+- **Detail implementasi yang dikunci:**
+  - Backend mengambil satu referensi waktu server per request untuk validasi dan nilai default.
+  - Perbandingan waktu dilakukan berdasarkan instant waktu, bukan string tanggal lokal.
+  - Income, expense, dan transfer mengikuti aturan yang sama.
+  - Reversal tidak menerima waktu kejadian dari pengguna.
+  - Transaksi yang terjadi sebelum rekening dibuat tetap diperbolehkan sesuai DEC-041.
+- **Konsekuensi:**
+  - `occurred_at` tetap `NOT NULL` di database; opsionalitas hanya berlaku di API, karena backend selalu mengisi nilai default.
+  - Semua entry yang sudah memengaruhi `accounts.balance` sudah berlaku pada saat ini; saldo saat ini sama dengan saldo historis pada waktu sekarang.
+  - Referensi waktu per request yang sama dipakai untuk `reversals.created_at` dan `effective_at` entry `REVERSAL`, sehingga keduanya identik (DEC-041, DEC-043).
+  - Pengaturan zona waktu pengguna, nilai default-nya, dan batas periode Dashboard/Reports ditetapkan di DEC-037.
+  - Pencatatan rencana transaksi di masa depan tidak tersedia di MVP.
+
+### DEC-033 — Idempotency untuk operasi finansial
+
+- **Status:** APPROVED
+- **Tanggal:** 20 Desember 2026
+- **Konteks:** Retry karena jaringan atau klik ganda dapat menggandakan operasi yang menulis ledger. Sebelumnya hanya transfer yang dilindungi idempotency key (DEC-010), dan schema transfer tidak dapat mendeteksi payload berbeda (Final Pre-Migration Audit, blocker B2 dan B4).
+- **Keputusan — operasi:**
+
+  | Operasi | `Idempotency-Key` |
+  |---|---|
+  | `POST /accounts` | Wajib |
+  | `POST /transactions` | Wajib |
+  | `POST /transfers` | Wajib |
+  | `POST /transactions/{id}/reversal` | Tidak wajib |
+  | `POST /transfers/{id}/reversal` | Tidak wajib |
+  | `PATCH` | Tidak wajib |
+
+  Reversal memakai unique constraint untuk mencegah pembatalan ganda; retry reversal yang sudah berhasil dapat menghasilkan `409 ALREADY_REVERSED`.
+- **Keputusan — tabel `idempotency_keys`:**
+
+  | Kolom | Fungsi |
+  |---|---|
+  | `id` | UUID v7 |
+  | `user_id` | Pemilik key |
+  | `operation` | Identitas operasi API |
+  | `key` | `Idempotency-Key` dari klien |
+  | `request_hash` | Hash payload yang dinormalisasi |
+  | `resource_id` | ID resource hasil operasi |
+  | `response_status` | Status HTTP hasil pertama |
+  | `response_body` | Body respons pertama |
+  | `created_at` | Waktu pencatatan |
+
+  Constraint: `UNIQUE (user_id, operation, key)`.
+- **Keputusan — perilaku:**
+
+  | Kondisi | Perilaku |
+  |---|---|
+  | Key baru | Jalankan operasi |
+  | Key sama, payload sama | Replay respons pertama |
+  | Key sama, payload berbeda | `409 IDEMPOTENCY_KEY_REUSED` |
+  | Dua request bersamaan dengan key sama | Hanya satu operasi dieksekusi |
+  | Operasi gagal dan rollback | Tidak meninggalkan idempotency record sukses |
+
+- **Aturan implementasi:**
+  - Normalisasi payload sebelum menghitung hash.
+  - Simpan idempotency record dan perubahan bisnis dalam satu database transaction.
+  - Simpan status HTTP dan response body pertama.
+  - Retensi permanen selama MVP.
+  - Key berlaku dalam scope user dan operation.
+  - Hapus mekanisme `transfers.idempotency_key` setelah migrasi ke tabel umum.
+- **Belum ditetapkan (sub-keputusan):** apakah respons error bisnis final (misalnya `INSUFFICIENT_BALANCE`) juga disimpan dan di-replay. Rekomendasi (PROPOSED): simpan hanya hasil operasi yang sudah mencapai keputusan final tanpa kegagalan infrastruktur atau transaksi database; kegagalan yang rollback penuh boleh dicoba ulang dengan key yang sama.
+- **Konsekuensi:**
+  - Blocker B4 tertutup: `request_hash` mendeteksi payload berbeda untuk transfer, transaksi, dan pembuatan rekening.
+  - DEC-010 tetap terpenuhi; idempotency transfer kini memakai tabel umum.
+  - `response_body` berisi data finansial pengguna; tidak boleh dikembalikan ke pengguna lain dan tidak dicatat ke log.
+
+### DEC-045 — Composite foreign key untuk ownership dan currency
+
+- **Status:** APPROVED
+- **Tanggal:** 20 Desember 2026
+- **Konteks:** Ownership (Project Final Rules §7) dan larangan mencampur currency (DEC-013) sebelumnya hanya PROPOSED untuk ditegakkan database (Final Pre-Migration Audit, blocker B5).
+- **Keputusan — composite unique pada tabel induk:**
+
+  | Tabel | Unique constraint |
+  |---|---|
+  | `accounts` | `(id, user_id, currency_code)` |
+  | `transactions` | `(id, user_id, currency_code)` |
+  | `transfers` | `(id, user_id, currency_code)` |
+  | `reversals` | `(id, user_id)` |
+
+- **Keputusan — composite foreign key:**
+  - `transactions` → `accounts`: `(account_id, user_id, currency_code)`.
+  - `transfers` → `accounts`: kedua rekening memakai `(account_id, user_id, currency_code)`.
+  - `reversals` → `transactions` atau `transfers`: `(source_id, user_id)`.
+  - `ledger_entries` → `accounts`: `(account_id, user_id, currency_code)`.
+  - `ledger_entries` → `transactions` dan `transfers`: `(source_id, user_id, currency_code)`.
+  - `ledger_entries` → `reversals`: `(reversal_id, user_id)`.
+
+  `source_id` berarti kolom FK sumber yang ada: `transaction_id` atau `transfer_id` (DEC-043). Penjabaran per kolom:
+
+  | Tabel anak | Kolom | Ke |
+  |---|---|---|
+  | `transactions` | `(account_id, user_id, currency_code)` | `accounts (id, user_id, currency_code)` |
+  | `transfers` | `(from_account_id, user_id, currency_code)` | `accounts (id, user_id, currency_code)` |
+  | `transfers` | `(to_account_id, user_id, currency_code)` | `accounts (id, user_id, currency_code)` |
+  | `reversals` | `(transaction_id, user_id)` | `transactions (id, user_id)` |
+  | `reversals` | `(transfer_id, user_id)` | `transfers (id, user_id)` |
+  | `ledger_entries` | `(account_id, user_id, currency_code)` | `accounts (id, user_id, currency_code)` |
+  | `ledger_entries` | `(transaction_id, user_id, currency_code)` | `transactions (id, user_id, currency_code)` |
+  | `ledger_entries` | `(transfer_id, user_id, currency_code)` | `transfers (id, user_id, currency_code)` |
+  | `ledger_entries` | `(reversal_id, user_id)` | `reversals (id, user_id)` |
+
+- **Aturan tambahan:**
+  - Reversal wajib memiliki tepat satu sumber: transaksi atau transfer.
+  - Ledger entry wajib memiliki tepat satu FK sumber sesuai `source_type`.
+  - Kombinasi `entry_type`, `source_type`, `direction`, dan FK mengikuti DEC-043.
+  - Kecocokan rekening dengan sumber transaksi atau transfer tetap diperiksa posting service.
+  - Integration test wajib menguji ownership dan currency mismatch.
+  - Seluruh FK finansial memakai `ON DELETE RESTRICT`.
+  - Kategori dan hidden category tetap divalidasi melalui service.
+  - `idempotency_keys.resource_id` tidak memakai FK.
+- **Konsekuensi:**
+  - Database menolak relasi lintas pengguna dan lintas currency pada seluruh tabel finansial.
+  - Karena `accounts.currency_code` menjadi bagian kunci yang direferensikan, currency rekening tidak dapat diubah selama ada transaksi, transfer, atau ledger entry yang merujuknya (aksi `ON UPDATE` default `NO ACTION` menolak perubahan).
+  - FK dengan kolom nullable (`transaction_id`, `transfer_id`, `reversal_id`) hanya diperiksa bila kolom sumbernya terisi (`MATCH SIMPLE`, default PostgreSQL); kewajiban terisi dijaga CHECK constraint DEC-043.
+  - Final Pre-Migration Audit: temuan M7 (kebijakan `ON DELETE`) tertutup.
+
 ---
 
 ## Bagian 2 — Keputusan OPEN
@@ -480,18 +726,13 @@ Entri berikut belum diputuskan. Dokumen lain wajib merujuk nomor DEC terkait dan
 ### DEC-028 — Casing field JSON
 
 - **Status:** OPEN
-- **Pertanyaan:** `camelCase` atau `snake_case` pada request/response? Project Final Rules menulis `createdAt`, sedangkan rancangan lama memakai `snake_case`.
-- **Rekomendasi (PROPOSED):** `camelCase` di API (selaras TypeScript dan `packages/contracts`); `snake_case` di database melalui mapping Prisma.
+- **Pertanyaan:** `camelCase` atau `snake_case` pada request/response? Project Final Rules menulis `createdAt`, sedangkan rancangan lama memakai `snake_case`. Penulisan nilai enum tidak termasuk; sudah diatur DEC-042.
+- **Rekomendasi (PROPOSED):** `camelCase` untuk nama field di API (selaras TypeScript dan `packages/contracts`); `snake_case` di database melalui mapping Prisma.
 
 ### DEC-029 — Urutan default daftar transaksi
 
 - **Status:** OPEN
 - **Pertanyaan:** Project Final Rules menetapkan stable ordering `createdAt DESC, id DESC`. Apakah daftar transaksi boleh default diurutkan menurut `occurredAt DESC, id DESC`, yang lebih sesuai harapan pengguna?
-
-### DEC-033 — Idempotency untuk transaksi non-transfer
-
-- **Status:** OPEN
-- **Pertanyaan:** Idempotency key wajib untuk transfer. Apakah juga wajib untuk pembuatan transaksi income/expense dan reversal?
 
 ### DEC-034 — Penyedia pengiriman email
 
@@ -511,13 +752,8 @@ Entri berikut belum diputuskan. Dokumen lain wajib merujuk nomor DEC terkait dan
 ### DEC-037 — Zona waktu untuk batas periode
 
 - **Status:** OPEN
-- **Pertanyaan:** Zona waktu yang dipakai untuk batas periode Dashboard/Reports. Settings MVP minimal hanya mencakup theme preference.
+- **Pertanyaan:** Zona waktu yang dipakai untuk batas periode Dashboard/Reports, serta penyimpanan dan nilai default pengaturan zona waktu pengguna. DEC-044 sudah menetapkan bahwa zona waktu tampilan mengikuti pengaturan pengguna. Settings MVP minimal hanya mencakup theme preference.
 - **Rekomendasi (PROPOSED):** Default `Asia/Jakarta` untuk MVP, disimpan per pengguna agar siap dikembangkan.
-
-### DEC-038 — Daftar tipe account
-
-- **Status:** OPEN
-- **Pertanyaan:** Nilai enum `accounts.type` (misalnya cash, bank, e-wallet).
 
 ### DEC-039 — Model bisnis dan metrik produk
 

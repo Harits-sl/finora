@@ -21,7 +21,8 @@ Dokumen ini menetapkan konvensi lintas endpoint untuk kontrak antara `apps/web` 
 | Pagination | Page-based |
 | Ordering | Stable ordering `createdAt DESC`, lalu `id DESC` |
 | Error | RFC 9457 Problem Details + `code` internal yang stabil + `errors` untuk validasi field |
-| Format tanggal | ISO 8601 |
+| Format tanggal | ISO 8601. Timestamp dikirim sebagai instant dengan offset atau `Z`; server membandingkan berdasarkan instant, bukan string tanggal lokal (DEC-044) |
+| Nilai enum | UPPER_SNAKE_CASE di request dan response, sama dengan database (DEC-042) |
 | Breaking changes | Ditangani eksplisit dan terdokumentasi |
 
 Belum ditetapkan:
@@ -31,9 +32,8 @@ Belum ditetapkan:
 | Status HTTP untuk pelanggaran business rule (400 atau 422) | DEC-027 |
 | Casing field JSON | DEC-028 |
 | Urutan default daftar transaksi | DEC-029 |
-| Idempotency untuk transaksi non-transfer dan reversal | DEC-033 |
 
-Contoh JSON di dokumen API memakai `camelCase` sesuai rekomendasi DEC-028 (PROPOSED); contoh harus diperbarui bila keputusannya berbeda. Nilai uang dikirim sebagai string empat desimal (APPROVED, DEC-030); aturan formatnya ada di `api-endpoints.md`.
+Nilai enum pada request dan response memakai UPPER_SNAKE_CASE, sama dengan database, tanpa mapping (APPROVED, DEC-042). Nilai uang dikirim sebagai string empat desimal (APPROVED, DEC-030); aturan formatnya ada di `api-endpoints.md`. Contoh JSON memakai `camelCase` untuk nama field sesuai rekomendasi DEC-028 (PROPOSED); contoh harus diperbarui bila keputusannya berbeda.
 
 ## Autentikasi dan otorisasi
 
@@ -93,7 +93,7 @@ Response error memakai media type `application/problem+json`.
 | 404 | `NOT_FOUND` | Resource tidak ada atau bukan milik pengguna | PROPOSED |
 | 409 | `CONFLICT` | Pelanggaran keunikan, misalnya email sudah terdaftar | PROPOSED |
 | 409 | `ALREADY_REVERSED` | Transaksi atau transfer sudah direversal | PROPOSED |
-| 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency key dipakai ulang dengan payload berbeda | PROPOSED |
+| 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency key dipakai ulang dengan payload berbeda | APPROVED (DEC-033) |
 | 400/422 | `INSUFFICIENT_BALANCE` | Saldo tidak mencukupi | Status HTTP OPEN (DEC-027) |
 | 400/422 | `ACCOUNT_BALANCE_NOT_ZERO` | Soft delete rekening ditolak karena `balance` bukan nol | APPROVED (DEC-032); status HTTP OPEN (DEC-027) |
 | 400/422 | `CATEGORY_TYPE_MISMATCH` | Tipe kategori tidak sama dengan tipe transaksi (DEC-040) | PROPOSED; status HTTP OPEN (DEC-027) |
@@ -110,11 +110,27 @@ Response error memakai media type `application/problem+json`.
 - `DELETE` pada accounts dan user-created categories berarti soft delete; respons sukses `204 No Content`.
 - System categories tidak dapat dihapus; endpoint terpisah untuk menyembunyikan dan menampilkannya.
 
-## Idempotency (APPROVED untuk transfer, DEC-010)
+## Idempotency (APPROVED, DEC-010, DEC-033)
 
-- `POST /api/v1/transfers` wajib menyertakan idempotency key. Bentuk PROPOSED: header `Idempotency-Key`.
-- Request ulang dengan key dan payload yang sama mengembalikan transfer yang sudah dibuat tanpa membuat transfer baru.
-- Perluasan ke endpoint lain mengikuti DEC-033.
+| Operasi | Header `Idempotency-Key` |
+|---|---|
+| `POST /api/v1/accounts` | Wajib |
+| `POST /api/v1/transactions` | Wajib |
+| `POST /api/v1/transfers` | Wajib |
+| `POST .../reversal` | Tidak wajib; unique constraint mencegah pembatalan ganda, retry menghasilkan `409 ALREADY_REVERSED` |
+| `PATCH` | Tidak wajib |
+
+| Kondisi | Perilaku |
+|---|---|
+| Key baru | Operasi dijalankan |
+| Key sama, payload sama | Replay status HTTP dan body respons pertama |
+| Key sama, payload berbeda | `409 IDEMPOTENCY_KEY_REUSED` |
+| Dua request bersamaan dengan key sama | Hanya satu operasi dieksekusi |
+| Operasi gagal dan rollback | Tidak ada record sukses; boleh dicoba ulang |
+
+- Key berlaku dalam scope pengguna dan operasi. Klien membuat key unik per aksi pengguna (misalnya UUID saat form dibuka) dan memakai ulang key yang sama hanya untuk retry aksi itu.
+- Header tidak ada pada endpoint yang mewajibkannya → `400 VALIDATION_ERROR` (PROPOSED). Format dan panjang maksimum key ditetapkan di API contract.
+- Penyimpanan respons error bisnis final masih sub-keputusan DEC-033.
 
 ## Catatan
 

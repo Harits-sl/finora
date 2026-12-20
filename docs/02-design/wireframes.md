@@ -39,13 +39,13 @@ Perilaku sebelum email terverifikasi mengikuti DEC-035.
 - Page heading, tombol tambah transaksi, dan tombol transfer.
 - Search dan filter (rentang tanggal, tipe, akun, kategori) selaras dengan parameter pada `../05-api/api-endpoints.md`.
 - Tabel/list transaksi dengan penanda transaksi yang sudah direversal.
-- Form tambah transaksi (income/expense).
+- Form tambah transaksi (income/expense) dengan input tanggal default "sekarang"; tanggal masa depan tidak dapat dipilih (DEC-044).
 - Detail transaksi dengan aksi **Batalkan (reversal)** dan isian alasan wajib; tanpa aksi hapus.
 - Pengelolaan kategori diakses dari dalam area Transactions: daftar system categories (dengan aksi sembunyikan/tampilkan, kecuali "Lainnya" yang tidak dapat disembunyikan; DEC-040) dan user categories (tambah, ubah, hapus dengan soft delete).
 
 ## Transfers — Core MVP
 
-- Form transfer: rekening sumber, rekening tujuan (hanya milik sendiri dengan currency sama), nominal, tanggal, catatan.
+- Form transfer: rekening sumber, rekening tujuan (hanya milik sendiri dengan currency sama), nominal, tanggal (default "sekarang", tanpa tanggal masa depan; DEC-044), catatan.
 - Informasi saldo tersedia di rekening sumber.
 - Detail transfer menampilkan kedua sisi dan aksi **Batalkan (reversal)** dengan alasan wajib.
 
@@ -53,7 +53,8 @@ Perilaku sebelum email terverifikasi mengikuti DEC-035.
 
 - Ringkasan total saldo.
 - Daftar rekening beserta saldonya.
-- Aksi tambah dan edit rekening; form tambah memuat saldo awal (DEC-026).
+- Aksi tambah dan edit rekening; form memuat nama dan tipe (Tunai, Bank, Dompet digital, Lainnya; DEC-038), dan form tambah juga memuat saldo awal (DEC-026).
+- Daftar rekening menampilkan ikon atau label tipe.
 - Aksi hapus (soft delete) hanya untuk rekening bersaldo nol; bila saldo bukan nol, tampilkan penjelasan dan tautan ke transfer atau pengeluaran (DEC-032).
 - Detail rekening dan riwayat pergerakan saldonya, termasuk baris saldo pembukaan.
 

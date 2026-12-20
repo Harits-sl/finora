@@ -75,7 +75,9 @@ Satu public service milik Accounts adalah satu-satunya jalur yang menulis `ledge
 | Locking | Rekening yang terlibat dikunci dalam urutan `id` yang konsisten untuk mengurangi risiko deadlock |
 | Validasi | Ownership, rekening aktif (belum soft delete; rekening soft-deleted tidak menerima posting baru, DEC-032), kecocokan `currency_code`, dan saldo aktual tidak negatif (DEC-011, DEC-041) |
 | Soft delete rekening | Dimiliki Accounts. Hanya bila `accounts.balance` = `0.0000`, dengan pemeriksaan yang aman terhadap posting bersamaan; selain itu ditolak dengan `ACCOUNT_BALANCE_NOT_ZERO` (DEC-032) |
-| Penulisan | Menulis ledger entry beserta `entry_type`, `source_type`, sumber, dan `effective_at`, lalu memperbarui `accounts.balance` |
+| Penulisan | Menulis ledger entry beserta `entry_type`, `source_type`, FK sumber, dan `effective_at` sesuai tabel kombinasi DEC-043, lalu memperbarui `accounts.balance` |
+| Kecocokan dengan sumber | Memvalidasi hal yang tidak dapat diperiksa CHECK constraint: `INCOME`/`EXPENSE` sesuai `transactions.type`; account, amount, dan currency sesuai entitas sumber; arah entry `REVERSAL` membalik entry asli (DEC-043) |
+| Reversal | Pembatalan transaksi menghasilkan satu entry `REVERSAL`; pembatalan transfer menghasilkan dua entry `REVERSAL` dalam satu batch. Semua entry satu operasi merujuk `reversal_id` yang sama. Transactions membuat baris `reversals` lalu memanggil posting service (DEC-023, DEC-043) |
 | Rekonsiliasi | Dimiliki Accounts; menghitung ulang saldo dari ledger, termasuk opening balance |
 
 Modul lain dilarang menulis `accounts.balance` atau `ledger_entries` secara langsung, termasuk lewat Prisma client atau raw SQL. Nama method dan bentuk parameter ditetapkan di Implementation Blueprint.
@@ -101,8 +103,8 @@ Karena itu, untuk periode yang memuat reversal, net cashflow tidak harus sama de
 | Saldo account historis per waktu T | Jumlah ledger entries account dengan `effective_at` ≤ T: credit − debit. Tidak menulis ulang histori: entry reversal efektif pada waktu reversal dibuat | APPROVED (DEC-025, DEC-041). `effective_at`: transaksi/transfer = `occurred_at`; reversal = waktu reversal dibuat. Boleh negatif akibat transaksi mundur |
 | Saldo account (tampilan) | `accounts.balance` (stored balance), yang harus selalu sama dengan saldo canonical; tidak boleh negatif dan menjadi satu-satunya dasar validasi saldo | APPROVED (DEC-011, DEC-041) |
 | Total saldo | Jumlah `accounts.balance` seluruh account aktif (belum soft delete) milik pengguna, per `currency_code` | APPROVED (DEC-032) |
-| Total pemasukan periode | Jumlah `amount` transaksi `type = income` dengan `occurred_at` dalam periode dan **tidak memiliki reversal** | Transfer tidak termasuk (DEC-010); reversal tidak dihitung pada periode mana pun (DEC-025); batas periode OPEN (DEC-037) |
-| Total pengeluaran periode | Jumlah `amount` transaksi `type = expense` dengan filter yang sama | Sama seperti di atas |
+| Total pemasukan periode | Jumlah `amount` transaksi `type = INCOME` dengan `occurred_at` dalam periode dan **tidak memiliki reversal** | Transfer tidak termasuk (DEC-010); reversal tidak dihitung pada periode mana pun (DEC-025); batas periode OPEN (DEC-037) |
+| Total pengeluaran periode | Jumlah `amount` transaksi `type = EXPENSE` dengan filter yang sama | Sama seperti di atas |
 | Opening balance | Ledger entry `OPENING_BALANCE`. Masuk saldo canonical, saldo historis, dan rekonsiliasi; tidak masuk total pemasukan, total pengeluaran, net cashflow, maupun breakdown kategori | APPROVED (DEC-026) |
 | Breakdown kategori | Total pemasukan/pengeluaran periode dikelompokkan menurut `category_id` saat ini | Kategori terbaru berlaku untuk periode lampau (DEC-024). Setiap income/expense pasti berkategori, sehingga tidak ada kelompok "tanpa kategori"; transfer dan opening balance tidak termasuk (DEC-040) |
 | Arus kas bersih | Total pemasukan − total pengeluaran | Satu rumus untuk Dashboard dan Reports |

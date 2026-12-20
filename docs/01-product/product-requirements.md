@@ -35,7 +35,7 @@ Daftar modul mengikuti `../03-architecture/module-architecture.md`. Cakupan MVP 
 - Akses sebelum email terverifikasi: OPEN (DEC-035).
 
 ### Accounts (Core MVP)
-- Mengelola rekening keuangan dan melihat saldo per rekening.
+- Mengelola rekening keuangan dan melihat saldo per rekening. Tipe rekening: tunai, bank, dompet digital, dan lainnya. Kartu kredit tidak didukung di MVP, karena saldo rekening tidak boleh negatif (DEC-038).
 - Riwayat pergerakan saldo per rekening (ledger).
 - Saldo awal diisi saat rekening dibuat (opsional, default Rp0) dan dicatat sebagai opening balance di ledger. Saldo awal tidak dihitung sebagai pemasukan, tidak dapat diedit, dan dikoreksi melalui transaksi biasa (DEC-026).
 - Saldo aktual saat ini tidak boleh negatif. Transaksi boleh dicatat mundur; riwayat saldo dapat menampilkan saldo negatif di masa lalu (DEC-041).
@@ -53,7 +53,7 @@ Daftar modul mengikuti `../03-architecture/module-architecture.md`. Cakupan MVP 
 ### Transfers (Core MVP)
 - Memindahkan saldo antar dua rekening milik sendiri dengan currency yang sama.
 - Ditolak bila saldo rekening sumber tidak mencukupi.
-- Retry tidak menghasilkan transfer ganda (idempotency key).
+- Retry tidak menghasilkan transfer ganda (idempotency key). Perlindungan yang sama berlaku untuk pembuatan transaksi dan rekening (DEC-033).
 - Transfer dapat direversal; kedua sisi dibalik bersamaan.
 - Transfer tidak dihitung sebagai pemasukan maupun pengeluaran.
 
@@ -113,4 +113,4 @@ Daftar modul mengikuti `../03-architecture/module-architecture.md`. Cakupan MVP 
 
 ## 9. Pertanyaan terbuka
 
-Seluruh pertanyaan terbuka tercatat di ADR Bagian 2 (DEC-027 sampai DEC-029 dan DEC-033 sampai DEC-039).
+Seluruh pertanyaan terbuka tercatat di ADR Bagian 2 (DEC-027 sampai DEC-029, DEC-034 sampai DEC-037, dan DEC-039).

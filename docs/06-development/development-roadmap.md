@@ -10,9 +10,9 @@ Dokumen ini menyusun **urutan kerja** yang disarankan, bukan komitmen tanggal. I
 |---|---|
 | Final Consistency Review seluruh dokumentasi | Selesai 20 Desember 2026 |
 | Penyelarasan ADR dan dokumen turunan dengan Project Final Rules | Selesai 20 Desember 2026 |
-| Keputusan yang memengaruhi migration pertama: DEC-023, DEC-026, DEC-030, DEC-031, DEC-032, DEC-040, DEC-041 | APPROVED 20 Desember 2026 |
-| Final Pre-Migration Audit (schema, constraint, index, ownership, soft delete, ledger, UUID v7, presisi uang, konsistensi API ↔ database) | Belum |
-| Keputusan OPEN yang memengaruhi API contract: DEC-027, DEC-028, DEC-029, DEC-033, DEC-035 | Belum |
+| Keputusan yang memengaruhi migration pertama: DEC-023, DEC-026, DEC-030, DEC-031, DEC-032, DEC-038, DEC-040, DEC-041, DEC-033, DEC-042, DEC-043, DEC-044, DEC-045 | APPROVED 20 Desember 2026 |
+| Final Pre-Migration Audit (schema, constraint, index, ownership, soft delete, ledger, UUID v7, presisi uang, konsistensi API ↔ database) | Berjalan; blocker B7 (DEC-042), B1 (DEC-038), B6 (DEC-043), B3 (DEC-044), B2 dan B4 (DEC-033), serta B5 (DEC-045) selesai. Seluruh 7 blocker diputuskan; tersisa Schema & Constraint Catalog (M1–M10) |
+| Keputusan OPEN yang memengaruhi API contract: DEC-027, DEC-028, DEC-029, DEC-035 | Belum |
 | Finalisasi Implementation Blueprint | Belum |
 | Finalisasi database schema (Prisma) dan API contract | Belum |
 | Keputusan tooling: DEC-034, DEC-036 | Belum |
@@ -24,6 +24,7 @@ Coding fitur tidak dimulai sebelum keputusan dan dokumen yang menjadi dependensi
 - Setup monorepo: `apps/web`, `apps/api`, `packages/contracts`, `packages/shared`.
 - Setup PostgreSQL 18, Prisma 7, dan migration awal dengan primary key `DEFAULT uuidv7()` (DEC-031).
 - Error handling RFC 9457, validasi DTO, OpenAPI.
+- Mekanisme idempotency umum (`idempotency_keys`, DEC-033), dipakai oleh pembuatan rekening, transaksi, dan transfer pada Phase 3.
 - CI dengan lint, type check, build, dan test (termasuk integration test PostgreSQL 18). CI wajib memverifikasi bahwa UUID yang dihasilkan adalah v7, misalnya `uuid_extract_version(id) = 7` (DEC-031).
 
 ## Phase 2 — Authentication (Core MVP)

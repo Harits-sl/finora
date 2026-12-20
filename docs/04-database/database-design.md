@@ -15,10 +15,11 @@ Status: aturan bertanda APPROVED bersumber dari Project Final Rules dan ADR. Str
 | Nilai uang | `NUMERIC(19,4)` untuk semua kolom nominal; tanpa floating point; input > 4 desimal ditolak | DEC-030 |
 | Currency | `currency_code` pada entitas finansial, default `IDR` | DEC-013 |
 | Saldo | Hybrid Stored Balance + Ledger | DEC-011 |
+| Tipe rekening | Enum `CASH`, `BANK`, `E_WALLET`, `OTHER`; semua tipe tunduk pada aturan saldo aktual tidak negatif; kartu kredit tidak didukung di MVP | DEC-038 |
 | Pembatalan | Reversal; tidak ada penghapusan langsung data finansial | DEC-012 |
-| Waktu | Disimpan dengan zona waktu eksplisit (UTC); batas periode tampilan mengikuti DEC-037 | — |
+| Waktu | Semua timestamp disimpan sebagai PostgreSQL `TIMESTAMPTZ` (instant waktu); zona waktu tampilan mengikuti pengaturan pengguna; batas periode mengikuti DEC-037 | DEC-044 |
 
-Penamaan kolom database memakai `snake_case`; mapping ke nama field API mengikuti DEC-028.
+Penamaan kolom database memakai `snake_case`; mapping ke nama field API mengikuti DEC-028. Nilai enum ditulis UPPER_SNAKE_CASE, sama di database, Prisma, dan JSON API (APPROVED, DEC-042).
 
 ## Entitas
 
@@ -32,8 +33,9 @@ Penamaan kolom database memakai `snake_case`; mapping ke nama field API mengikut
 | `hidden_categories` | Core MVP | System categories yang disembunyikan per pengguna |
 | `transactions` | Core MVP | Transaksi income/expense |
 | `transfers` | Core MVP | Transfer antar rekening |
-| `reversals` | Core MVP | Pembatalan transaksi atau transfer (PROPOSED: tabel tersendiri) |
+| `reversals` | Core MVP | Satu tabel untuk pembatalan transaksi maupun transfer (APPROVED, DEC-043) |
 | `ledger_entries` | Core MVP | Source of truth pergerakan saldo |
+| `idempotency_keys` | Core MVP | Idempotency untuk `POST /accounts`, `POST /transactions`, `POST /transfers` (DEC-033) |
 | `user_settings` | Optional MVP | Theme preference |
 | `budgets`, `budget_items` | Post-MVP | — |
 | `goals`, `goal_accounts` | Post-MVP | Linked Account Progress |
@@ -43,7 +45,32 @@ Penamaan kolom database memakai `snake_case`; mapping ke nama field API mengikut
 - Setiap account dan data finansial dimiliki satu user (DEC-022). User hanya dapat mengakses datanya.
 - `user_id` diambil dari session terverifikasi, tidak pernah dipercaya dari request.
 - Setiap foreign key ke entitas milik pengguna (`account_id`, `category_id`, `from_account_id`, `to_account_id`, `transaction_id`, `transfer_id`) wajib divalidasi kepemilikannya di service layer.
-- Ownership juga ditegakkan oleh database constraint bila memungkinkan. **PROPOSED:** composite foreign key, misalnya `(account_id, user_id)` → `accounts(id, user_id)` dengan unique `(id, user_id)` pada tabel induk, sehingga database menolak relasi lintas pengguna.
+- Ownership dan currency ditegakkan database melalui composite foreign key (APPROVED, DEC-045). Composite unique pada tabel induk:
+
+| Tabel | Unique constraint |
+|---|---|
+| `accounts` | `(id, user_id, currency_code)` |
+| `transactions` | `(id, user_id, currency_code)` |
+| `transfers` | `(id, user_id, currency_code)` |
+| `reversals` | `(id, user_id)` |
+
+- Composite foreign key:
+
+| Tabel anak | Kolom | Ke |
+|---|---|---|
+| `transactions` | `(account_id, user_id, currency_code)` | `accounts (id, user_id, currency_code)` |
+| `transfers` | `(from_account_id, user_id, currency_code)` | `accounts (id, user_id, currency_code)` |
+| `transfers` | `(to_account_id, user_id, currency_code)` | `accounts (id, user_id, currency_code)` |
+| `reversals` | `(transaction_id, user_id)` | `transactions (id, user_id)` |
+| `reversals` | `(transfer_id, user_id)` | `transfers (id, user_id)` |
+| `ledger_entries` | `(account_id, user_id, currency_code)` | `accounts (id, user_id, currency_code)` |
+| `ledger_entries` | `(transaction_id, user_id, currency_code)` | `transactions (id, user_id, currency_code)` |
+| `ledger_entries` | `(transfer_id, user_id, currency_code)` | `transfers (id, user_id, currency_code)` |
+| `ledger_entries` | `(reversal_id, user_id)` | `reversals (id, user_id)` |
+
+- Seluruh FK finansial memakai `ON DELETE RESTRICT`. `accounts.currency_code` tidak dapat diubah selama direferensikan.
+- Kecocokan rekening ledger entry dengan rekening sumbernya (misalnya entry transaksi berada di `transactions.account_id`) tetap diperiksa posting service.
+- Tidak memakai composite FK: `category_id` dan `hidden_categories` (system category tidak punya `user_id`), serta `idempotency_keys.resource_id` (tanpa FK). Ketiganya divalidasi service.
 - Category boleh berupa system category (`user_id` kosong) atau milik pengguna yang sama.
 
 ## Kepemilikan tabel dan jalur penulisan (APPROVED, DEC-023)
@@ -68,18 +95,36 @@ Penamaan kolom database memakai `snake_case`; mapping ke nama field API mengikut
 - Rekonsiliasi menghitung ulang saldo dari ledger dan membandingkannya dengan `accounts.balance`.
 - Ledger entries bersifat append-only: tidak di-update dan tidak dihapus.
 - Setiap ledger entry memiliki `effective_at`, yaitu waktu pergerakan saldo tersebut berlaku. Saldo historis pada waktu T = jumlah entry dengan `effective_at` ≤ T (DEC-025). Penetapan (APPROVED, DEC-041): entry transaksi = `occurred_at` transaksi; kedua entry transfer = `occurred_at` transfer; entry reversal = waktu reversal dibuat.
+- `occurred_at` tidak boleh melewati waktu server saat request diproses; transaksi backdated diizinkan. Validasi dilakukan di backend, bukan dengan CHECK berbasis `now()` (DEC-044).
 - Tiga timestamp dibedakan (DEC-041): `occurred_at` = waktu kejadian menurut pengguna; `effective_at` = waktu efektif untuk saldo historis; `created_at` = waktu pencatatan ke sistem.
 - Saldo saat ini (`accounts.balance`) dan saldo historis (jumlah ledger sampai T) adalah dua perhitungan berbeda.
 - Ledger entry selalu ber-`currency_code` sama dengan account-nya.
 
+## Jenis dan sumber ledger entry (APPROVED, DEC-043)
+
+- `entry_type` = jenis pergerakan saldo; `source_type` = jenis entitas sumber yang direferensikan.
+- Kombinasi yang diizinkan:
+
+| `entry_type` | `source_type` | `direction` | FK wajib |
+|---|---|---|---|
+| `OPENING_BALANCE` | `ACCOUNT_OPENING` | `CREDIT` | Tidak ada |
+| `INCOME` | `TRANSACTION` | `CREDIT` | `transaction_id` |
+| `EXPENSE` | `TRANSACTION` | `DEBIT` | `transaction_id` |
+| `TRANSFER_OUT` | `TRANSFER` | `DEBIT` | `transfer_id` |
+| `TRANSFER_IN` | `TRANSFER` | `CREDIT` | `transfer_id` |
+| `REVERSAL` | `REVERSAL` | `DEBIT` atau `CREDIT` | `reversal_id` |
+
+- CHECK constraint pada `ledger_entries` menolak kombinasi di luar tabel, termasuk FK sumber yang tidak sesuai: tepat FK yang tercantum terisi, dan FK sumber lain kosong. Untuk `OPENING_BALANCE` ketiga FK sumber kosong.
+- Hal yang tidak dapat diperiksa CHECK (kecocokan dengan `transactions.type`, account, amount, currency, dan arah pembalikan) divalidasi oleh Accounts posting service.
+
 ## Opening balance (APPROVED, DEC-026)
 
-- Saat rekening dibuat dengan saldo awal > 0, sistem menulis satu ledger entry `entry_type = OPENING_BALANCE`, `source_type = ACCOUNT_OPENING`, direction credit, `amount` = saldo awal, `effective_at` = `accounts.created_at`. Saldo awal Rp0 tidak menghasilkan ledger entry.
+- Saat rekening dibuat dengan saldo awal > 0, sistem menulis satu ledger entry `entry_type = OPENING_BALANCE`, `source_type = ACCOUNT_OPENING`, `direction = CREDIT`, `amount` = saldo awal, `effective_at` = `accounts.created_at`. Saldo awal Rp0 tidak menghasilkan ledger entry.
 - Pembuatan rekening, opening balance entry, dan inisialisasi `accounts.balance` dilakukan dalam satu database transaction.
 - Constraint (PROPOSED):
   - Partial unique index `(account_id) WHERE entry_type = 'OPENING_BALANCE'`: maksimal satu opening balance per rekening.
-  - Check: entry `OPENING_BALANCE` wajib `source_type = ACCOUNT_OPENING`, direction credit, dan `transaction_id`, `transfer_id`, `reversal_id` kosong.
-  - Composite foreign key `(account_id, user_id)` → `accounts(id, user_id)` memastikan entry terhubung dengan rekening pemiliknya.
+  - Check: entry `OPENING_BALANCE` wajib `source_type = ACCOUNT_OPENING`, `direction = CREDIT`, dan `transaction_id`, `transfer_id`, `reversal_id` kosong.
+  - Composite foreign key `(account_id, user_id, currency_code)` → `accounts` memastikan entry terhubung dengan rekening pemiliknya dan ber-currency sama (DEC-045).
 - Opening balance hanya dibuat oleh alur pembuatan rekening, tidak oleh endpoint transaksi. Ledger append-only, sehingga opening balance tidak dapat diedit atau dihapus; reversal juga tidak dapat mereferensikannya.
 - Rekonsiliasi menyertakan opening balance. Laporan aktivitas transaksi tidak menyertakannya.
 - Kesalahan saldo awal dikoreksi dengan transaksi income/expense biasa.
@@ -89,7 +134,7 @@ Penamaan kolom database memakai `snake_case`; mapping ke nama field API mengikut
 - Satu baris `transfers` dengan ID unik menghasilkan dua ledger entries yang mereferensikan transfer tersebut: debit pada `from_account_id`, credit pada `to_account_id`.
 - `from_account_id` ≠ `to_account_id`; keduanya milik user yang sama dan ber-currency sama.
 - Transfer dan kedua ledger entries disimpan dalam satu database transaction; kegagalan satu langkah me-rollback seluruh operasi.
-- Idempotency key wajib dan unik per pengguna; retry dengan key yang sama tidak membuat transfer baru. Perilaku bila key sama dipakai dengan payload berbeda ditetapkan di API contract.
+- Idempotency key wajib; disimpan di tabel umum `idempotency_keys`, bukan kolom `transfers` (DEC-033).
 - Transfer tidak dihitung sebagai pemasukan maupun pengeluaran.
 
 ## Reversal (APPROVED, DEC-012)
@@ -99,11 +144,22 @@ Penamaan kolom database memakai `snake_case`; mapping ke nama field API mengikut
 - Satu transaksi atau transfer hanya dapat direversal satu kali, dijaga oleh **unique constraint** di database.
 - Reversal transaksi menulis satu ledger entry berlawanan arah. Transfer reversal menulis dua ledger entries berlawanan arah secara atomik.
 - Koreksi = reversal + transaksi pengganti.
-- **PROPOSED:** tabel `reversals` tersendiri dengan `transaction_id` dan `transfer_id` (tepat satu terisi, dijaga check constraint), masing-masing unique. Reversal atas reversal tidak didukung.
+- Satu tabel `reversals` (APPROVED, DEC-043) dengan `transaction_id` dan `transfer_id` (tepat satu terisi, dijaga check constraint), masing-masing unique. Reversal atas reversal tidak didukung.
+- Ledger entry hasil pembatalan selalu `entry_type = REVERSAL`, `source_type = REVERSAL`, dan merujuk `reversal_id` yang sama dalam satu operasi (DEC-043).
+- Arah entry mengikuti dampak pembalikan: pembatalan `INCOME` → `DEBIT`; pembatalan `EXPENSE` → `CREDIT`; pembatalan transfer → `CREDIT` pada rekening asal dan `DEBIT` pada rekening tujuan, dalam satu batch atomik.
 - Edit langsung (APPROVED, DEC-024): hanya `note` dan `category_id`, hanya pada transaksi yang belum direversal. Edit memperbarui `updated_at` dan tidak menyentuh ledger entries maupun saldo. Audit trail edit tidak diwajibkan untuk MVP.
 - Perlakuan reversal (APPROVED, DEC-025):
   - Laporan transaksi: transaksi yang sudah di-reverse dikeluarkan dari total periode aslinya, dan reversal tidak dihitung sebagai pemasukan/pengeluaran pada periode mana pun.
   - Saldo: entry asli dan entry reversal tetap di ledger; reversal mengubah saldo pada waktu reversal dibuat, dan saldo historis sebelum waktu itu tidak ditulis ulang.
+
+## Idempotency (APPROVED, DEC-033)
+
+- Tabel `idempotency_keys` dengan `UNIQUE (user_id, operation, key)` berlaku untuk pembuatan rekening, transaksi, dan transfer.
+- Idempotency record dan perubahan bisnis ditulis dalam satu database transaction. Operasi yang rollback tidak meninggalkan record sukses.
+- Key sama + payload sama → replay `response_status` dan `response_body` pertama. Key sama + `request_hash` berbeda → `409 IDEMPOTENCY_KEY_REUSED`.
+- Dua request bersamaan dengan key sama: unique constraint memastikan hanya satu operasi yang dieksekusi; request lain menunggu lalu me-replay atau ditolak sesuai hash.
+- Reversal tidak memakai idempotency key; unique constraint pada `reversals` mencegah pembatalan ganda.
+- Retensi permanen selama MVP. Penyimpanan respons error bisnis final masih sub-keputusan DEC-033.
 
 ## Kategori pada transaksi (APPROVED, DEC-014, DEC-040)
 

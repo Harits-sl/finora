@@ -51,6 +51,12 @@ Agar tidak ada definisi ganda, setiap topik punya satu dokumen pemilik. Dokumen 
 | Produk | Personal Finance Management untuk individu, pasar Indonesia, IDR | DEC-021 |
 | Platform | Web-first; native mobile Post-MVP | DEC-003 |
 | Arsitektur | Modular Monorepo — Two Applications (Next.js + NestJS) | DEC-001, DEC-007 |
+| Tipe rekening | `CASH`, `BANK`, `E_WALLET`, `OTHER`; kartu kredit tidak didukung di MVP | DEC-038 |
+| Ledger entry | `entry_type` (jenis pergerakan) dan `source_type` (entitas sumber) dengan kombinasi yang dijaga CHECK constraint; satu tabel `reversals` | DEC-043 |
+| Waktu transaksi | Tanggal masa depan ditolak, backdated diizinkan; `occurredAt` opsional dengan default waktu server; semua timestamp `TIMESTAMPTZ` | DEC-044 |
+| Idempotency | `Idempotency-Key` wajib untuk `POST /accounts`, `/transactions`, `/transfers`; tabel umum `idempotency_keys` dengan replay respons pertama | DEC-033 |
+| Ownership di database | Composite FK `(…_id, user_id, currency_code)` / `(…_id, user_id)` pada tabel finansial; `ON DELETE RESTRICT` | DEC-045 |
+| Nilai enum | UPPER_SNAKE_CASE di PostgreSQL, Prisma, dan JSON API, tanpa mapping | DEC-042 |
 | Kategori transaksi | Wajib untuk income/expense dengan tipe cocok; "Lainnya" selalu tersedia; transfer dan opening balance tanpa kategori | DEC-014, DEC-040 |
 | Hapus rekening | Soft delete hanya untuk saldo nol; selain itu `ACCOUNT_BALANCE_NOT_ZERO` | DEC-032 |
 | Kepemilikan saldo | Accounts memiliki ledger, saldo, dan posting service; Transactions (termasuk transfer dan reversal) memanggilnya | DEC-023 |
@@ -62,6 +68,6 @@ Agar tidak ada definisi ganda, setiap topik punya satu dokumen pemilik. Dokumen 
 | API | REST `/api/v1`, OpenAPI, RFC 9457 | DEC-018 |
 | Desain | Light/dark, collapsible sidebar, Inter, `#2684FF` / `#1769D2` / `#39D98A` | DEC-004, DEC-005, DEC-020 |
 | AI Assistant | Post-MVP | DEC-006 |
-| Keputusan terbuka | DEC-027 sampai DEC-029, DEC-033 sampai DEC-039 | ADR Bagian 2 |
+| Keputusan terbuka | DEC-027 sampai DEC-029, DEC-034 sampai DEC-037, DEC-039 | ADR Bagian 2 |
 
 **Tanggal snapshot:** 20 Desember 2026.

@@ -18,6 +18,7 @@ erDiagram
     USERS ||--o{ TRANSFERS : records
     USERS ||--o{ REVERSALS : records
     USERS ||--o| USER_SETTINGS : has
+    USERS ||--o{ IDEMPOTENCY_KEYS : sends
     ACCOUNTS ||--o{ TRANSACTIONS : contains
     CATEGORIES ||--o{ TRANSACTIONS : classifies
     ACCOUNTS ||--o{ TRANSFERS : "source of"
@@ -106,7 +107,6 @@ erDiagram
       string currency_code
       string note
       timestamptz occurred_at
-      string idempotency_key
       timestamptz created_at
     }
     REVERSALS {
@@ -132,6 +132,17 @@ erDiagram
       timestamptz effective_at
       timestamptz created_at
     }
+    IDEMPOTENCY_KEYS {
+      uuid id PK
+      uuid user_id FK
+      string operation
+      string key
+      string request_hash
+      uuid resource_id
+      int response_status
+      json response_body
+      timestamptz created_at
+    }
     USER_SETTINGS {
       uuid user_id PK
       string theme
@@ -150,16 +161,19 @@ erDiagram
 | TRANSACTIONS/TRANSFERS → REVERSALS | 1 ke 0..1 | Unique constraint mencegah duplicate reversal |
 | TRANSACTIONS → LEDGER_ENTRIES | 1 ke 1 | Satu entry per transaksi |
 | TRANSFERS → LEDGER_ENTRIES | 1 ke 2 | Satu debit (sumber) dan satu credit (tujuan) |
-| REVERSALS → LEDGER_ENTRIES | 1 ke 1 atau 2 | Membalik entry asli; dua entry untuk transfer reversal |
+| REVERSALS → LEDGER_ENTRIES | 1 ke 1 atau 2 | Satu tabel `reversals` untuk transaksi dan transfer. Entry `REVERSAL` merujuk `reversal_id` yang sama; satu entry untuk pembatalan transaksi, dua untuk pembatalan transfer (DEC-043) |
 | ACCOUNTS → LEDGER_ENTRIES | 1 ke banyak | Jumlah credit − debit = `accounts.balance`; jumlah sampai `effective_at` ≤ T = saldo historis pada T (DEC-025). `effective_at` = `occurred_at` sumber, atau waktu reversal dibuat (DEC-041) |
 | ACCOUNTS → LEDGER_ENTRIES (opening balance) | 1 ke 0..1 | Entry `OPENING_BALANCE` milik rekening dan pemilik yang sama; tidak ada bila saldo awal Rp0 (DEC-026) |
+| USERS → IDEMPOTENCY_KEYS | 1 ke banyak | Unique `(user_id, operation, key)`; `resource_id` tidak berupa FK karena dapat merujuk account, transaksi, atau transfer (DEC-033) |
 | USERS → USER_SETTINGS | 1 ke 0..1 | `user_id` sekaligus primary key |
 
-**Konsistensi lintas pengguna:** setiap foreign key ke entitas milik pengguna wajib divalidasi di service layer dan, bila memungkinkan, ditegakkan dengan composite foreign key `(…_id, user_id)` (lihat `database-design.md`).
+**Konsistensi lintas pengguna dan currency (APPROVED, DEC-045):** relasi ACCOUNTS → TRANSACTIONS/TRANSFERS/LEDGER_ENTRIES dan TRANSACTIONS/TRANSFERS → LEDGER_ENTRIES memakai composite FK `(…_id, user_id, currency_code)`; relasi ke REVERSALS dan REVERSALS → LEDGER_ENTRIES memakai `(…_id, user_id)`. Semua FK finansial `ON DELETE RESTRICT`. Relasi kategori dan `idempotency_keys.resource_id` divalidasi service. Rincian di `database-design.md`.
 
 ## Catatan
 
 - Entitas Post-MVP (`budgets`, `budget_items`, `goals`, `goal_accounts`) tidak digambarkan; lihat `data-dictionary.md`.
+- `accounts.type` bernilai `CASH`, `BANK`, `E_WALLET`, atau `OTHER` (DEC-038).
+- `ledger_entries.entry_type` dan `source_type` mengikuti tabel kombinasi DEC-043; setiap entry punya tepat satu FK sumber yang sesuai dengan `source_type`, kecuali opening balance.
 - Opening balance adalah ledger entry `OPENING_BALANCE` tanpa FK sumber (DEC-026).
 - `ledger_entries` dan `accounts.balance` dimiliki Accounts; `transfers` dan `reversals` dimiliki Transactions. Relasi lintas modul ini ditulis hanya lewat Accounts posting service (DEC-023).
 - Soft delete account tidak memutus relasi ke `ledger_entries`, `transactions`, maupun `transfers`; histori tetap utuh. Account soft-deleted tidak menerima ledger entry baru (DEC-032).

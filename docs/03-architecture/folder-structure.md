@@ -50,7 +50,7 @@ apps/api/
 │   │   ├── dashboard/
 │   │   ├── reports/
 │   │   └── settings/
-│   ├── common/                # error filter RFC 9457, guards, interceptors
+│   ├── common/                # error filter RFC 9457, guards, interceptors, idempotency (PROPOSED)
 │   └── main.ts
 └── test/                      # integration test dengan PostgreSQL
 ```

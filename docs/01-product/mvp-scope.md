@@ -19,10 +19,10 @@ Dokumen ini membagi fitur FINORA ke dalam tiga tingkat cakupan: **Core MVP**, **
 | Modul | Kemampuan | Rujukan |
 |---|---|---|
 | Authentication | Registrasi, verifikasi email, login, logout, password reset, change password, daftar dan pencabutan session, rate limiting | DEC-009 |
-| Accounts | Membuat, melihat, mengubah, dan soft delete rekening bersaldo nol; saldo awal sebagai opening balance; stored balance + ledger; saldo tidak boleh negatif | DEC-011, DEC-012, DEC-026, DEC-032 |
+| Accounts | Membuat, melihat, mengubah, dan soft delete rekening bersaldo nol; tipe `CASH`, `BANK`, `E_WALLET`, `OTHER`; saldo awal sebagai opening balance; stored balance + ledger; saldo tidak boleh negatif | DEC-011, DEC-012, DEC-026, DEC-032, DEC-038 |
 | Categories (sub-domain Transactions) | System categories + user-created categories; sembunyikan system category (kecuali "Lainnya"); soft delete user category; kategori wajib pada income/expense | DEC-014, DEC-040 |
 | Transactions | Mencatat income/expense, melihat dan memfilter daftar, reversal dengan alasan, koreksi melalui reversal + transaksi pengganti | DEC-012 |
-| Transfers | Transfer antar rekening milik sendiri dengan currency sama, idempotency key, transfer reversal | DEC-010 |
+| Transfers | Transfer antar rekening milik sendiri dengan currency sama, idempotency key, transfer reversal | DEC-010, DEC-033 |
 | Dashboard | Total saldo, pemasukan, pengeluaran, net cashflow, transaksi terbaru | `../03-architecture/module-architecture.md` |
 
 Mata uang MVP hanya IDR; schema tetap menyimpan `currency_code` (DEC-013). Nominal disimpan sebagai `NUMERIC(19,4)` dan dikirim di API sebagai string (DEC-030).
@@ -48,6 +48,7 @@ Dikerjakan bila kapasitas memungkinkan setelah Core selesai dan stabil.
 | AI Assistant | DEC-006 |
 | Native Mobile Application | DEC-003 |
 | Social login, MFA/2FA | DEC-009 |
+| Kartu kredit sebagai tipe rekening | DEC-038 |
 | Multi-currency aktif dan currency conversion | DEC-013 |
 
 ## Definisi selesai MVP

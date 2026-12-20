@@ -50,6 +50,9 @@ Setiap halaman mendefinisikan:
 - Validasi di klien hanya untuk umpan balik cepat dan **selalu** diulang di server (lihat `../05-api/api-overview.md`). Frontend tidak menjalankan business rule sebagai sumber kebenaran.
 - Pesan error ditampilkan di dekat field terkait berdasarkan `errors` pada response RFC 9457, dengan bahasa yang menjelaskan cara memperbaikinya.
 - Nominal ditampilkan dalam format IDR locale Indonesia; nominal selalu diisi positif, arah uang ditentukan oleh tipe transaksi.
+- Input tanggal transaksi dan transfer (DEC-044): default "sekarang"; bila pengguna tidak mengubahnya, `occurredAt` tidak dikirim dan server memakai waktu server. Tanggal di masa depan tidak dapat dipilih; tanggal mundur boleh. Bila server tetap menolak, tampilkan pesan pada field tanggal.
+- Waktu ditampilkan dalam zona waktu pengaturan pengguna (DEC-044; pengaturan dan default-nya mengikuti DEC-037).
+- Form pembatalan (reversal) tidak memiliki input tanggal; waktu pembatalan ditentukan server.
 - Nominal dari API berupa string empat desimal (DEC-030). Tampilan IDR boleh tanpa desimal (misalnya Rp150.000), tetapi formatting hanya untuk tampilan dan tidak mengubah nilai sumber.
 - Frontend tidak menghitung uang dengan JavaScript `number`. Total dan saldo yang ditampilkan berasal dari API.
 - Input nominal dikirim ke API sebagai string. Validasi klien menolak lebih dari 4 desimal dan karakter non-angka untuk umpan balik cepat; server tetap memvalidasi ulang.
@@ -58,6 +61,8 @@ Setiap halaman mendefinisikan:
 - Form transfer tidak memiliki field kategori.
 - Transaksi lama yang kategorinya sudah disembunyikan atau dihapus tetap menampilkan nama kategori tersebut.
 - Saldo tidak cukup ditampilkan sebagai pesan yang jelas, termasuk saldo tersedia saat ini.
+- Nilai enum dari API (misalnya `EXPENSE`, `E_WALLET`, `DARK`) tidak pernah ditampilkan langsung; UI selalu menampilkan label bahasa Indonesia (DEC-042).
+- Form tambah dan edit rekening memuat pilihan tipe: Tunai (`CASH`), Bank (`BANK`), Dompet digital (`E_WALLET`), Lainnya (`OTHER`). Label ditampilkan dalam bahasa Indonesia dan didampingi ikon; nilai enum tidak ditampilkan ke pengguna (DEC-038).
 - Form tambah rekening memuat field saldo awal (opsional, default Rp0, tidak boleh negatif). Jelaskan bahwa saldo awal tidak dapat diubah setelah rekening dibuat dan kesalahan dikoreksi melalui transaksi biasa (DEC-026).
 - Form edit rekening tidak menampilkan saldo awal sebagai field yang dapat diubah.
 - Riwayat rekening menampilkan opening balance sebagai baris "Saldo pembukaan" yang dibedakan dengan label, tanpa aksi edit atau batalkan (DEC-026).

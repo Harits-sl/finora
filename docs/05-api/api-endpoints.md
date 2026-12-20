@@ -4,7 +4,7 @@
 
 Rancangan endpoint FINORA: method, path, tujuan, autentikasi, otorisasi, request/response, validasi, dan error.
 
-**Status: rancangan (PROPOSED).** Belum ada endpoint yang diimplementasikan. Konvensi mengikuti `api-overview.md`. Setelah implementasi, OpenAPI/Swagger menjadi API contract resmi. Contoh JSON memakai `camelCase`, UUID v7, dan nilai uang sebagai string empat desimal (DEC-030; casing mengikuti rekomendasi DEC-028).
+**Status: rancangan (PROPOSED).** Belum ada endpoint yang diimplementasikan. Konvensi mengikuti `api-overview.md`. Setelah implementasi, OpenAPI/Swagger menjadi API contract resmi. Contoh JSON memakai `camelCase` untuk nama field (rekomendasi DEC-028), UUID v7, nilai uang sebagai string empat desimal (DEC-030), dan nilai enum UPPER_SNAKE_CASE tanpa mapping (DEC-042).
 
 **Format nominal (APPROVED, DEC-030):**
 - Request dan response mengirim nominal sebagai JSON string, bukan number.
@@ -27,7 +27,7 @@ Rancangan endpoint FINORA: method, path, tujuan, autentikasi, otorisasi, request
 | GET | `/api/v1/auth/sessions` | Daftar session aktif | Wajib | Core |
 | DELETE | `/api/v1/auth/sessions/{id}` | Mencabut session tertentu | Wajib | Core |
 | GET | `/api/v1/accounts` | Daftar rekening | Wajib | Core |
-| POST | `/api/v1/accounts` | Membuat rekening | Wajib | Core |
+| POST | `/api/v1/accounts` | Membuat rekening (idempotency key wajib) | Wajib | Core |
 | GET | `/api/v1/accounts/{id}` | Detail rekening | Wajib | Core |
 | PATCH | `/api/v1/accounts/{id}` | Memperbarui atribut non-finansial | Wajib | Core |
 | DELETE | `/api/v1/accounts/{id}` | Soft delete rekening | Wajib | Core |
@@ -40,7 +40,7 @@ Rancangan endpoint FINORA: method, path, tujuan, autentikasi, otorisasi, request
 | PUT | `/api/v1/categories/{id}/hidden` | Menyembunyikan system category | Wajib | Core |
 | DELETE | `/api/v1/categories/{id}/hidden` | Menampilkan kembali system category | Wajib | Core |
 | GET | `/api/v1/transactions` | Daftar transaksi | Wajib | Core |
-| POST | `/api/v1/transactions` | Membuat transaksi income/expense | Wajib | Core |
+| POST | `/api/v1/transactions` | Membuat transaksi income/expense (idempotency key wajib) | Wajib | Core |
 | GET | `/api/v1/transactions/{id}` | Detail transaksi | Wajib | Core |
 | PATCH | `/api/v1/transactions/{id}` | Mengubah `note` dan `categoryId` | Wajib | Core |
 | POST | `/api/v1/transactions/{id}/reversal` | Reversal transaksi | Wajib | Core |
@@ -140,7 +140,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
     {
       "id": "0193f1a2-8d11-7b20-8c3e-4a5b6c7d8e9f",
       "name": "Rekening Utama",
-      "type": "bank",
+      "type": "BANK",
       "currencyCode": "IDR",
       "balance": "1250000.0000",
       "createdAt": "2026-12-01T03:00:00Z"
@@ -150,14 +150,16 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 }
 ```
 
-Nilai `type` di atas hanya contoh (DEC-038). Format string nominal mengikuti DEC-030.
+Nilai `type`: `CASH`, `BANK`, `E_WALLET`, `OTHER` (DEC-038). Format string nominal mengikuti DEC-030.
 
 ### POST `/api/v1/accounts`
 
-- **Request:** `name`, `type`, `currencyCode` (default `IDR`; MVP hanya menerima `IDR`), `openingBalance` (string nominal, opsional, default `"0.0000"`, harus ≥ 0; nama field PROPOSED).
+- **Header:** `Idempotency-Key` (wajib, DEC-033).
+- **Request:** `name`, `type` (`CASH`/`BANK`/`E_WALLET`/`OTHER`, DEC-038; nilai lain ditolak dengan `400 VALIDATION_ERROR`), `currencyCode` (default `IDR`; MVP hanya menerima `IDR`), `openingBalance` (string nominal, opsional, default `"0.0000"`, harus ≥ 0; nama field PROPOSED).
 - **Perilaku (DEC-026, DEC-023):** dalam satu database transaction yang dikendalikan modul Accounts, sistem membuat rekening, membuat ledger entry `OPENING_BALANCE` bila `openingBalance` > 0, dan menginisialisasi `balance`. Tidak ada ledger entry bila `openingBalance` = 0.
 - **Response 201:** objek rekening dengan `balance` = saldo awal. **Error:** `400` (termasuk `openingBalance` negatif), `401`.
 - Opening balance tidak dapat dibuat lewat `POST /api/v1/transactions`.
+- Idempotency: retry dengan key dan payload sama me-replay respons pertama; payload berbeda → `409 IDEMPOTENCY_KEY_REUSED` (DEC-033).
 
 ### GET `/api/v1/accounts/{id}`
 
@@ -165,7 +167,7 @@ Nilai `type` di atas hanya contoh (DEC-038). Format string nominal mengikuti DEC
 
 ### PATCH `/api/v1/accounts/{id}`
 
-- **Request:** `name`, `type`. `balance` dan saldo awal tidak dapat diubah langsung; kesalahan saldo awal dikoreksi dengan transaksi biasa (DEC-026); `currencyCode` tidak dapat diubah setelah ada ledger entry (PROPOSED).
+- **Request:** `name`, `type`. Mengubah `type` tidak memengaruhi saldo maupun ledger (DEC-038). `balance` dan saldo awal tidak dapat diubah langsung; kesalahan saldo awal dikoreksi dengan transaksi biasa (DEC-026); `currencyCode` tidak dapat diubah selama rekening direferensikan transaksi, transfer, atau ledger entry; database menolaknya (DEC-045).
 
 ### DELETE `/api/v1/accounts/{id}`
 
@@ -177,7 +179,7 @@ Nilai `type` di atas hanya contoh (DEC-038). Format string nominal mengikuti DEC
 ### GET `/api/v1/accounts/{id}/ledger-entries`
 
 - Riwayat pergerakan saldo rekening milik pengguna, dipaginasi.
-- Setiap item memuat `direction`, `amount`, `effectiveAt`, `createdAt`, `entryType`, dan sumbernya (transaksi, transfer, reversal, atau pembukaan rekening). Opening balance tampil sebagai saldo pembukaan dengan `effectiveAt` = waktu rekening dibuat (DEC-026). Entry reversal muncul pada waktu reversal dibuat, bukan pada tanggal transaksi asli (DEC-025).
+- Setiap item memuat `direction`, `amount`, `effectiveAt`, `createdAt`, `entryType` (`OPENING_BALANCE`, `INCOME`, `EXPENSE`, `TRANSFER_OUT`, `TRANSFER_IN`, `REVERSAL`), dan sumbernya: `sourceType` (`ACCOUNT_OPENING`, `TRANSACTION`, `TRANSFER`, `REVERSAL`) beserta ID sumber (DEC-043; nama field mengikuti DEC-028). Opening balance tampil sebagai saldo pembukaan dengan `effectiveAt` = waktu rekening dibuat (DEC-026). Entry reversal muncul pada waktu reversal dibuat, bukan pada tanggal transaksi asli (DEC-025).
 - Ordering (PROPOSED): `effectiveAt DESC, id DESC`, karena riwayat saldo mengikuti waktu pergerakan.
 - Timestamp (DEC-041): `effectiveAt` = `occurredAt` transaksi/transfer sumber, atau waktu reversal dibuat; `createdAt` = waktu pencatatan ke sistem.
 
@@ -197,7 +199,7 @@ Kategori adalah bagian dari domain Transactions.
 
 ### GET `/api/v1/categories`
 
-- Mengembalikan system categories dan user categories milik pengguna yang belum dihapus. **Filter:** `type=income|expense`, `includeHidden=true|false` (default `false`).
+- Mengembalikan system categories dan user categories milik pengguna yang belum dihapus. **Filter:** `type=INCOME|EXPENSE`, `includeHidden=true|false` (default `false`).
 - Setiap item memuat `isSystem`, `isHidden`, dan penanda "Lainnya" (nama field PROPOSED: `systemKey`). Kategori "Lainnya" income dan expense selalu ada dan tidak pernah tersembunyi (DEC-040).
 
 ### POST / PATCH / DELETE `/api/v1/categories[/{id}]`
@@ -230,7 +232,7 @@ Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakuk
       "id": "0193f1a3-0a22-7c30-9d4f-5b6c7d8e9fa0",
       "accountId": "0193f1a2-8d11-7b20-8c3e-4a5b6c7d8e9f",
       "categoryId": "0193f1a1-1111-7000-8000-000000000001",
-      "type": "expense",
+      "type": "EXPENSE",
       "amount": "50000.0000",
       "currencyCode": "IDR",
       "note": "Makan siang",
@@ -247,9 +249,11 @@ Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakuk
 
 ### POST `/api/v1/transactions`
 
-- **Request:** `accountId`, `categoryId` (wajib, DEC-040), `type` (`income`/`expense`), `amount`, `occurredAt`, `note`.
+- **Header:** `Idempotency-Key` (wajib, DEC-033).
+- **Request:** `accountId`, `categoryId` (wajib, DEC-040), `type` (`INCOME`/`EXPENSE`), `amount`, `occurredAt` (opsional, ISO 8601 dengan offset; default waktu server, DEC-044), `note`.
 - **Validasi:**
   - `amount` > 0; arah ditentukan `type`.
+  - `occurredAt` yang melewati waktu server saat request diproses ditolak dengan `400 VALIDATION_ERROR` pada field `occurredAt`. Perbandingan berdasarkan instant waktu; tanggal mundur diizinkan, termasuk sebelum rekening dibuat (DEC-041, DEC-044).
   - `accountId` milik pengguna dan aktif.
   - `categoryId` wajib; `null` atau tidak ada ditolak dengan `400 VALIDATION_ERROR` (DEC-040).
   - `categoryId` harus system category atau milik pengguna, tidak tersembunyi, dan tidak soft-deleted (error code PROPOSED: `CATEGORY_NOT_AVAILABLE`); kategori milik pengguna lain dikembalikan sebagai `404`.
@@ -258,7 +262,7 @@ Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakuk
   - `currencyCode` transaksi mengikuti rekening.
   - Expense ditolak dengan `INSUFFICIENT_BALANCE` bila saldo aktual saat ini tidak mencukupi, berapa pun `occurredAt`-nya; saldo historis tidak divalidasi (DEC-041).
 - **Perilaku:** transaksi, ledger entry, dan pembaruan `accounts.balance` dalam satu database transaction.
-- **Response 201:** objek transaksi.
+- **Response 201:** objek transaksi. Retry dengan key dan payload sama me-replay respons pertama; payload berbeda → `409 IDEMPOTENCY_KEY_REUSED` (DEC-033).
 
 ### PATCH `/api/v1/transactions/{id}`
 
@@ -269,9 +273,10 @@ Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakuk
 
 ### POST `/api/v1/transactions/{id}/reversal`
 
-- **Request:** `reason` (wajib, tidak kosong).
-- **Perilaku:** membuat reversal dan ledger entry berlawanan arah serta memperbarui saldo secara atomik. Ditolak bila saldo akan menjadi negatif.
+- **Request:** `reason` (wajib, tidak kosong). Waktu reversal tidak diterima dari pengguna; field waktu apa pun ditolak dengan `400 VALIDATION_ERROR` (DEC-044).
+- **Perilaku:** waktu reversal = waktu server request ini, dipakai untuk `createdAt` reversal dan `effectiveAt` entry `REVERSAL`. Membuat satu baris `reversals` (dengan `transactionId`) dan satu ledger entry `REVERSAL` yang membalik arah entry asli (`INCOME` → `DEBIT`, `EXPENSE` → `CREDIT`), lalu memperbarui saldo secara atomik (DEC-043). Ditolak bila saldo akan menjadi negatif.
 - **Response 201:** objek reversal. **Error:** `409 ALREADY_REVERSED`, `404`, `INSUFFICIENT_BALANCE`.
+- Tidak memakai `Idempotency-Key`; retry setelah berhasil menghasilkan `409 ALREADY_REVERSED` (DEC-033).
 
 ---
 
@@ -281,11 +286,11 @@ Dilayani modul Transactions, bukan modul tersendiri; path `/api/v1/transfers` te
 
 ### POST `/api/v1/transfers`
 
-- **Header:** `Idempotency-Key` (wajib).
-- **Request:** `fromAccountId`, `toAccountId`, `amount`, `occurredAt`, `note`. Transfer tidak memiliki kategori; `categoryId` tidak diterima (DEC-040).
+- **Header:** `Idempotency-Key` (wajib, DEC-010, DEC-033).
+- **Request:** `fromAccountId`, `toAccountId`, `amount`, `occurredAt` (opsional; aturan sama dengan transaksi, DEC-044), `note`. Transfer tidak memiliki kategori; `categoryId` tidak diterima (DEC-040).
 - **Validasi:** kedua rekening milik pengguna, aktif, berbeda, dan ber-currency sama; `amount` > 0; saldo aktual saat ini di rekening sumber mencukupi, berapa pun `occurredAt`-nya (DEC-041).
 - **Perilaku:** transfer + dua ledger entries (keduanya `effectiveAt` = `occurredAt` transfer, DEC-041) + pembaruan dua saldo dalam satu database transaction.
-- **Response 201:** objek transfer. Retry dengan key dan payload sama mengembalikan transfer yang sama.
+- **Response 201:** objek transfer. Retry dengan key dan payload sama me-replay respons pertama (status dan body); payload berbeda → `409 IDEMPOTENCY_KEY_REUSED` (DEC-033).
 - **Error:** `400`, `404`, `INSUFFICIENT_BALANCE`, `CURRENCY_MISMATCH`, `409 IDEMPOTENCY_KEY_REUSED`.
 
 ### GET `/api/v1/transfers`, GET `/api/v1/transfers/{id}`
@@ -294,9 +299,10 @@ Dilayani modul Transactions, bukan modul tersendiri; path `/api/v1/transfers` te
 
 ### POST `/api/v1/transfers/{id}/reversal`
 
-- **Request:** `reason` (wajib).
-- **Perilaku:** membalik kedua sisi secara atomik; ditolak bila saldo rekening tujuan tidak cukup untuk didebit.
+- **Request:** `reason` (wajib). Waktu reversal tidak diterima dari pengguna (DEC-044).
+- **Perilaku:** waktu reversal = waktu server request ini. Membuat satu baris `reversals` (dengan `transferId`) dan dua ledger entry `REVERSAL` yang merujuk `reversal_id` yang sama: `CREDIT` pada rekening asal dan `DEBIT` pada rekening tujuan, dalam satu batch atomik (DEC-043). Ditolak bila saldo rekening tujuan tidak cukup untuk didebit.
 - **Error:** `409 ALREADY_REVERSED`, `404`, `INSUFFICIENT_BALANCE`.
+- Tidak memakai `Idempotency-Key`; retry setelah berhasil menghasilkan `409 ALREADY_REVERSED` (DEC-033).
 
 ---
 
@@ -330,7 +336,7 @@ Dilayani modul Transactions, bukan modul tersendiri; path `/api/v1/transfers` te
 
 ### GET `/api/v1/reports/cashflow`
 
-- **Query:** `dateFrom`, `dateTo` (wajib), `granularity` (`day`/`week`/`month`), `accountId` (opsional).
+- **Query:** `dateFrom`, `dateTo` (wajib), `granularity` (`DAILY`/`WEEKLY`/`MONTHLY`; nilai PROPOSED, penulisan mengikuti DEC-042), `accountId` (opsional).
 - **Response:** deret waktu `income`, `expense`, dan `net` per interval. Angka harus identik dengan Dashboard untuk periode yang sama.
 - **Perhitungan:** aktivitas transaksi berdasarkan `occurredAt`; transaksi yang sudah di-reverse dikeluarkan dari interval aslinya dan reversal tidak muncul di interval mana pun (DEC-025). Hasil periode lampau dapat berubah bila ada reversal baru.
 - Laporan ini bukan laporan saldo: `net` tidak harus sama dengan perubahan saldo rekening pada interval yang sama.
@@ -348,10 +354,10 @@ Dilayani modul Transactions, bukan modul tersendiri; path `/api/v1/transfers` te
 ### GET / PATCH `/api/v1/settings`
 
 - Selalu beroperasi pada pengaturan pengguna aktif.
-- **Field:** `theme` (`light`/`dark`). Timezone mengikuti DEC-037.
+- **Field:** `theme` (`LIGHT`/`DARK`). Timezone mengikuti DEC-037.
 
 ```json
-{ "data": { "theme": "dark" } }
+{ "data": { "theme": "DARK" } }
 ```
 
 ---
