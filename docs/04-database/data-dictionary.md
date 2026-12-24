@@ -2,7 +2,7 @@
 
 ## Tujuan dan ruang lingkup
 
-Dokumen ini adalah rujukan **nama kolom database** dan semantiknya. Nama di sini dipakai apa adanya oleh `erd.md`. Nama field pada API mengikuti mapping DEC-028. Business rules ada di `database-design.md`. Katalog constraint dan index lengkap ada di `schema-constraint-catalog.md` (DEC-046).
+Dokumen ini adalah rujukan **nama kolom database** dan semantiknya. Nama di sini dipakai apa adanya oleh `erd.md`. Nama field pada API dan Prisma memakai `camelCase` yang dipetakan ke kolom ini lewat `@map` (DEC-028). Business rules ada di `database-design.md`. Katalog constraint dan index lengkap ada di `schema-constraint-catalog.md` (DEC-046).
 
 Status: **draft (PROPOSED)**. Konsep yang diwajibkan Project Final Rules (ledger, transfer, reversal, session, soft delete, `currency_code`, UUID v7) sudah APPROVED; kolom konkret difinalkan bersama Prisma schema.
 

@@ -4,7 +4,7 @@
 
 Rancangan endpoint FINORA: method, path, tujuan, autentikasi, otorisasi, request/response, validasi, dan error.
 
-**Status: rancangan (PROPOSED).** Belum ada endpoint yang diimplementasikan. Konvensi mengikuti `api-overview.md`. Setelah implementasi, OpenAPI/Swagger menjadi API contract resmi. Contoh JSON memakai `camelCase` untuk nama field (rekomendasi DEC-028), UUID v7, nilai uang sebagai string empat desimal (DEC-030), dan nilai enum UPPER_SNAKE_CASE tanpa mapping (DEC-042).
+**Status: rancangan (PROPOSED).** Belum ada endpoint yang diimplementasikan. Konvensi mengikuti `api-overview.md`. Setelah implementasi, OpenAPI/Swagger menjadi API contract resmi. Contoh JSON memakai `camelCase` untuk nama field (DEC-028), UUID v7, nilai uang sebagai string empat desimal (DEC-030), dan nilai enum UPPER_SNAKE_CASE tanpa mapping (DEC-042).
 
 **Format nominal (APPROVED, DEC-030):**
 - Request dan response mengirim nominal sebagai JSON string, bukan number.
@@ -179,7 +179,7 @@ Nilai `type`: `CASH`, `BANK`, `E_WALLET`, `OTHER` (DEC-038). Format string nomin
 ### GET `/api/v1/accounts/{id}/ledger-entries`
 
 - Riwayat pergerakan saldo rekening milik pengguna, dipaginasi.
-- Setiap item memuat `direction`, `amount`, `effectiveAt`, `createdAt`, `entryType` (`OPENING_BALANCE`, `INCOME`, `EXPENSE`, `TRANSFER_OUT`, `TRANSFER_IN`, `REVERSAL`), dan sumbernya: `sourceType` (`ACCOUNT_OPENING`, `TRANSACTION`, `TRANSFER`, `REVERSAL`) beserta ID sumber (DEC-043; nama field mengikuti DEC-028). Opening balance tampil sebagai saldo pembukaan dengan `effectiveAt` = waktu rekening dibuat (DEC-026). Entry reversal muncul pada waktu reversal dibuat, bukan pada tanggal transaksi asli (DEC-025).
+- Setiap item memuat `direction`, `amount`, `effectiveAt`, `createdAt`, `entryType` (`OPENING_BALANCE`, `INCOME`, `EXPENSE`, `TRANSFER_OUT`, `TRANSFER_IN`, `REVERSAL`), dan sumbernya: `sourceType` (`ACCOUNT_OPENING`, `TRANSACTION`, `TRANSFER`, `REVERSAL`) beserta ID sumber `transactionId`, `transferId`, atau `reversalId` (DEC-043, DEC-028). Opening balance tampil sebagai saldo pembukaan dengan `effectiveAt` = waktu rekening dibuat (DEC-026). Entry reversal muncul pada waktu reversal dibuat, bukan pada tanggal transaksi asli (DEC-025).
 - Ordering: `effectiveAt DESC, createdAt DESC, id DESC`, karena riwayat saldo mengikuti waktu pergerakan (DEC-029).
 - Timestamp (DEC-041): `effectiveAt` = `occurredAt` transaksi/transfer sumber, atau waktu reversal dibuat; `createdAt` = waktu pencatatan ke sistem.
 
@@ -230,10 +230,8 @@ Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakuk
   "data": [
     {
       "id": "0193f1a3-0a22-7c30-9d4f-5b6c7d8e9fa0",
-      "accountId": "0193f1a2-8d11-7b20-8c3e-4a5b6c7d8e9f",
-      "account": { "id": "0193f1a2-8d11-7b20-8c3e-4a5b6c7d8e9f", "name": "Rekening Utama", "deleted": false },
-      "categoryId": "0193f1a1-1111-7000-8000-000000000001",
-      "category": { "id": "0193f1a1-1111-7000-8000-000000000001", "name": "Makanan & Minuman", "deleted": false },
+      "account": { "id": "0193f1a2-8d11-7b20-8c3e-4a5b6c7d8e9f", "name": "Rekening Utama", "isDeleted": false },
+      "category": { "id": "0193f1a1-1111-7000-8000-000000000001", "name": "Makanan & Minuman", "isDeleted": false },
       "type": "EXPENSE",
       "amount": "50000.0000",
       "currencyCode": "IDR",
@@ -249,7 +247,7 @@ Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakuk
 
 `reversal` berisi `{ id, reason, createdAt }` bila transaksi sudah direversal.
 
-`account` dan `category` berisi `{ id, name, deleted }`, termasuk bila rekening atau kategori sudah di-soft delete (`deleted: true`), agar riwayat tetap menampilkan namanya. Kategori tersembunyi tetap `deleted: false`. Apakah `accountId` dan `categoryId` dipertahankan di samping objek ringkasan diputuskan bersama DEC-028 (DEC-046).
+`account` dan `category` berisi `{ id, name, isDeleted }`, termasuk bila rekening atau kategori sudah di-soft delete (`isDeleted: true`), agar riwayat tetap menampilkan namanya. Kategori tersembunyi tetap `isDeleted: false` (DEC-046). Respons tidak memuat `accountId`/`categoryId` terpisah; request tetap mengirim `accountId` dan `categoryId` (DEC-028).
 
 ### POST `/api/v1/transactions`
 
@@ -300,7 +298,7 @@ Dilayani modul Transactions, bukan modul tersendiri; path `/api/v1/transfers` te
 ### GET `/api/v1/transfers`, GET `/api/v1/transfers/{id}`
 
 - Transfer milik pengguna, dipaginasi, ordering `occurredAt DESC, createdAt DESC, id DESC` (DEC-029).
-- Setiap item memuat `fromAccount` dan `toAccount` berisi `{ id, name, deleted }`, termasuk rekening yang sudah di-soft delete (DEC-046).
+- Setiap item memuat `fromAccount` dan `toAccount` berisi `{ id, name, isDeleted }`, termasuk rekening yang sudah di-soft delete (DEC-046, DEC-028).
 
 ### POST `/api/v1/transfers/{id}/reversal`
 

@@ -240,17 +240,17 @@ Keputusan (DEC-046, P-18): respons transaksi dan transfer menyertakan ringkasan 
 ```json
 {
   "id": "0193f1a3-0a22-7c30-9d4f-5b6c7d8e9fa0",
-  "account": { "id": "0193f1a2-8d11-7b20-8c3e-4a5b6c7d8e9f", "name": "Dompet", "deleted": true },
-  "category": { "id": "0193f1a1-1111-7000-8000-000000000001", "name": "Makanan & Minuman", "deleted": false },
+  "account": { "id": "0193f1a2-8d11-7b20-8c3e-4a5b6c7d8e9f", "name": "Dompet", "isDeleted": true },
+  "category": { "id": "0193f1a1-1111-7000-8000-000000000001", "name": "Makanan & Minuman", "isDeleted": false },
   "type": "EXPENSE",
   "amount": "50000.0000"
 }
 ```
 
 - Transfer menyertakan `fromAccount` dan `toAccount` dengan bentuk yang sama.
-- `deleted` hanya bernilai `true` untuk data yang di-soft delete. Kategori tersembunyi tetap `deleted: false`.
+- `isDeleted` hanya bernilai `true` untuk data yang di-soft delete. Kategori tersembunyi tetap `isDeleted: false`.
 - `GET /accounts/{id}` untuk rekening yang sudah dihapus tetap `404`.
-- Penamaan field mengikuti DEC-028; apakah `accountId` dan `categoryId` dipertahankan di samping objek ringkasan diputuskan bersama DEC-028.
+- Penamaan field mengikuti DEC-028: respons tidak memuat `accountId`/`categoryId` terpisah.
 
 ## M9 — Posting ke rekening yang sudah di-soft delete
 
@@ -310,4 +310,4 @@ Seluruh item APPROVED 23 Desember 2026 sebagai satu paket (DEC-046; P-13 sebagai
 Masih terbuka di luar dokumen ini:
 - Sub-keputusan DEC-033: penyimpanan respons error bisnis final.
 - Nilai `idempotency_keys.operation`, pemilik tabel `idempotency_keys`, dan `400 VALIDATION_ERROR` untuk header yang hilang (PROPOSED di DEC-033).
-- DEC-027 (status HTTP error bisnis), DEC-028 (penamaan field).
+- DEC-027 (status HTTP error bisnis).

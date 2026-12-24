@@ -171,7 +171,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 - **Status:** APPROVED
 - **Tanggal:** 20 Desember 2026 (Project Final Rules §11)
 - **Keputusan:** REST, prefix `/api/v1`, JSON, cookie-based session authentication, validasi DTO NestJS dengan class-validator dan class-transformer, OpenAPI/Swagger sebagai API contract resmi, page-based pagination dengan stable ordering `createdAt DESC, id DESC`, format error RFC 9457 Problem Details dengan `code` internal yang stabil dan `errors` untuk validasi field. Request DTO dan Response DTO terpisah; database entity tidak diekspos.
-- **Belum ditetapkan:** status HTTP validasi bisnis (DEC-027), casing JSON (DEC-028). Urutan default daftar transaksi, transfer, dan ledger: DEC-029. Idempotency operasi finansial: DEC-033.
+- **Belum ditetapkan:** status HTTP validasi bisnis (DEC-027). Penamaan field JSON: DEC-028. Urutan default daftar transaksi, transfer, dan ledger: DEC-029. Idempotency operasi finansial: DEC-033.
 
 ### DEC-019 — Primary key
 
@@ -512,7 +512,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 - **Konsekuensi:**
   - Enum baru langsung ditulis UPPER_SNAKE_CASE, termasuk `accounts.type` (DEC-038).
   - Nama tipe enum dan nama kolom tidak diatur oleh keputusan ini; kolom tetap `snake_case`.
-  - Contoh JSON di dokumen API memakai nilai enum UPPER_SNAKE_CASE (APPROVED); nama field pada contoh masih mengikuti rekomendasi DEC-028.
+  - Contoh JSON di dokumen API memakai nilai enum UPPER_SNAKE_CASE (APPROVED); nama field pada contoh mengikuti DEC-028 (APPROVED 24 Desember 2026).
 
 ### DEC-038 — Daftar tipe account
 
@@ -735,7 +735,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - **P-15:** trigger `BEFORE UPDATE OR DELETE` pada `ledger_entries` yang selalu menolak perubahan.
   - **P-16:** CHECK `char_length(idempotency_keys.key) BETWEEN 1 AND 255`.
   - **P-17 (M2):** invariant query SQL ledger ↔ sumber dijalankan integration test setelah setiap skenario finansial dan dipakai ulang oleh rekonsiliasi. Tidak ada deferred constraint trigger untuk MVP.
-  - **P-18 (M5):** respons transaksi memuat `account` dan `category`, respons transfer memuat `fromAccount` dan `toAccount`, masing-masing `{ id, name, deleted }`, termasuk untuk data yang sudah di-soft delete. Penamaan final mengikuti DEC-028.
+  - **P-18 (M5):** respons transaksi memuat `account` dan `category`, respons transfer memuat `fromAccount` dan `toAccount`, masing-masing `{ id, name, isDeleted }` (penamaan per DEC-028), termasuk untuk data yang sudah di-soft delete.
   - **P-19 (M9):** error code `ACCOUNT_NOT_ACTIVE` untuk setiap operasi finansial yang menyentuh rekening soft-deleted milik pengguna, termasuk reversal. Status HTTP mengikuti DEC-027.
 - **Konsekuensi:**
   - Temuan sedang M1–M10 Final Pre-Migration Audit tertutup (M6 oleh DEC-044, M7 oleh DEC-045).
@@ -789,6 +789,31 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - Zona waktu tampilan (DEC-044) memakai `users.timezone`.
   - Pengguna di luar ketiga zona Indonesia belum dapat memilih zonanya di MVP.
 
+### DEC-028 — Penamaan field JSON dan Prisma
+
+- **Status:** APPROVED
+- **Tanggal:** 24 Desember 2026
+- **Konteks:** Database memakai `snake_case`, sedangkan contoh API memakai `camelCase` sebagai usulan. DEC-046 (P-18) menyerahkan penamaan objek ringkasan referensi ke keputusan ini. Penulisan nilai enum diatur DEC-042.
+- **Keputusan:**
+
+  | Aspek | Aturan | Contoh |
+  |---|---|---|
+  | Field JSON (request, response, query parameter) | `camelCase` | `occurredAt`, `currencyCode`, `dateFrom` |
+  | Kolom database | `snake_case` | `occurred_at` |
+  | Prisma | Field `camelCase` + `@map("snake_case")`; model `PascalCase` tunggal + `@@map("snake_case_jamak")` | `model LedgerEntry` → `ledger_entries` |
+  | Timestamp | Akhiran `At` | `createdAt`, `effectiveAt` |
+  | Boolean | Awalan `is` | `isSystem`, `isHidden`, `isDeleted` |
+  | ID di request | `xxxId` | `accountId`, `fromAccountId` |
+  | Relasi di response | Hanya objek ringkasan, tanpa `xxxId` ganda | `"account": { "id", "name", "isDeleted" }` |
+  | Kunci `errors` (RFC 9457) | Nama field request, `camelCase` | `"errors": { "occurredAt": [...] }` |
+  | Header HTTP | Nama standar | `Idempotency-Key` |
+  | Nilai enum | UPPER_SNAKE_CASE (DEC-042) | `E_WALLET` |
+
+- **Konsekuensi:**
+  - Objek ringkasan P-18 (DEC-046) berbentuk `{ id, name, isDeleted }`; respons transaksi dan transfer tidak memuat `accountId`, `categoryId`, `fromAccountId`, atau `toAccountId`.
+  - Bentuk request dan response berbeda untuk relasi: request mengirim `accountId`, response mengembalikan `account.id`. Perbedaan ini dicatat di OpenAPI.
+  - Tipe di `packages/contracts` dipakai langsung oleh `apps/web` dan `apps/api` tanpa konversi nama.
+
 ---
 
 ## Bagian 2 — Keputusan OPEN
@@ -800,12 +825,6 @@ Entri berikut belum diputuskan. Dokumen lain wajib merujuk nomor DEC terkait dan
 - **Status:** OPEN
 - **Pertanyaan:** Contoh di Project Final Rules memakai `400 VALIDATION_ERROR`. Apakah validasi bisnis (ownership FK, saldo tidak cukup) juga 400, atau 422?
 - **Rekomendasi (PROPOSED):** 400 `VALIDATION_ERROR` untuk validasi DTO; 422 dengan `code` spesifik (misalnya `INSUFFICIENT_BALANCE`) untuk pelanggaran business rule.
-
-### DEC-028 — Casing field JSON
-
-- **Status:** OPEN
-- **Pertanyaan:** `camelCase` atau `snake_case` pada request/response? Project Final Rules menulis `createdAt`, sedangkan rancangan lama memakai `snake_case`. Penulisan nilai enum tidak termasuk; sudah diatur DEC-042.
-- **Rekomendasi (PROPOSED):** `camelCase` untuk nama field di API (selaras TypeScript dan `packages/contracts`); `snake_case` di database melalui mapping Prisma.
 
 ### DEC-034 — Penyedia pengiriman email
 

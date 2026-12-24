@@ -19,7 +19,7 @@ Status: aturan bertanda APPROVED bersumber dari Project Final Rules dan ADR. Str
 | Pembatalan | Reversal; tidak ada penghapusan langsung data finansial | DEC-012 |
 | Waktu | Semua timestamp disimpan sebagai PostgreSQL `TIMESTAMPTZ` (instant waktu); zona waktu tampilan dan batas periode memakai `users.timezone` (default `Asia/Jakarta`; WIB/WITA/WIT) | DEC-044, DEC-037 |
 
-Penamaan kolom database memakai `snake_case`; mapping ke nama field API mengikuti DEC-028. Nilai enum ditulis UPPER_SNAKE_CASE, sama di database, Prisma, dan JSON API (APPROVED, DEC-042).
+Penamaan kolom database memakai `snake_case`; field Prisma dan API memakai `camelCase` dengan `@map`/`@@map` ke nama database (APPROVED, DEC-028). Nilai enum ditulis UPPER_SNAKE_CASE, sama di database, Prisma, dan JSON API (APPROVED, DEC-042).
 
 ## Entitas
 

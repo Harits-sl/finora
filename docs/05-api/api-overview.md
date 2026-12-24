@@ -30,9 +30,8 @@ Belum ditetapkan:
 | Topik | DEC |
 |---|---|
 | Status HTTP untuk pelanggaran business rule (400 atau 422) | DEC-027 |
-| Casing field JSON | DEC-028 |
 
-Nilai enum pada request dan response memakai UPPER_SNAKE_CASE, sama dengan database, tanpa mapping (APPROVED, DEC-042). Nilai uang dikirim sebagai string empat desimal (APPROVED, DEC-030); aturan formatnya ada di `api-endpoints.md`. Contoh JSON memakai `camelCase` untuk nama field sesuai rekomendasi DEC-028 (PROPOSED); contoh harus diperbarui bila keputusannya berbeda.
+Nilai enum pada request dan response memakai UPPER_SNAKE_CASE, sama dengan database, tanpa mapping (APPROVED, DEC-042). Nilai uang dikirim sebagai string empat desimal (APPROVED, DEC-030); aturan formatnya ada di `api-endpoints.md`. Nama field memakai `camelCase` (APPROVED, DEC-028): timestamp berakhiran `At`, boolean berawalan `is`, ID di request `xxxId`, relasi di response berupa objek ringkasan tanpa `xxxId` ganda, dan kunci `errors` sama dengan nama field request.
 
 ## Autentikasi dan otorisasi
 
