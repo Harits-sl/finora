@@ -38,7 +38,11 @@ Pedoman penulisan kode lintas aplikasi di monorepo FINORA (DEC-007). Aturan tool
 ## Schema dan migration (DEC-046)
 
 - Constraint dan index mengikuti `docs/04-database/schema-constraint-catalog.md`.
-- CHECK, index parsial, expression index, dan trigger yang tidak dapat dinyatakan di Prisma schema ditulis manual di SQL migration (`prisma migrate dev --create-only`). Spike Prisma 7 memastikan konstruksi ini tidak dihapus migration berikutnya.
+- CHECK, index parsial (termasuk opening balance), expression index, dan trigger ditulis sebagai SQL manual di file migration (`prisma migrate dev --create-only`, lalu tambahkan SQL). Setiap blok SQL manual diberi komentar yang merujuk ke catalog. Preview feature `partialIndexes` tidak dipakai.
+- Database dibangun hanya lewat file migration: `migrate dev`, `migrate reset`, dan `migrate deploy`. Jangan memakai `prisma db push`, karena melewati SQL manual.
+- Setiap relasi menulis `onDelete: Restrict, onUpdate: NoAction` secara eksplisit; default Prisma `ON UPDATE CASCADE` bertentangan dengan DEC-045.
+- Relasi balik `reversals` pada model `Transaction` dan `Transfer` ditulis `Reversal[]` (Prisma menolak relasi satu-ke-satu di sini); unique di database tetap menjamin paling banyak satu reversal.
+- Setelah membuat migration, jalankan `migrate dev` sekali lagi: hasilnya harus migration kosong (tidak ada drift).
 - Update lewat raw SQL wajib mengisi `updated_at` dengan referensi waktu request (DEC-044).
 - Email dinormalisasi (`trim` + huruf kecil) di satu fungsi bersama sebelum disimpan dan dicari.
 - Seed system categories melakukan upsert berdasarkan `system_key` dan aman dijalankan ulang.

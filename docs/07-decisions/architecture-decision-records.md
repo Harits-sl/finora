@@ -740,6 +740,11 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 - **Konsekuensi:**
   - Temuan sedang M1–M10 Final Pre-Migration Audit tertutup (M6 oleh DEC-044, M7 oleh DEC-045).
   - CHECK, index parsial, expression index, dan trigger tidak dapat dinyatakan sepenuhnya di Prisma schema. Spike Prisma 7 + PostgreSQL 18 wajib memastikan konstruksi tersebut dapat dibuat dan tidak dihapus migration berikutnya, sebelum migration pertama ditulis. Bila spike menemukan konstruksi yang tidak dapat dipakai, penggantinya diputuskan pengguna.
+- **Hasil spike dan amandemen (APPROVED 24 Desember 2026):** spike Prisma 7.10.1 + PostgreSQL 18.7 membuktikan seluruh konstruksi catalog dapat dibangun: `DEFAULT uuidv7()`, composite FK DEC-045 (termasuk FK opsional dengan kolom wajib bersama), FK `(category_id, type)`, CHECK, unique parsial `lower(name)`, dan trigger append-only. 17 uji perilaku menolak data yang melanggar, dan `migrate dev` berikutnya tidak menghasilkan drift. Keputusan implementasi:
+  - Constraint yang tidak didukung penuh Prisma (CHECK, index parsial, expression index, trigger) ditulis sebagai **SQL manual** di file migration, termasuk partial unique opening balance. Preview feature Prisma `partialIndexes` tidak dipakai.
+  - Database di semua environment dibangun hanya lewat file migration (`migrate dev`, `migrate reset`, `migrate deploy`); `prisma db push` tidak dipakai karena melewati SQL manual.
+  - Setiap relasi Prisma menulis `onUpdate: NoAction` secara eksplisit, karena default Prisma `ON UPDATE CASCADE` akan membuat perubahan `accounts.currency_code` merambat ke transaksi dan ledger, bertentangan dengan DEC-045.
+  - Relasi balik `reversals` di Prisma ditulis satu-ke-banyak (`reversals Reversal[]`) karena Prisma mewajibkan unique dengan kolom FK yang sama persis untuk relasi satu-ke-satu. Unique `transaction_id` dan `transfer_id` di database tetap menjamin paling banyak satu reversal; database tidak berubah.
 
 ---
 

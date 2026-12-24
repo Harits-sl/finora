@@ -7,7 +7,7 @@ Dokumen ini mengumpulkan **seluruh constraint dan index** tabel Core dan Optiona
 - Nama kolom dan semantiknya: `data-dictionary.md`. Business rules: `database-design.md`. Keduanya tetap menjadi rujukan; bila dokumen ini berbeda dengan keputusan APPROVED, keputusan APPROVED yang berlaku dan perbedaannya adalah inconsistency.
 - Setiap item diberi status dan rujukan keputusannya. Item `P-01` sampai `P-19` disetujui sebagai satu paket pada 23 Desember 2026 (DEC-046) dan sudah diselaraskan ke data dictionary, database design, ERD, dan API docs.
 
-Status dokumen: **APPROVED (DEC-046)**. Kelayakan teknis konstruksi di luar Prisma schema masih menunggu spike (lihat bagian risiko).
+Status dokumen: **APPROVED (DEC-046)**. Kelayakan teknisnya sudah dibuktikan spike Prisma 7 (lihat bagian hasil spike).
 
 ## Konvensi umum
 
@@ -264,18 +264,23 @@ Keputusan (DEC-046, P-19): satu error code `ACCOUNT_NOT_ACTIVE` untuk setiap ope
 
 Status HTTP mengikuti DEC-027. Rekening milik pengguna lain tetap `404 NOT_FOUND`. `GET /accounts/{id}` untuk rekening yang dihapus tetap `404`.
 
-## Risiko implementasi Prisma 7 (perlu spike)
+## Hasil spike Prisma 7 (24 Desember 2026)
 
-Beberapa constraint di atas tidak dapat dinyatakan di Prisma schema, atau dukungannya belum saya verifikasi untuk Prisma 7. Ini harus diuji dalam spike kecil (Prisma 7 + PostgreSQL 18) sebelum migration pertama ditulis.
+Spike memakai Prisma 7.10.1 dan PostgreSQL 18.7 di luar repository. Keputusan implementasinya dicatat sebagai amandemen DEC-046.
 
-| Konstruksi | Risiko | Yang perlu diverifikasi |
+| Konstruksi | Hasil | Cara implementasi |
 |---|---|---|
-| CHECK constraint | Tidak ada sintaks Prisma; harus ditulis manual di SQL migration (`--create-only`) | Migration berikutnya tidak menghapus atau melaporkan drift pada CHECK manual |
-| Unique parsial dan unique `lower(name)` | Dukungan index parsial dan expression index di Prisma 7 belum dipastikan | Bila tidak didukung: apakah index manual dibiarkan atau dihapus oleh migration berikutnya |
-| Composite FK opsional dengan kolom wajib bersama | Relasi `ledger_entries.transaction` memakai `transaction_id` (nullable) dan `user_id` (wajib). Prisma diketahui dapat menolak relasi opsional yang salah satu kolomnya wajib | Apakah Prisma 7 menerima relasi tersebut. Bila tidak, opsi penggantinya harus diputuskan pengguna sebelum migration |
-| Kolom yang dipakai beberapa relasi | `user_id` dan `currency_code` di `ledger_entries` dipakai empat composite FK | Prisma menerima kolom bersama tanpa konflik |
-| Trigger append-only (P-15) | SQL manual di luar schema | Tidak terhapus oleh migration berikutnya |
-| `DEFAULT uuidv7()` | `dbgenerated` | Sudah APPROVED (DEC-031); tetap diuji dalam spike yang sama |
+| `DEFAULT uuidv7()` | Berhasil; digit versi UUID = 7 | `@default(dbgenerated("uuidv7()"))` (DEC-031) |
+| Composite FK DEC-045, termasuk FK opsional dengan kolom wajib bersama | Diterima Prisma; data lintas pengguna dan lintas currency ditolak database | Prisma `fields`/`references` multi-kolom |
+| Kolom `user_id`/`currency_code` dipakai beberapa relasi | Diterima | Prisma |
+| Aksi `ON UPDATE` | Default Prisma `CASCADE`, bertentangan dengan DEC-045 | Wajib `onUpdate: NoAction` di setiap relasi; perubahan `currency_code` yang direferensikan lalu ditolak |
+| Relasi balik `reversals` | Relasi satu-ke-satu ditolak Prisma (butuh unique `(transaction_id, user_id)`) | Ditulis satu-ke-banyak di Prisma; unique `transaction_id`/`transfer_id` di database tetap |
+| FK `(category_id, type)` | Tipe yang tidak cocok ditolak | Prisma |
+| CHECK constraint | Bekerja; tidak ada drift | SQL manual di migration |
+| Unique parsial, termasuk `lower(name)` dan opening balance | Bekerja; tidak ada drift; perubahan tabel berikutnya tidak menghapusnya | SQL manual di migration (preview feature `partialIndexes` tidak dipakai) |
+| Trigger append-only | `UPDATE` dan `DELETE` ditolak; tidak ada drift | SQL manual di migration |
+
+Database dibangun hanya lewat file migration. `prisma db push` tidak dipakai karena tidak menjalankan SQL manual.
 
 ## Daftar keputusan
 
