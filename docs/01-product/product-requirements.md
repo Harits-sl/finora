@@ -32,7 +32,7 @@ Daftar modul mengikuti `../03-architecture/module-architecture.md`. Cakupan MVP 
 - Melihat dan mencabut session di perangkat lain.
 - Password reset mencabut seluruh session aktif.
 - Modul tersendiri, bukan bagian dari Settings.
-- Akses sebelum email terverifikasi: OPEN (DEC-035).
+- Verifikasi email wajib sebelum login (DEC-035).
 
 ### Accounts (Core MVP)
 - Mengelola rekening keuangan dan melihat saldo per rekening. Tipe rekening: tunai, bank, dompet digital, dan lainnya. Kartu kredit tidak didukung di MVP, karena saldo rekening tidak boleh negatif (DEC-038).
@@ -113,4 +113,4 @@ Daftar modul mengikuti `../03-architecture/module-architecture.md`. Cakupan MVP 
 
 ## 9. Pertanyaan terbuka
 
-Seluruh pertanyaan terbuka tercatat di ADR Bagian 2 (DEC-034 sampai DEC-036, dan DEC-039).
+Seluruh pertanyaan terbuka tercatat di ADR Bagian 2 (DEC-034, DEC-036, dan DEC-039).

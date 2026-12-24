@@ -67,12 +67,12 @@ Agar tidak ada definisi ganda, setiap topik punya satu dokumen pemilik. Dokumen 
 | Kepemilikan saldo | Accounts memiliki ledger, saldo, dan posting service; Transactions (termasuk transfer dan reversal) memanggilnya | DEC-023 |
 | Database | PostgreSQL 18, Prisma ORM 7, UUID v7 dari `uuidv7()` database | DEC-007, DEC-019, DEC-031 |
 | Cakupan MVP | Core: Authentication, Accounts, Categories, Transactions, Transfers, Dashboard | DEC-008 |
-| Authentication | Email/password, verifikasi email, session cookie, CSRF, Argon2id | DEC-009 |
+| Authentication | Email/password, verifikasi email wajib sebelum login, session cookie, CSRF, Argon2id | DEC-009, DEC-035 |
 | Saldo | Hybrid Stored Balance + Ledger; saldo tidak boleh negatif | DEC-011 |
 | Koreksi transaksi | Reversal, tanpa hapus langsung | DEC-012 |
 | API | REST `/api/v1`, OpenAPI, RFC 9457 | DEC-018 |
 | Desain | Light/dark, collapsible sidebar, Inter, `#2684FF` / `#1769D2` / `#39D98A` | DEC-004, DEC-005, DEC-020 |
 | AI Assistant | Post-MVP | DEC-006 |
-| Keputusan terbuka | DEC-034 sampai DEC-036, DEC-039 | ADR Bagian 2 |
+| Keputusan terbuka | DEC-034, DEC-036, DEC-039 | ADR Bagian 2 |
 
 **Tanggal snapshot:** 20 Desember 2026.

@@ -19,13 +19,13 @@ Setiap halaman mengikuti state standar (loading, empty, error, success) yang did
 Halaman autentikasi tidak memakai sidebar.
 
 - Login: email, password, aksi masuk, tautan ke registrasi dan lupa password.
-- Registrasi: nama tampilan, email, password, aksi daftar; setelahnya instruksi memeriksa email verifikasi.
+- Registrasi: nama tampilan, email, password, aksi daftar; setelahnya halaman "Cek email Anda" dengan aksi kirim ulang. Pengguna belum masuk ke aplikasi (DEC-035).
 - Verifikasi email: hasil verifikasi (berhasil, kedaluwarsa, tidak valid) dan aksi kirim ulang.
 - Permintaan reset password: email dan konfirmasi netral tanpa membocorkan apakah email terdaftar.
 - Konfirmasi reset password: password baru; informasi bahwa seluruh session aktif akan dicabut.
 - Pesan error autentikasi bersifat generik agar tidak mengungkap keberadaan akun.
 
-Perilaku sebelum email terverifikasi mengikuti DEC-035.
+Login pada akun yang belum terverifikasi menampilkan penjelasan bahwa email harus diverifikasi lebih dulu, beserta aksi kirim ulang email verifikasi (DEC-035). Setelah verifikasi berhasil, pengguna diarahkan ke halaman login.
 
 ## Dashboard — Core MVP
 

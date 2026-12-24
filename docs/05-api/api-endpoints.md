@@ -64,7 +64,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 
 - **Request:** `email`, `password`, `displayName`.
 - **Validasi:** format email; kebijakan password ditetapkan di Implementation Blueprint.
-- **Perilaku:** membuat user dengan password hash Argon2id dan mengirim email verifikasi. Pembuatan session setelah registrasi bergantung DEC-035.
+- **Perilaku:** membuat user dengan password hash Argon2id dan mengirim email verifikasi. Tidak membuat session; pengguna baru dapat login setelah email terverifikasi (DEC-035).
 - **Response 201:** objek user tanpa field kredensial.
 - **Error:** `400 VALIDATION_ERROR`, `409 CONFLICT` (email terdaftar), `429 RATE_LIMITED`.
 
@@ -74,7 +74,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
     "id": "0193f1a2-7c4e-7a10-9b2d-3f5e6a7b8c9d",
     "email": "user@example.com",
     "displayName": "Pengguna",
-    "emailVerified": false,
+    "isEmailVerified": false,
     "createdAt": "2026-12-20T08:00:00Z"
   }
 }
@@ -82,18 +82,18 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 
 ### POST `/api/v1/auth/email-verification/confirm`
 
-- **Request:** `token`. **Response:** `204`. Token sekali pakai dan memiliki kedaluwarsa.
+- **Request:** `token`. **Response:** `204`. Token sekali pakai dan memiliki kedaluwarsa. Mengisi `email_verified_at`; tidak membuat session (DEC-035).
 - **Error:** `400 VALIDATION_ERROR` untuk token tidak valid atau kedaluwarsa (pesan generik).
 
 ### POST `/api/v1/auth/email-verification/resend`
 
-- **Request:** `email`. **Response:** `204` tanpa mengungkap apakah email terdaftar. Dibatasi rate limit.
+- **Request:** `email`. **Response:** `204` tanpa mengungkap apakah email terdaftar. Dibatasi rate limit. Token verifikasi lama dinonaktifkan saat token baru dibuat (DEC-035).
 
 ### POST `/api/v1/auth/login`
 
 - **Request:** `email`, `password`.
 - **Response 200:** objek user; session cookie diset. Setiap login membuat session baru untuk perangkat tersebut.
-- **Error:** `401 UNAUTHENTICATED` dengan pesan generik, `400`, `429`.
+- **Error:** `401 UNAUTHENTICATED` dengan pesan generik, `400`, `429`. `403 EMAIL_NOT_VERIFIED` bila email belum terverifikasi, hanya setelah password terbukti benar; tidak ada session yang dibuat (DEC-035).
 
 ### POST `/api/v1/auth/logout`
 
@@ -110,7 +110,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 ### POST `/api/v1/auth/password/reset`
 
 - **Request:** `token`, `newPassword`.
-- **Perilaku:** mengganti password dan mencabut **seluruh** session aktif pengguna secara atomik.
+- **Perilaku:** mengganti password dan mencabut **seluruh** session aktif pengguna secara atomik. Bila email belum terverifikasi, `email_verified_at` ikut diisi (DEC-035).
 - **Response:** `204`. **Error:** `400`, `429`.
 
 ### POST `/api/v1/auth/password/change`
@@ -120,7 +120,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 
 ### GET `/api/v1/auth/sessions`
 
-- **Response 200:** daftar session aktif milik pengguna: `id`, `userAgent`, `createdAt`, `lastActivityAt`, `current` (boolean). Token tidak pernah dikembalikan.
+- **Response 200:** daftar session aktif milik pengguna: `id`, `userAgent`, `createdAt`, `lastActivityAt`, `isCurrent` (boolean, DEC-028). Token tidak pernah dikembalikan.
 
 ### DELETE `/api/v1/auth/sessions/{id}`
 

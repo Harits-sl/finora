@@ -98,7 +98,8 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - Password reset mencabut seluruh session aktif.
   - Session dan token yang kedaluwarsa boleh di-hard delete.
   - Social login dan MFA/2FA: Post-MVP.
-- **Belum ditetapkan:** akses aplikasi sebelum email terverifikasi (DEC-035), penyedia email (DEC-034), mekanisme CSRF konkret dan penyimpanan rate limit tanpa Redis (detail implementasi, ditetapkan di Implementation Blueprint).
+- **Ditetapkan kemudian:** verifikasi email wajib sebelum login (DEC-035).
+- **Belum ditetapkan:** penyedia email (DEC-034), mekanisme CSRF konkret dan penyimpanan rate limit tanpa Redis (detail implementasi, ditetapkan di Implementation Blueprint).
 
 ### DEC-010 — Transfer antar rekening
 
@@ -833,10 +834,31 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   | 500 | Kesalahan tak terduga | `INTERNAL_ERROR` |
 
   - Semua respons error memakai RFC 9457 Problem Details dengan `code` stabil; `errors` hanya untuk validasi field (400).
-  - `EMAIL_NOT_VERIFIED` (403) tetap bergantung DEC-035.
+  - `EMAIL_NOT_VERIFIED` (403) untuk login akun yang belum terverifikasi (APPROVED lewat DEC-035).
 - **Konsekuensi:**
   - Penyimpanan respons 422 untuk replay idempotency tetap sub-keputusan DEC-033.
   - Error code baru wajib ditambahkan ke katalog `05-api/api-overview.md` dengan status HTTP sesuai tabel ini.
+
+### DEC-035 — Verifikasi email wajib sebelum login
+
+- **Status:** APPROVED
+- **Tanggal:** 24 Desember 2026
+- **Konteks:** Email adalah satu-satunya jalur pemulihan akun (password reset). Akun dengan email yang salah ketik tidak dapat dipulihkan.
+- **Keputusan:**
+
+  | Aspek | Keputusan |
+  |---|---|
+  | Registrasi | Membuat user dan mengirim email verifikasi; tidak membuat session |
+  | Login sebelum terverifikasi | `403 EMAIL_NOT_VERIFIED`, hanya bila password benar; password salah tetap `401 UNAUTHENTICATED` generik |
+  | Konfirmasi token | Mengisi `email_verified_at`; tidak auto-login |
+  | Kirim ulang | Respons generik dan dibatasi rate limit; token verifikasi lama dinonaktifkan saat token baru dibuat |
+  | Password reset akun belum terverifikasi | Diizinkan; menyelesaikan reset juga mengisi `email_verified_at` karena membuktikan kepemilikan email |
+  | Masa berlaku token | Ditetapkan di Implementation Blueprint |
+
+- **Konsekuensi:**
+  - Pengiriman email harus andal sejak fitur Authentication dibangun; DEC-034 (penyedia email) perlu diputuskan sebelumnya. Development memakai mail catcher lokal.
+  - Tidak ada daftar fitur terbatas untuk akun belum terverifikasi, karena akun tersebut tidak dapat login.
+  - Akun yang didaftarkan dengan email orang lain tidak dapat dipakai; pemilik email dapat mengambil alih lewat password reset.
 
 ---
 
@@ -848,11 +870,6 @@ Entri berikut belum diputuskan. Dokumen lain wajib merujuk nomor DEC terkait dan
 
 - **Status:** OPEN
 - **Pertanyaan:** Layanan email untuk verifikasi email dan password reset.
-
-### DEC-035 — Akses sebelum email terverifikasi
-
-- **Status:** OPEN
-- **Pertanyaan:** Apakah pengguna dapat login dan memakai aplikasi sebelum email terverifikasi?
 
 ### DEC-036 — Tooling monorepo, package manager, dan testing
 

@@ -81,7 +81,7 @@ Response error memakai media type `application/problem+json`.
 | 400 | `VALIDATION_ERROR` | Validasi DTO gagal, termasuk `occurredAt` masa depan dan header `Idempotency-Key` yang hilang | APPROVED (DEC-027) |
 | 401 | `UNAUTHENTICATED` | Session tidak ada, kedaluwarsa, atau dicabut | APPROVED (DEC-027) |
 | 403 | `CSRF_INVALID` | Token CSRF tidak valid | APPROVED (DEC-027) |
-| 403 | `EMAIL_NOT_VERIFIED` | Hanya bila DEC-035 memutuskan akses dibatasi | OPEN |
+| 403 | `EMAIL_NOT_VERIFIED` | Login dengan password benar pada akun yang emailnya belum terverifikasi | APPROVED (DEC-035, DEC-027) |
 | 404 | `NOT_FOUND` | Resource tidak ada atau bukan milik pengguna | APPROVED (DEC-027) |
 | 409 | `CONFLICT` | Pelanggaran keunikan, misalnya email sudah terdaftar | APPROVED (DEC-027) |
 | 409 | `ALREADY_REVERSED` | Transaksi atau transfer sudah direversal | APPROVED (DEC-027) |

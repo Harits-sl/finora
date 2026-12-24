@@ -42,7 +42,7 @@ Konvensi tipe:
 | `email` | string | ya | Unik. Backend menormalisasi (`trim` + huruf kecil) sebelum menyimpan dan mencari; CHECK `email = lower(btrim(email))` (DEC-046) |
 | `display_name` | string | ya | Nama tampilan |
 | `password_hash` | string | ya | Argon2id; tidak pernah dikembalikan ke klien |
-| `email_verified_at` | timestamptz | tidak | Kosong bila belum terverifikasi (DEC-035) |
+| `email_verified_at` | timestamptz | tidak | Kosong bila belum terverifikasi; login ditolak selama kosong. Diisi oleh konfirmasi verifikasi atau penyelesaian password reset (DEC-035) |
 | `timezone` | string | ya | Nama zona IANA; default `Asia/Jakarta`; CHECK nilai `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`. Dasar tampilan waktu dan batas periode (DEC-037) |
 | `created_at` | timestamptz | ya | — |
 | `updated_at` | timestamptz | ya | — |
