@@ -27,7 +27,7 @@ Konvensi tipe:
 | Transfer | `transfers` | Transactions (DEC-023) | Core |
 | Reversal | `reversals` | Transactions (DEC-023) | Core |
 | LedgerEntry | `ledger_entries` | Accounts; ditulis hanya lewat posting service (DEC-023) | Core |
-| IdempotencyKey | `idempotency_keys` | Infrastruktur bersama `apps/api` (PROPOSED) | Core |
+| IdempotencyKey | `idempotency_keys` | Infrastruktur bersama `apps/api/src/common/idempotency` (DEC-047) | Core |
 | UserSetting | `user_settings` | Settings | Optional |
 | Budget, BudgetItem | `budgets`, `budget_items` | Budgets | Post-MVP |
 | Goal, GoalAccount | `goals`, `goal_accounts` | Goals | Post-MVP |
@@ -54,7 +54,7 @@ Konvensi tipe:
 | `id` | uuid | ya | PK; dipakai untuk mencabut session tertentu |
 | `user_id` | uuid (FK → `users.id`) | ya | Pemilik |
 | `token_hash` | string | ya | Unik; hash token cookie |
-| `user_agent` | string | tidak | Untuk menampilkan perangkat (PROPOSED) |
+| `user_agent` | string | tidak | Untuk menampilkan perangkat |
 | `created_at` | timestamptz | ya | — |
 | `last_activity_at` | timestamptz | ya | Diperbarui oleh aktivitas |
 | `idle_expires_at` | timestamptz | ya | `last_activity_at` + 7 hari, maksimal `absolute_expires_at` |
@@ -71,7 +71,7 @@ CHECK: `idle_expires_at <= absolute_expires_at` (DEC-046).
 | `user_id` | uuid (FK → `users.id`) | ya | — |
 | `purpose` | enum `EMAIL_VERIFICATION` \| `PASSWORD_RESET` | ya | — |
 | `token_hash` | string | ya | Unik |
-| `expires_at` | timestamptz | ya | Durasi berlaku ditetapkan di Implementation Blueprint |
+| `expires_at` | timestamptz | ya | Verifikasi email 24 jam, password reset 1 jam (DEC-047) |
 | `used_at` | timestamptz | tidak | Token sekali pakai |
 | `created_at` | timestamptz | ya | — |
 
@@ -196,12 +196,12 @@ Check constraint (DEC-043): kombinasi `entry_type`, `source_type`, `direction`, 
 |---|---|---|---|
 | `id` | uuid | ya | PK, UUID v7 |
 | `user_id` | uuid (FK → `users.id`) | ya | Pemilik key |
-| `operation` | enum | ya | Identitas operasi API. Nilai PROPOSED: `CREATE_ACCOUNT`, `CREATE_TRANSACTION`, `CREATE_TRANSFER` |
+| `operation` | enum `CREATE_ACCOUNT` \| `CREATE_TRANSACTION` \| `CREATE_TRANSFER` | ya | Identitas operasi API (DEC-047) |
 | `key` | string | ya | Nilai header `Idempotency-Key` dari klien |
 | `request_hash` | string | ya | Hash payload yang dinormalisasi |
-| `resource_id` | uuid | tidak | ID resource hasil operasi; kosong bila yang disimpan adalah respons error final (bergantung sub-keputusan DEC-033) |
-| `response_status` | integer | ya | Status HTTP hasil pertama |
-| `response_body` | jsonb | ya | Body respons pertama (tipe PROPOSED) |
+| `resource_id` | uuid | ya | ID resource hasil operasi; selalu terisi karena hanya respons sukses yang disimpan (DEC-047) |
+| `response_status` | integer | ya | Status HTTP hasil pertama (`201`, DEC-047) |
+| `response_body` | jsonb | ya | Body respons sukses pertama |
 | `created_at` | timestamptz | ya | Waktu pencatatan |
 
 Constraint: `UNIQUE (user_id, operation, key)`; CHECK `char_length(key) BETWEEN 1 AND 255` (DEC-046). Ditulis dalam database transaction yang sama dengan perubahan bisnisnya. Retensi permanen selama MVP. Menggantikan kolom `transfers.idempotency_key`.

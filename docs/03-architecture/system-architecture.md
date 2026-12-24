@@ -58,7 +58,7 @@ flowchart TD
 Catatan diagram:
 
 - Dua proses runtime terpisah: `apps/web` dan `apps/api`. Keduanya berbagi kontrak dari `packages/contracts`.
-- Apakah browser memanggil `apps/api` langsung atau melalui proxy/same-origin routing dari `apps/web` ditetapkan di Implementation Blueprint; keputusan ini memengaruhi konfigurasi cookie dan CSRF.
+- Same-origin (DEC-047): browser hanya berbicara dengan satu origin. Di produksi, reverse proxy VPS meneruskan `/api/*` ke `apps/api`; di development, Next.js `rewrites` meneruskan `/api/v1/*`. Proxy tidak berisi business logic.
 - Setiap request melewati pemeriksaan session dan otorisasi sebelum menyentuh domain.
 - Dashboard dan Reports membaca melalui canonical calculation service.
 - Transactions memanggil Accounts posting service untuk setiap perubahan saldo (DEC-023). Hanya Accounts yang menulis `ledger_entries` dan `accounts.balance`.
@@ -86,7 +86,7 @@ Catatan diagram:
 
 - Session berbasis secure cookie; seluruh endpoint privat memerlukan session valid.
 - CSRF protection untuk request yang mengubah state.
-- Rate limiting sejak MVP tanpa Redis; mekanisme penyimpanannya ditetapkan di Implementation Blueprint.
+- Rate limiting sejak MVP tanpa Redis: `@nestjs/throttler` in-memory untuk satu proses API; harus dipindah ke penyimpanan bersama bila API dijalankan lebih dari satu instance (DEC-047).
 - Password di-hash dengan Argon2id.
 - Identitas pengguna diambil dari session; `user_id` tidak pernah dipercaya dari request.
 - Pemeriksaan ownership dilakukan pada setiap operasi baca maupun tulis.

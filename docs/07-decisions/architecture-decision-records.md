@@ -100,7 +100,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - Session dan token yang kedaluwarsa boleh di-hard delete.
   - Social login dan MFA/2FA: Post-MVP.
 - **Ditetapkan kemudian:** verifikasi email wajib sebelum login (DEC-035).
-- **Belum ditetapkan:** penyedia email (DEC-034), mekanisme CSRF konkret dan penyimpanan rate limit tanpa Redis (detail implementasi, ditetapkan di Implementation Blueprint).
+- **Belum ditetapkan:** penyedia email (DEC-034), sebelumnya juga mekanisme CSRF dan penyimpanan rate limit; keduanya kini ditetapkan DEC-047 (signed double-submit + pemeriksaan `Origin`; `@nestjs/throttler` in-memory).
 
 ### DEC-010 — Transfer antar rekening
 
@@ -656,7 +656,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - Retensi permanen selama MVP.
   - Key berlaku dalam scope user dan operation.
   - Hapus mekanisme `transfers.idempotency_key` setelah migrasi ke tabel umum.
-- **Belum ditetapkan (sub-keputusan):** apakah respons error bisnis final (misalnya `INSUFFICIENT_BALANCE`) juga disimpan dan di-replay. Rekomendasi (PROPOSED): simpan hanya hasil operasi yang sudah mencapai keputusan final tanpa kegagalan infrastruktur atau transaksi database; kegagalan yang rollback penuh boleh dicoba ulang dengan key yang sama.
+- **Sub-keputusan (APPROVED lewat DEC-047, IB-19):** hanya respons sukses (`201`) yang disimpan dan di-replay. Respons error, termasuk `INSUFFICIENT_BALANCE`, tidak disimpan; retry dengan key yang sama setelah error diproses ulang. Rekomendasi sebelumnya (menyimpan hasil final) tidak dipakai karena menyimpan error setelah rollback membutuhkan database transaction kedua.
 - **Konsekuensi:**
   - Blocker B4 tertutup: `request_hash` mendeteksi payload berbeda untuk transfer, transaksi, dan pembuatan rekening.
   - DEC-010 tetap terpenuhi; idempotency transfer kini memakai tabel umum.
@@ -837,7 +837,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - Semua respons error memakai RFC 9457 Problem Details dengan `code` stabil; `errors` hanya untuk validasi field (400).
   - `EMAIL_NOT_VERIFIED` (403) untuk login akun yang belum terverifikasi (APPROVED lewat DEC-035).
 - **Konsekuensi:**
-  - Penyimpanan respons 422 untuk replay idempotency tetap sub-keputusan DEC-033.
+  - Respons 422 tidak disimpan untuk replay idempotency (DEC-047, IB-19).
   - Error code baru wajib ditambahkan ke katalog `05-api/api-overview.md` dengan status HTTP sesuai tabel ini.
 
 ### DEC-035 — Verifikasi email wajib sebelum login
@@ -854,7 +854,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   | Konfirmasi token | Mengisi `email_verified_at`; tidak auto-login |
   | Kirim ulang | Respons generik dan dibatasi rate limit; token verifikasi lama dinonaktifkan saat token baru dibuat |
   | Password reset akun belum terverifikasi | Diizinkan; menyelesaikan reset juga mengisi `email_verified_at` karena membuktikan kepemilikan email |
-  | Masa berlaku token | Ditetapkan di Implementation Blueprint |
+  | Masa berlaku token | Verifikasi email 24 jam (ditetapkan DEC-047) |
 
 - **Konsekuensi:**
   - Pengiriman email harus andal sejak fitur Authentication dibangun; DEC-034 (penyedia email) perlu diputuskan sebelumnya. Development memakai mail catcher lokal.
@@ -885,6 +885,28 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - pnpm dipasang terpisah dari Node.js 24.
   - Kombinasi Vitest + SWC dengan decorator NestJS diverifikasi di awal Phase 1; bila gagal, penggantinya diputuskan pengguna.
   - Tanpa task runner, build tidak di-cache; task runner dapat ditambahkan kelak bila build menjadi lambat.
+
+### DEC-047 — Implementation Blueprint
+
+- **Status:** APPROVED
+- **Tanggal:** 24 Desember 2026
+- **Konteks:** Detail implementasi yang ditunda ke Implementation Blueprint dikumpulkan di `06-development/implementation-blueprint.md` sebagai IB-01 sampai IB-30 dan disetujui sebagai satu paket (Project Final Rules §18 langkah 3).
+- **Keputusan (ringkasan; rincian di dokumen blueprint):**
+  - **Topologi (IB-01):** same-origin; reverse proxy VPS meneruskan `/api/*` ke `apps/api`; Next.js `rewrites` di development.
+  - **Session (IB-02–06):** token acak 32 byte disimpan sebagai SHA-256; cookie `__Host-finora_session` (`HttpOnly`, `Secure`, `SameSite=Lax`); aktivitas diperbarui paling sering tiap 5 menit; change password mencabut session lain; pembersihan lewat script CLI yang dijalankan cron VPS harian.
+  - **CSRF (IB-07–09):** signed double-submit token (`finora_csrf` + `X-CSRF-Token`, HMAC dari ID session) dan pemeriksaan `Origin` untuk semua request yang mengubah state; tanpa endpoint token khusus.
+  - **Password dan token (IB-10–12):** password 12–128 karakter tanpa aturan komposisi dan tidak sama dengan email; Argon2id memori 19 MiB, iterasi 2, paralelisme 1; token verifikasi 24 jam, token reset 1 jam, sekali pakai, disimpan sebagai SHA-256.
+  - **Rate limiting (IB-13–15):** `@nestjs/throttler` in-memory untuk satu proses API; batas awal per endpoint di blueprint; `trust proxy` hanya untuk reverse proxy.
+  - **Idempotency (IB-16–19):** `operation` = `CREATE_ACCOUNT`, `CREATE_TRANSACTION`, `CREATE_TRANSFER`; implementasi di `apps/api/src/common/idempotency/`; key 1–255 karakter ASCII terlihat; `request_hash` = SHA-256 canonical JSON dari body tervalidasi; **hanya respons `201` yang disimpan dan di-replay** (menyelesaikan sub-keputusan DEC-033).
+  - **Backend (IB-20–24):** struktur folder dan pola modul disetujui; `AccountsPostingService.post(tx, request)`; locking `SELECT ... FOR UPDATE` dalam urutan `id`; modul baca `financial-calculations` untuk Dashboard dan Reports; fungsi batas periode di `common/time`.
+  - **Kontrak (IB-25–28):** `packages/contracts` berisi tipe TypeScript, konstanta enum, dan error code tanpa library validasi runtime; OpenAPI dari `@nestjs/swagger`; format response `{ data }`/`{ data, meta }`, `pageSize` default 25 maksimum 100; respons transaksi memuat `updatedAt`; `GET /accounts/{id}/balance` dipertahankan dengan `type` `CURRENT`/`HISTORICAL`.
+  - **Konfigurasi (IB-29–30):** daftar environment variable final; validasi saat startup.
+  - **Dependency:** daftar dependency runtime di bagian 10 blueprint.
+- **Konsekuensi:**
+  - Sub-keputusan DEC-033 tertutup: respons error tidak disimpan; retry setelah error diproses ulang. `idempotency_keys.resource_id` selalu terisi sehingga menjadi `NOT NULL`.
+  - Temuan audit m2 dan m3 tertutup.
+  - Rate limit harus dipindah ke penyimpanan bersama bila API dijalankan lebih dari satu instance.
+  - Kompatibilitas dependency diverifikasi di awal Phase 1.
 
 ---
 

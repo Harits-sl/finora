@@ -28,17 +28,20 @@ Stack (DEC-007) dan tooling (DEC-036) sudah APPROVED, tetapi repository belum di
 6. Jalankan `apps/api` dan `apps/web` sebagai dua proses terpisah.
 7. Jalankan lint (ESLint, Prettier), type check, build, dan test (Vitest; integration test memakai `finora_test`).
 
-## Environment variable (contoh nama, PROPOSED)
+## Environment variable (DEC-047)
 
 ```dotenv
 # apps/api
 NODE_ENV=development
+PORT=4000
 DATABASE_URL=
-SESSION_SECRET=
 WEB_ORIGIN=http://localhost:3000
+CSRF_SECRET=
+TRUST_PROXY=
+# variabel email mengikuti DEC-034
 
 # apps/web
-API_BASE_URL=http://localhost:4000/api/v1
+API_INTERNAL_URL=http://localhost:4000
 ```
 
-Nama dan kebutuhan variabel final ditetapkan di Implementation Blueprint. Jangan isi nilai rahasia pada file contoh.
+Konfigurasi divalidasi saat startup; aplikasi gagal start bila variabel wajib tidak ada. Jangan isi nilai rahasia pada file contoh.

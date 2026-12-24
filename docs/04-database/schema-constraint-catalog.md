@@ -178,6 +178,7 @@ Unique P-14 menjamin jumlah entry per sumber: satu entry per transaksi, dua per 
 | FK | `user_id` → `users(id)` | APPROVED (DEC-033), aksi APPROVED (DEC-046, P-01) |
 | CHECK | `char_length(key) BETWEEN 1 AND 255` | APPROVED (DEC-046, P-16) |
 | Tanpa FK | `resource_id` | APPROVED (DEC-045) |
+| NOT NULL | `resource_id` (hanya respons sukses yang disimpan) | APPROVED (DEC-047) |
 
 ### user_settings
 
@@ -308,5 +309,4 @@ Seluruh item APPROVED 23 Desember 2026 sebagai satu paket (DEC-046; P-13 sebagai
 | P-19 | Error code `ACCOUNT_NOT_ACTIVE` | M9 |
 
 Masih terbuka di luar dokumen ini:
-- Sub-keputusan DEC-033: penyimpanan respons error bisnis final.
-- Nilai `idempotency_keys.operation` dan pemilik tabel `idempotency_keys` (PROPOSED di DEC-033). Header yang hilang → `400 VALIDATION_ERROR` sudah ditetapkan DEC-027.
+- Tidak ada. Sisa DEC-033 diselesaikan DEC-047 (nilai `operation`, pemilik tabel, dan hanya respons sukses yang disimpan); header yang hilang → `400 VALIDATION_ERROR` (DEC-027).

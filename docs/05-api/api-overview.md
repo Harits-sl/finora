@@ -33,14 +33,14 @@ Nilai enum pada request dan response memakai UPPER_SNAKE_CASE, sama dengan datab
 |---|---|
 | Identitas pengguna | Diambil dari session terverifikasi, **tidak pernah** dari body atau query |
 | `userId` pada payload | Tidak diterima oleh request DTO |
-| Session cookie | Secure, HttpOnly; atribut SameSite dan domain ditetapkan di Implementation Blueprint |
-| CSRF | Wajib pada request yang mengubah state; mekanisme ditetapkan di Implementation Blueprint |
+| Session cookie | `__Host-finora_session` di produksi: `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/`, tanpa `Domain`; same-origin lewat reverse proxy (DEC-047) |
+| CSRF | Wajib pada request yang mengubah state: header `X-CSRF-Token` sama dengan cookie `finora_csrf` (HMAC dari ID session), ditambah pemeriksaan `Origin`; gagal → `403 CSRF_INVALID` (DEC-047) |
 | Kepemilikan resource | Diverifikasi pada setiap akses resource, termasuk baca satuan |
 | Resource milik orang lain | Dikembalikan sebagai `404 NOT_FOUND`, agar keberadaan resource tidak terungkap |
 | FK dalam payload | Divalidasi kepemilikan dan ketersediaannya (bukan soft delete, bukan kategori tersembunyi) |
 | Rate limiting | Sejak MVP, minimal pada endpoint autentikasi dan operasi tulis |
 
-## Format response sukses (PROPOSED)
+## Format response sukses (APPROVED, DEC-047)
 
 Koleksi:
 
@@ -51,7 +51,7 @@ Koleksi:
 }
 ```
 
-Resource tunggal: `{ "data": { ... } }`.
+Resource tunggal: `{ "data": { ... } }`. `pageSize` default 25, maksimum 100.
 
 ## Format error (APPROVED: RFC 9457)
 
@@ -122,11 +122,11 @@ Aturan status (DEC-027): 400 = bentuk input salah; 404 = tidak ada atau bukan mi
 | Key sama, payload sama | Replay status HTTP dan body respons pertama |
 | Key sama, payload berbeda | `409 IDEMPOTENCY_KEY_REUSED` |
 | Dua request bersamaan dengan key sama | Hanya satu operasi dieksekusi |
-| Operasi gagal dan rollback | Tidak ada record sukses; boleh dicoba ulang |
+| Operasi gagal (termasuk error bisnis seperti `422`) | Tidak ada record yang disimpan; retry dengan key yang sama diproses ulang (DEC-047) |
 
 - Key berlaku dalam scope pengguna dan operasi. Klien membuat key unik per aksi pengguna (misalnya UUID saat form dibuka) dan memakai ulang key yang sama hanya untuk retry aksi itu.
-- Header tidak ada pada endpoint yang mewajibkannya → `400 VALIDATION_ERROR` (DEC-027). Format dan panjang maksimum key ditetapkan di API contract.
-- Penyimpanan respons error bisnis final masih sub-keputusan DEC-033.
+- Header tidak ada pada endpoint yang mewajibkannya → `400 VALIDATION_ERROR` (DEC-027). Format key: 1–255 karakter ASCII terlihat; frontend memakai `crypto.randomUUID()` per pengiriman form (DEC-047).
+- `request_hash` = SHA-256 dari canonical JSON body yang lolos validasi DTO (DEC-047).
 
 ## Catatan
 

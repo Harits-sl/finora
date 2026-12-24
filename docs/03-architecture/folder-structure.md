@@ -4,7 +4,7 @@
 
 Dokumen ini menjabarkan struktur repository FINORA berdasarkan **Modular Monorepo — Two Applications** (DEC-007).
 
-**Status:** struktur tingkat atas (`apps/web`, `apps/api`, `packages/contracts`, `packages/shared`) APPROVED. Struktur di dalam tiap aplikasi berstatus PROPOSED dan difinalkan pada Implementation Blueprint.
+**Status:** struktur tingkat atas (`apps/web`, `apps/api`, `packages/contracts`, `packages/shared`) APPROVED. Struktur di dalam tiap aplikasi APPROVED lewat Implementation Blueprint (DEC-047).
 
 ## Prinsip
 
@@ -39,7 +39,7 @@ finora/
 
 File workspace mengikuti DEC-036: pnpm workspaces tanpa task runner, ESLint dan Prettier, Vitest.
 
-## `apps/api` (PROPOSED)
+## `apps/api` (APPROVED, DEC-047)
 
 ```text
 apps/api/
@@ -51,21 +51,22 @@ apps/api/
 │   │   ├── authentication/
 │   │   ├── accounts/          # termasuk ledger, posting service, rekonsiliasi
 │   │   ├── transactions/      # termasuk reversal, transfers, dan sub-domain categories
+│   │   ├── financial-calculations/  # canonical calculations, dipakai Dashboard dan Reports
 │   │   ├── dashboard/
 │   │   ├── reports/
 │   │   └── settings/
-│   ├── common/                # error filter RFC 9457, guards, interceptors, idempotency (PROPOSED)
+│   ├── common/                # error filter RFC 9457, guards, CSRF, interceptors, idempotency, time (batas periode)
 │   └── main.ts
 └── test/                      # integration test dengan PostgreSQL
 ```
 
 - Transfers berada di `transactions/`; ledger dan posting service berada di `accounts/`. Tidak ada modul `ledger/` atau `transfers/` terpisah untuk MVP (DEC-023).
-- Canonical business calculations ditempatkan di modul backend yang dipakai bersama oleh Dashboard dan Reports; lokasinya ditetapkan di Implementation Blueprint.
+- Canonical business calculations berada di modul `financial-calculations/`, dipakai Dashboard dan Reports; Dashboard tidak bergantung pada modul Reports (DEC-047).
 - Modul Post-MVP (`budgets`, `goals`, `ai-assistant`) tidak dibuat sebelum dijadwalkan.
 
-Pola isi modul (PROPOSED): controller (HTTP concerns saja), service (business rules), repository (persistence), dto (request dan response terpisah).
+Pola isi modul (DEC-047): controller (HTTP concerns saja), service (business rules), repository (persistence), dto (request dan response terpisah).
 
-## `apps/web` (PROPOSED)
+## `apps/web` (APPROVED, DEC-047)
 
 ```text
 apps/web/
@@ -79,4 +80,4 @@ apps/web/
 
 ## Catatan
 
-Struktur internal difinalkan bersama Implementation Blueprint (tooling: DEC-036).
+Struktur internal mengikuti DEC-047; tooling mengikuti DEC-036. Perubahan struktur yang signifikan dicatat di ADR.

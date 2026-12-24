@@ -32,7 +32,7 @@ Rancangan endpoint FINORA: method, path, tujuan, autentikasi, otorisasi, request
 | PATCH | `/api/v1/accounts/{id}` | Memperbarui atribut non-finansial | Wajib | Core |
 | DELETE | `/api/v1/accounts/{id}` | Soft delete rekening | Wajib | Core |
 | GET | `/api/v1/accounts/{id}/ledger-entries` | Riwayat pergerakan saldo | Wajib | Core |
-| GET | `/api/v1/accounts/{id}/balance` | Saldo saat ini atau saldo historis (`asOf`) | Wajib | PROPOSED |
+| GET | `/api/v1/accounts/{id}/balance` | Saldo saat ini atau saldo historis (`asOf`) | Wajib | Core |
 | GET | `/api/v1/categories` | Daftar kategori yang tersedia | Wajib | Core |
 | POST | `/api/v1/categories` | Membuat user category | Wajib | Core |
 | PATCH | `/api/v1/categories/{id}` | Memperbarui user category | Wajib | Core |
@@ -54,7 +54,7 @@ Rancangan endpoint FINORA: method, path, tujuan, autentikasi, otorisasi, request
 | GET | `/api/v1/settings` | Membaca preferensi | Wajib | Optional |
 | PATCH | `/api/v1/settings` | Memperbarui theme preference | Wajib | Optional |
 
-Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, Goals, CSV, recurring, dan AI Assistant tidak dirancang karena Post-MVP (DEC-008). Endpoint atau mekanisme untuk memperoleh token CSRF ditetapkan di Implementation Blueprint.
+Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, Goals, CSV, recurring, dan AI Assistant tidak dirancang karena Post-MVP (DEC-008). Token CSRF tersedia di cookie `finora_csrf` sejak login; tidak ada endpoint khusus (DEC-047).
 
 ---
 
@@ -63,7 +63,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 ### POST `/api/v1/auth/register`
 
 - **Request:** `email`, `password`, `displayName`.
-- **Validasi:** format email; kebijakan password ditetapkan di Implementation Blueprint.
+- **Validasi:** format email; password 12–128 karakter, tanpa aturan komposisi, tidak sama dengan email (DEC-047).
 - **Perilaku:** membuat user dengan password hash Argon2id dan mengirim email verifikasi. Tidak membuat session; pengguna baru dapat login setelah email terverifikasi (DEC-035).
 - **Response 201:** objek user tanpa field kredensial.
 - **Error:** `400 VALIDATION_ERROR`, `409 CONFLICT` (email terdaftar), `429 RATE_LIMITED`.
@@ -116,7 +116,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 ### POST `/api/v1/auth/password/change`
 
 - **Request:** `currentPassword`, `newPassword`. **Response:** `204`.
-- Apakah session lain ikut dicabut belum ditetapkan oleh aturan; diputuskan di Implementation Blueprint.
+- Mencabut seluruh session lain pengguna dan mempertahankan session saat ini (DEC-047). Password baru mengikuti kebijakan yang sama dengan registrasi.
 
 ### GET `/api/v1/auth/sessions`
 
@@ -183,13 +183,13 @@ Nilai `type`: `CASH`, `BANK`, `E_WALLET`, `OTHER` (DEC-038). Format string nomin
 - Ordering: `effectiveAt DESC, createdAt DESC, id DESC`, karena riwayat saldo mengikuti waktu pergerakan (DEC-029).
 - Timestamp (DEC-041): `effectiveAt` = `occurredAt` transaksi/transfer sumber, atau waktu reversal dibuat; `createdAt` = waktu pencatatan ke sistem.
 
-### GET `/api/v1/accounts/{id}/balance` (PROPOSED)
+### GET `/api/v1/accounts/{id}/balance`
 
 - **Query:** `asOf` (opsional, ISO 8601). Tanpa `asOf`, mengembalikan saldo saat ini (`accounts.balance`).
 - **Perilaku:** dengan `asOf`, saldo dihitung dari ledger entries dengan `effectiveAt` ≤ `asOf` (canonical calculation "saldo account historis").
-- **Response 200:** `{ "data": { "accountId": "...", "currencyCode": "IDR", "asOf": "...", "balance": "..." } }`.
+- **Response 200:** `{ "data": { "type": "CURRENT", "currencyCode": "IDR", "asOf": null, "balance": "..." } }`. `type` bernilai `CURRENT` (tanpa `asOf`) atau `HISTORICAL` (dengan `asOf`) (DEC-047).
 - `balance` historis boleh negatif akibat transaksi yang dicatat mundur (DEC-041); saldo tanpa `asOf` selalu ≥ 0.
-- Endpoint ini menjadi dasar riwayat saldo di detail rekening; masuk Core MVP bila UI riwayat saldo dijadwalkan.
+- Endpoint ini menjadi dasar riwayat saldo di detail rekening (DEC-047).
 
 ---
 
@@ -238,6 +238,7 @@ Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakuk
       "note": "Makan siang",
       "occurredAt": "2026-12-16T05:30:00Z",
       "createdAt": "2026-12-16T05:31:00Z",
+      "updatedAt": "2026-12-16T05:31:00Z",
       "reversal": null
     }
   ],

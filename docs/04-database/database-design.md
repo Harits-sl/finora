@@ -91,7 +91,7 @@ Penamaan kolom database memakai `snake_case`; field Prisma dan API memakai `came
 - Saldo aktual saat ini tidak boleh negatif: dijaga oleh check constraint `accounts.balance >= 0` dan validasi di service. Saldo historis boleh negatif akibat pencatatan transaksi mundur (DEC-041).
 - Pengeluaran, transfer, dan setiap operasi lain yang mendebit rekening ditolak bila saldo tidak mencukupi. Karena aturan saldo tidak negatif berlaku mutlak, reversal pemasukan yang membuat saldo negatif juga ditolak.
 - Validasi saldo memakai saldo aktual (`accounts.balance` di bawah lock atau atomic update), tidak bergantung pada urutan `effective_at` (DEC-041).
-- Validasi saldo aman terhadap request bersamaan. **PROPOSED:** atomic conditional update (`UPDATE accounts SET balance = balance - :amount WHERE id = :id AND balance >= :amount`, gagal bila 0 baris) atau `SELECT ... FOR UPDATE`; pada transfer, kunci kedua rekening dalam urutan `id` yang konsisten untuk mengurangi risiko deadlock (APPROVED, DEC-023). Locking dilakukan oleh Accounts posting service.
+- Validasi saldo aman terhadap request bersamaan. Posting service mengunci rekening dengan `SELECT ... FOR UPDATE`, lalu memeriksa `deleted_at`, currency, dan saldo di bawah lock tersebut (APPROVED, DEC-047); pada transfer, kunci kedua rekening dalam urutan `id` yang konsisten untuk mengurangi risiko deadlock (APPROVED, DEC-023). Locking dilakukan oleh Accounts posting service.
 - Rekonsiliasi menghitung ulang saldo dari ledger dan membandingkannya dengan `accounts.balance`. Pemeriksaan memakai invariant query ledger ↔ sumber yang juga dijalankan integration test (DEC-046).
 - Ledger entries bersifat append-only: tidak di-update dan tidak dihapus. Ditegakkan trigger `BEFORE UPDATE OR DELETE` yang menolak perubahan (DEC-046).
 - Setiap ledger entry memiliki `effective_at`, yaitu waktu pergerakan saldo tersebut berlaku. Saldo historis pada waktu T = jumlah entry dengan `effective_at` ≤ T (DEC-025). Penetapan (APPROVED, DEC-041): entry transaksi = `occurred_at` transaksi; kedua entry transfer = `occurred_at` transfer; entry reversal = waktu reversal dibuat.
@@ -159,7 +159,7 @@ Penamaan kolom database memakai `snake_case`; field Prisma dan API memakai `came
 - Key sama + payload sama → replay `response_status` dan `response_body` pertama. Key sama + `request_hash` berbeda → `409 IDEMPOTENCY_KEY_REUSED`.
 - Dua request bersamaan dengan key sama: unique constraint memastikan hanya satu operasi yang dieksekusi; request lain menunggu lalu me-replay atau ditolak sesuai hash.
 - Reversal tidak memakai idempotency key; unique constraint pada `reversals` mencegah pembatalan ganda.
-- Retensi permanen selama MVP. Penyimpanan respons error bisnis final masih sub-keputusan DEC-033.
+- Retensi permanen selama MVP. Hanya respons sukses (`201`) yang disimpan; error tidak disimpan dan retry setelah error diproses ulang (DEC-047).
 
 ## Kategori pada transaksi (APPROVED, DEC-014, DEC-040)
 

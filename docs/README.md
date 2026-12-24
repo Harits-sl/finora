@@ -6,7 +6,7 @@ Dokumentasi resmi perencanaan dan pengembangan FINORA, aplikasi **Personal Finan
 
 Dokumentasi ini diselaraskan dengan **FINORA — Project Final Rules** (`../CLAUDE.md`) pada 20 Desember 2026. Keputusan yang sudah disetujui berstatus APPROVED di ADR; hal yang belum diputuskan berstatus OPEN dan dirujuk dengan nomor DEC di [`07-decisions/architecture-decision-records.md`](07-decisions/architecture-decision-records.md).
 
-Belum ada kode aplikasi yang diimplementasikan. Skema, endpoint, dan struktur folder berstatus rancangan sampai difinalisasi pada tahap Implementation Blueprint.
+Belum ada kode aplikasi yang diimplementasikan. Desain database, API contract, dan Implementation Blueprint sudah APPROVED; implementasi dimulai dari Phase 1 (lihat roadmap).
 
 ## Struktur
 
@@ -17,7 +17,7 @@ Belum ada kode aplikasi yang diimplementasikan. Skema, endpoint, dan struktur fo
 | [`03-architecture/`](03-architecture/) | [System architecture](03-architecture/system-architecture.md), [module architecture](03-architecture/module-architecture.md), [folder structure](03-architecture/folder-structure.md), [technology stack](03-architecture/technology-stack.md) |
 | [`04-database/`](04-database/) | [Database design](04-database/database-design.md), [ERD](04-database/erd.md), [data dictionary](04-database/data-dictionary.md), [schema & constraint catalog](04-database/schema-constraint-catalog.md) (draft) |
 | [`05-api/`](05-api/) | [API overview](05-api/api-overview.md), [API endpoints](05-api/api-endpoints.md) |
-| [`06-development/`](06-development/) | [Development setup](06-development/development-setup.md), [coding guidelines](06-development/coding-guidelines.md), [roadmap](06-development/development-roadmap.md) |
+| [`06-development/`](06-development/) | [Development setup](06-development/development-setup.md), [coding guidelines](06-development/coding-guidelines.md), [roadmap](06-development/development-roadmap.md), [implementation blueprint](06-development/implementation-blueprint.md) |
 | [`07-decisions/`](07-decisions/) | [Decision log / ADR](07-decisions/architecture-decision-records.md) |
 
 ## Single source of truth
@@ -62,6 +62,7 @@ Agar tidak ada definisi ganda, setiap topik punya satu dokumen pemilik. Dokumen 
 | Penamaan field | JSON dan Prisma `camelCase`, database `snake_case` lewat `@map`; boolean `is…`; relasi di response sebagai objek ringkasan | DEC-028 |
 | Status HTTP error | 400 input salah, 404 tidak ada/bukan milik, 409 bentrok, 422 business rule; perilaku klien dari `code` | DEC-027 |
 | Tooling | pnpm workspaces, ESLint + Prettier, Vitest, Playwright (nanti), Docker Compose `postgres:18`, GitHub Actions | DEC-036 |
+| Implementation Blueprint | Topologi same-origin, session, CSRF, password, rate limiting, idempotency, struktur backend, kontrak, konfigurasi | DEC-047 |
 | Nilai enum | UPPER_SNAKE_CASE di PostgreSQL, Prisma, dan JSON API, tanpa mapping | DEC-042 |
 | Kategori transaksi | Wajib untuk income/expense dengan tipe cocok; "Lainnya" selalu tersedia; transfer dan opening balance tanpa kategori | DEC-014, DEC-040 |
 | Hapus rekening | Soft delete hanya untuk saldo nol; selain itu `ACCOUNT_BALANCE_NOT_ZERO` | DEC-032 |

@@ -14,7 +14,7 @@ Dokumen ini menyusun **urutan kerja** yang disarankan, bukan komitmen tanggal. I
 | Final Pre-Migration Audit (schema, constraint, index, ownership, soft delete, ledger, UUID v7, presisi uang, konsistensi API ↔ database) | Selesai: 7 blocker (DEC-033, DEC-038, DEC-042–DEC-045) dan temuan sedang M1–M10 (Schema & Constraint Catalog, DEC-046) |
 | Spike Prisma 7 + PostgreSQL 18: constraint di luar Prisma schema dapat dibuat dan tidak dihapus migration berikutnya (DEC-046) | Selesai 24 Desember 2026; seluruh konstruksi berhasil (amandemen DEC-046) |
 | Keputusan yang memengaruhi API contract: DEC-027, DEC-028, DEC-029, DEC-035 | APPROVED 24 Desember 2026 |
-| Finalisasi Implementation Blueprint | Belum |
+| Finalisasi Implementation Blueprint | APPROVED 24 Desember 2026 (DEC-047) |
 | Finalisasi database schema (Prisma) dan API contract | Belum |
 | Keputusan tooling: DEC-036 | APPROVED 24 Desember 2026 |
 | Penyedia email: DEC-034 (dibutuhkan sebelum Phase 2 Authentication) | Belum |
