@@ -180,7 +180,7 @@ Nilai `type`: `CASH`, `BANK`, `E_WALLET`, `OTHER` (DEC-038). Format string nomin
 
 - Riwayat pergerakan saldo rekening milik pengguna, dipaginasi.
 - Setiap item memuat `direction`, `amount`, `effectiveAt`, `createdAt`, `entryType` (`OPENING_BALANCE`, `INCOME`, `EXPENSE`, `TRANSFER_OUT`, `TRANSFER_IN`, `REVERSAL`), dan sumbernya: `sourceType` (`ACCOUNT_OPENING`, `TRANSACTION`, `TRANSFER`, `REVERSAL`) beserta ID sumber (DEC-043; nama field mengikuti DEC-028). Opening balance tampil sebagai saldo pembukaan dengan `effectiveAt` = waktu rekening dibuat (DEC-026). Entry reversal muncul pada waktu reversal dibuat, bukan pada tanggal transaksi asli (DEC-025).
-- Ordering (PROPOSED): `effectiveAt DESC, id DESC`, karena riwayat saldo mengikuti waktu pergerakan.
+- Ordering: `effectiveAt DESC, createdAt DESC, id DESC`, karena riwayat saldo mengikuti waktu pergerakan (DEC-029).
 - Timestamp (DEC-041): `effectiveAt` = `occurredAt` transaksi/transfer sumber, atau waktu reversal dibuat; `createdAt` = waktu pencatatan ke sistem.
 
 ### GET `/api/v1/accounts/{id}/balance` (PROPOSED)
@@ -222,7 +222,7 @@ Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakuk
 ### GET `/api/v1/transactions`
 
 - **Filter:** `dateFrom`, `dateTo` (terhadap `occurredAt`), `type`, `accountId`, `categoryId`, `search` (pada `note`).
-- **Ordering:** mengikuti DEC-029.
+- **Ordering:** `occurredAt DESC, createdAt DESC, id DESC` (DEC-029).
 - **Validasi:** `dateFrom` ≤ `dateTo`; `accountId` dan `categoryId` milik/tersedia bagi pengguna.
 
 ```json
@@ -299,7 +299,7 @@ Dilayani modul Transactions, bukan modul tersendiri; path `/api/v1/transfers` te
 
 ### GET `/api/v1/transfers`, GET `/api/v1/transfers/{id}`
 
-- Transfer milik pengguna, dipaginasi, ordering `createdAt DESC, id DESC`.
+- Transfer milik pengguna, dipaginasi, ordering `occurredAt DESC, createdAt DESC, id DESC` (DEC-029).
 - Setiap item memuat `fromAccount` dan `toAccount` berisi `{ id, name, deleted }`, termasuk rekening yang sudah di-soft delete (DEC-046).
 
 ### POST `/api/v1/transfers/{id}/reversal`
@@ -319,7 +319,7 @@ Dilayani modul Transactions, bukan modul tersendiri; path `/api/v1/transfers` te
 - **Perhitungan:** wajib memakai canonical business calculations di `../03-architecture/module-architecture.md`.
   - `totalIncome`, `totalExpense`, `netCashflow`: perhitungan aktivitas transaksi; transaksi yang sudah di-reverse tidak dihitung (DEC-025).
   - `totalBalance`: saldo saat ini dari `accounts.balance`, bukan saldo pada `dateTo`.
-  - `recentTransactions` tetap menampilkan transaksi yang sudah di-reverse beserta penandanya.
+  - `recentTransactions` tetap menampilkan transaksi yang sudah di-reverse beserta penandanya, diurutkan `occurredAt DESC, createdAt DESC, id DESC` (DEC-029).
 
 ```json
 {

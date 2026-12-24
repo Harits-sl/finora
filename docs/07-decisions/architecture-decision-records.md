@@ -171,7 +171,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 - **Status:** APPROVED
 - **Tanggal:** 20 Desember 2026 (Project Final Rules §11)
 - **Keputusan:** REST, prefix `/api/v1`, JSON, cookie-based session authentication, validasi DTO NestJS dengan class-validator dan class-transformer, OpenAPI/Swagger sebagai API contract resmi, page-based pagination dengan stable ordering `createdAt DESC, id DESC`, format error RFC 9457 Problem Details dengan `code` internal yang stabil dan `errors` untuk validasi field. Request DTO dan Response DTO terpisah; database entity tidak diekspos.
-- **Belum ditetapkan:** status HTTP validasi bisnis (DEC-027), casing JSON (DEC-028), urutan default daftar transaksi (DEC-029). Idempotency operasi finansial: DEC-033.
+- **Belum ditetapkan:** status HTTP validasi bisnis (DEC-027), casing JSON (DEC-028). Urutan default daftar transaksi, transfer, dan ledger: DEC-029. Idempotency operasi finansial: DEC-033.
 
 ### DEC-019 — Primary key
 
@@ -746,6 +746,25 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - Setiap relasi Prisma menulis `onUpdate: NoAction` secara eksplisit, karena default Prisma `ON UPDATE CASCADE` akan membuat perubahan `accounts.currency_code` merambat ke transaksi dan ledger, bertentangan dengan DEC-045.
   - Relasi balik `reversals` di Prisma ditulis satu-ke-banyak (`reversals Reversal[]`) karena Prisma mewajibkan unique dengan kolom FK yang sama persis untuk relasi satu-ke-satu. Unique `transaction_id` dan `transfer_id` di database tetap menjamin paling banyak satu reversal; database tidak berubah.
 
+### DEC-029 — Urutan default daftar transaksi, transfer, dan ledger
+
+- **Status:** APPROVED
+- **Tanggal:** 24 Desember 2026
+- **Konteks:** Project Final Rules §11 menetapkan stable ordering `createdAt DESC, id DESC`. Transaksi boleh bertanggal mundur (DEC-041, DEC-044), sehingga urutan waktu pencatatan menaruh transaksi mundur di atas transaksi yang terjadi lebih baru.
+- **Keputusan (pengecualian eksplisit dari §11, disetujui pengguna):**
+
+  | Daftar | Urutan default |
+  |---|---|
+  | Transaksi, transfer, `recentTransactions` dashboard | `occurredAt DESC, createdAt DESC, id DESC` |
+  | Ledger per rekening | `effectiveAt DESC, createdAt DESC, id DESC` |
+  | Resource lain (rekening, kategori, session, dan seterusnya) | `createdAt DESC, id DESC` (§11) |
+
+  - `id` tetap tie-breaker terakhir sehingga urutan stabil dan deterministik.
+  - MVP tidak menyediakan parameter `sort` pilihan pengguna.
+- **Konsekuensi:**
+  - Index catalog DEC-046 disesuaikan: `transactions (user_id, occurred_at DESC, created_at DESC, id DESC)` menggantikan `(user_id, created_at DESC, id DESC)` dan `(user_id, occurred_at)`; `transactions (account_id, occurred_at DESC, created_at DESC, id DESC)` menggantikan `(account_id, created_at DESC, id DESC)`; `transfers (user_id, occurred_at DESC, created_at DESC, id DESC)` menggantikan `(user_id, created_at DESC, id DESC)`; `transfers (from_account_id, occurred_at DESC, created_at DESC, id DESC)` dan `(to_account_id, occurred_at DESC, created_at DESC, id DESC)` menggantikan index satu kolom; `ledger_entries (account_id, effective_at, created_at, id)` menggantikan `(account_id, effective_at, id)` dan `(account_id, created_at DESC, id DESC)`.
+  - Pagination berbasis halaman dapat bergeser bila transaksi bertanggal mundur dicatat saat pengguna sedang membuka halaman berikutnya. Diterima untuk MVP; hal yang sama juga terjadi dengan urutan `createdAt`.
+
 ---
 
 ## Bagian 2 — Keputusan OPEN
@@ -763,11 +782,6 @@ Entri berikut belum diputuskan. Dokumen lain wajib merujuk nomor DEC terkait dan
 - **Status:** OPEN
 - **Pertanyaan:** `camelCase` atau `snake_case` pada request/response? Project Final Rules menulis `createdAt`, sedangkan rancangan lama memakai `snake_case`. Penulisan nilai enum tidak termasuk; sudah diatur DEC-042.
 - **Rekomendasi (PROPOSED):** `camelCase` untuk nama field di API (selaras TypeScript dan `packages/contracts`); `snake_case` di database melalui mapping Prisma.
-
-### DEC-029 — Urutan default daftar transaksi
-
-- **Status:** OPEN
-- **Pertanyaan:** Project Final Rules menetapkan stable ordering `createdAt DESC, id DESC`. Apakah daftar transaksi boleh default diurutkan menurut `occurredAt DESC, id DESC`, yang lebih sesuai harapan pengguna?
 
 ### DEC-034 — Penyedia pengiriman email
 

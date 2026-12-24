@@ -19,7 +19,7 @@ Dokumen ini menetapkan konvensi lintas endpoint untuk kontrak antara `apps/web` 
 | Validasi | NestJS DTO dengan class-validator dan class-transformer |
 | DTO | Request DTO dan Response DTO terpisah; database entity tidak diekspos |
 | Pagination | Page-based |
-| Ordering | Stable ordering `createdAt DESC`, lalu `id DESC` |
+| Ordering | Stable ordering `createdAt DESC`, lalu `id DESC`. Pengecualian (DEC-029): transaksi, transfer, dan `recentTransactions` memakai `occurredAt DESC, createdAt DESC, id DESC`; ledger per rekening memakai `effectiveAt DESC, createdAt DESC, id DESC`. Tidak ada parameter `sort` di MVP |
 | Error | RFC 9457 Problem Details + `code` internal yang stabil + `errors` untuk validasi field |
 | Format tanggal | ISO 8601. Timestamp dikirim sebagai instant dengan offset atau `Z`; server membandingkan berdasarkan instant, bukan string tanggal lokal (DEC-044) |
 | Nilai enum | UPPER_SNAKE_CASE di request dan response, sama dengan database (DEC-042) |
@@ -31,7 +31,6 @@ Belum ditetapkan:
 |---|---|
 | Status HTTP untuk pelanggaran business rule (400 atau 422) | DEC-027 |
 | Casing field JSON | DEC-028 |
-| Urutan default daftar transaksi | DEC-029 |
 
 Nilai enum pada request dan response memakai UPPER_SNAKE_CASE, sama dengan database, tanpa mapping (APPROVED, DEC-042). Nilai uang dikirim sebagai string empat desimal (APPROVED, DEC-030); aturan formatnya ada di `api-endpoints.md`. Contoh JSON memakai `camelCase` untuk nama field sesuai rekomendasi DEC-028 (PROPOSED); contoh harus diperbarui bila keputusannya berbeda.
 

@@ -116,12 +116,11 @@ Hanya system category selain "Lainnya" yang boleh disembunyikan. Keputusan: atur
 | FK | `user_id` → `users(id)` `ON DELETE RESTRICT` | APPROVED (data dictionary) |
 | FK | `(category_id, type)` → `categories(id, type)` `ON DELETE RESTRICT` | APPROVED (DEC-046, P-09) |
 | CHECK | `amount > 0` | APPROVED |
-| INDEX | `(user_id, created_at DESC, id DESC)`: daftar transaksi dengan pagination | APPROVED (DEC-046, P-04); bergantung DEC-029 |
-| INDEX | `(user_id, occurred_at)`: dashboard dan laporan per periode | APPROVED (DEC-046, P-04) |
-| INDEX | `(account_id, created_at DESC, id DESC)`: filter per rekening; juga mendukung FK | APPROVED (DEC-046, P-04) |
+| INDEX | `(user_id, occurred_at DESC, created_at DESC, id DESC)`: daftar transaksi dengan pagination, dashboard, dan laporan per periode | APPROVED (DEC-046, DEC-029) |
+| INDEX | `(account_id, occurred_at DESC, created_at DESC, id DESC)`: filter per rekening; juga mendukung FK | APPROVED (DEC-046, DEC-029) |
 | INDEX | `(category_id)`: filter per kategori; juga mendukung FK | APPROVED (DEC-046, P-04) |
 
-Bila DEC-029 menetapkan urutan default berbasis `occurred_at`, index daftar transaksi disesuaikan sebelum migration.
+Urutan default daftar transaksi `occurred_at DESC, created_at DESC, id DESC` (DEC-029).
 
 ### transfers
 
@@ -134,8 +133,8 @@ Bila DEC-029 menetapkan urutan default berbasis `occurred_at`, index daftar tran
 | FK | `user_id` → `users(id)` `ON DELETE RESTRICT` | APPROVED (data dictionary) |
 | CHECK | `from_account_id <> to_account_id` | APPROVED (DEC-010) |
 | CHECK | `amount > 0` | APPROVED |
-| INDEX | `(user_id, created_at DESC, id DESC)` | APPROVED (DEC-046, P-04) |
-| INDEX | `(from_account_id)`, `(to_account_id)` | APPROVED (DEC-046, P-04) |
+| INDEX | `(user_id, occurred_at DESC, created_at DESC, id DESC)` | APPROVED (DEC-046, DEC-029) |
+| INDEX | `(from_account_id, occurred_at DESC, created_at DESC, id DESC)`, `(to_account_id, occurred_at DESC, created_at DESC, id DESC)`: filter per rekening; juga mendukung FK | APPROVED (DEC-046, DEC-029) |
 
 ### reversals
 
@@ -162,8 +161,7 @@ Catatan: PostgreSQL mewajibkan target FK berupa unique atau primary key dengan k
 | UNIQUE | `transaction_id` | APPROVED (DEC-046, P-14) |
 | UNIQUE | `(transfer_id, direction)` | APPROVED (DEC-046, P-14) |
 | UNIQUE | `(reversal_id, direction)` | APPROVED (DEC-046, P-14) |
-| INDEX | `(account_id, effective_at, id)`: saldo historis | APPROVED (DEC-046, P-14) |
-| INDEX | `(account_id, created_at DESC, id DESC)`: daftar ledger per rekening | APPROVED (DEC-046, P-04) |
+| INDEX | `(account_id, effective_at, created_at, id)`: saldo historis dan daftar ledger per rekening (dibaca terbalik untuk `DESC`) | APPROVED (DEC-046, DEC-029) |
 
 Unique P-14 menjamin jumlah entry per sumber: satu entry per transaksi, dua per transfer (satu `DEBIT`, satu `CREDIT`), dan satu atau dua per reversal. Unique tersebut sekaligus menjadi index pendukung FK sumber.
 
@@ -311,4 +309,4 @@ Seluruh item APPROVED 23 Desember 2026 sebagai satu paket (DEC-046; P-13 sebagai
 Masih terbuka di luar dokumen ini:
 - Sub-keputusan DEC-033: penyimpanan respons error bisnis final.
 - Nilai `idempotency_keys.operation`, pemilik tabel `idempotency_keys`, dan `400 VALIDATION_ERROR` untuk header yang hilang (PROPOSED di DEC-033).
-- DEC-027 (status HTTP error bisnis), DEC-028 (penamaan field), DEC-029 (urutan default), DEC-037 (zona waktu).
+- DEC-027 (status HTTP error bisnis), DEC-028 (penamaan field), DEC-037 (zona waktu).
