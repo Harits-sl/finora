@@ -173,7 +173,7 @@ Nilai `type`: `CASH`, `BANK`, `E_WALLET`, `OTHER` (DEC-038). Format string nomin
 
 - Soft delete (DEC-032). Hanya berhasil bila `balance` = `"0.0000"`; pemeriksaan aman terhadap transaksi bersamaan.
 - **Response:** `204`.
-- **Error:** `ACCOUNT_BALANCE_NOT_ZERO` bila saldo bukan nol (status HTTP mengikuti DEC-027); `404` bila bukan milik pengguna atau sudah dihapus. `detail` menjelaskan bahwa saldo harus dikosongkan lebih dulu lewat transfer atau pengeluaran.
+- **Error:** `ACCOUNT_BALANCE_NOT_ZERO` bila saldo bukan nol (422, DEC-027); `404` bila bukan milik pengguna atau sudah dihapus. `detail` menjelaskan bahwa saldo harus dikosongkan lebih dulu lewat transfer atau pengeluaran.
 - Ledger dan riwayat rekening tetap disimpan. Setelah soft delete, rekening tidak bisa dipakai pada transaksi, transfer, atau reversal baru.
 
 ### GET `/api/v1/accounts/{id}/ledger-entries`
@@ -211,7 +211,7 @@ Kategori adalah bagian dari domain Transactions.
 ### PUT / DELETE `/api/v1/categories/{id}/hidden`
 
 - Menyembunyikan atau menampilkan kembali system category untuk pengguna aktif. **Response:** `204`.
-- Menyembunyikan "Lainnya" ditolak (DEC-040; error code PROPOSED: `CATEGORY_NOT_HIDEABLE`).
+- Menyembunyikan "Lainnya" ditolak (DEC-040; `422 CATEGORY_NOT_HIDEABLE`, DEC-027).
 
 ---
 
@@ -258,8 +258,8 @@ Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakuk
   - `occurredAt` yang melewati waktu server saat request diproses ditolak dengan `400 VALIDATION_ERROR` pada field `occurredAt`. Perbandingan berdasarkan instant waktu; tanggal mundur diizinkan, termasuk sebelum rekening dibuat (DEC-041, DEC-044).
   - `accountId` milik pengguna dan aktif; rekening yang sudah dihapus ditolak dengan `ACCOUNT_NOT_ACTIVE` (DEC-046).
   - `categoryId` wajib; `null` atau tidak ada ditolak dengan `400 VALIDATION_ERROR` (DEC-040).
-  - `categoryId` harus system category atau milik pengguna, tidak tersembunyi, dan tidak soft-deleted (error code PROPOSED: `CATEGORY_NOT_AVAILABLE`); kategori milik pengguna lain dikembalikan sebagai `404`.
-  - Tipe kategori harus sama dengan `type` (error code PROPOSED: `CATEGORY_TYPE_MISMATCH`).
+  - `categoryId` harus system category atau milik pengguna, tidak tersembunyi, dan tidak soft-deleted (`422 CATEGORY_NOT_AVAILABLE`, DEC-027); kategori milik pengguna lain dikembalikan sebagai `404`.
+  - Tipe kategori harus sama dengan `type` (`422 CATEGORY_TYPE_MISMATCH`, DEC-027).
   - UI boleh mengirim "Lainnya" sebagai default; backend tetap memvalidasi.
   - `currencyCode` transaksi mengikuti rekening.
   - Expense ditolak dengan `INSUFFICIENT_BALANCE` bila saldo aktual saat ini tidak mencukupi, berapa pun `occurredAt`-nya; saldo historis tidak divalidasi (DEC-041).

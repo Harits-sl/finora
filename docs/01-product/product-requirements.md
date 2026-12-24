@@ -113,4 +113,4 @@ Daftar modul mengikuti `../03-architecture/module-architecture.md`. Cakupan MVP 
 
 ## 9. Pertanyaan terbuka
 
-Seluruh pertanyaan terbuka tercatat di ADR Bagian 2 (DEC-027, DEC-034 sampai DEC-036, dan DEC-039).
+Seluruh pertanyaan terbuka tercatat di ADR Bagian 2 (DEC-034 sampai DEC-036, dan DEC-039).

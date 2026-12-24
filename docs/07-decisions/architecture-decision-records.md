@@ -171,7 +171,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 - **Status:** APPROVED
 - **Tanggal:** 20 Desember 2026 (Project Final Rules §11)
 - **Keputusan:** REST, prefix `/api/v1`, JSON, cookie-based session authentication, validasi DTO NestJS dengan class-validator dan class-transformer, OpenAPI/Swagger sebagai API contract resmi, page-based pagination dengan stable ordering `createdAt DESC, id DESC`, format error RFC 9457 Problem Details dengan `code` internal yang stabil dan `errors` untuk validasi field. Request DTO dan Response DTO terpisah; database entity tidak diekspos.
-- **Belum ditetapkan:** status HTTP validasi bisnis (DEC-027). Penamaan field JSON: DEC-028. Urutan default daftar transaksi, transfer, dan ledger: DEC-029. Idempotency operasi finansial: DEC-033.
+- **Ditetapkan kemudian:** status HTTP dan katalog error code: DEC-027. Penamaan field JSON: DEC-028. Urutan default daftar transaksi, transfer, dan ledger: DEC-029. Idempotency operasi finansial: DEC-033.
 
 ### DEC-019 — Primary key
 
@@ -433,7 +433,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - Soft delete dimiliki Accounts (DEC-023). Pemeriksaan `deleted_at` pada posting dilakukan oleh Accounts posting service di bawah lock yang sama dengan pemeriksaan saldo, sehingga soft delete dan posting bersamaan tidak dapat lolos keduanya.
   - Aturan 4 berlaku untuk semua posting, termasuk transfer masuk, reversal transaksi, dan transfer reversal yang menyentuh rekening soft-deleted; operasi tersebut ditolak.
   - Saldo negatif tidak seharusnya terjadi (DEC-011, DEC-041); penolakannya tetap ditulis eksplisit sebagai pertahanan berlapis.
-  - Status HTTP untuk `ACCOUNT_BALANCE_NOT_ZERO` mengikuti DEC-027.
+  - `ACCOUNT_BALANCE_NOT_ZERO` dikembalikan dengan status 422 (DEC-027).
 
 ### DEC-040 — Kategori wajib pada transaksi
 
@@ -464,7 +464,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - `ledger_entries` tidak memiliki kolom kategori; breakdown kategori dihitung dari `transactions` (DEC-025).
   - "Lainnya" perlu penanda di `categories` agar dapat dikenali tanpa bergantung pada nama (PROPOSED: `system_key`; APPROVED lewat DEC-046).
   - Kategori soft-deleted atau tersembunyi yang masih direferensikan transaksi lama tetap ditampilkan pada transaksi tersebut.
-  - Error code untuk pelanggaran aturan ini masih PROPOSED; status HTTP-nya mengikuti DEC-027.
+  - Error code pelanggaran aturan ini: `CATEGORY_TYPE_MISMATCH`, `CATEGORY_NOT_AVAILABLE`, `CATEGORY_NOT_HIDEABLE`, semuanya 422 (APPROVED, DEC-027).
 
 ### DEC-042 — Konvensi penulisan nilai enum
 
@@ -736,7 +736,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - **P-16:** CHECK `char_length(idempotency_keys.key) BETWEEN 1 AND 255`.
   - **P-17 (M2):** invariant query SQL ledger ↔ sumber dijalankan integration test setelah setiap skenario finansial dan dipakai ulang oleh rekonsiliasi. Tidak ada deferred constraint trigger untuk MVP.
   - **P-18 (M5):** respons transaksi memuat `account` dan `category`, respons transfer memuat `fromAccount` dan `toAccount`, masing-masing `{ id, name, isDeleted }` (penamaan per DEC-028), termasuk untuk data yang sudah di-soft delete.
-  - **P-19 (M9):** error code `ACCOUNT_NOT_ACTIVE` untuk setiap operasi finansial yang menyentuh rekening soft-deleted milik pengguna, termasuk reversal. Status HTTP mengikuti DEC-027.
+  - **P-19 (M9):** error code `ACCOUNT_NOT_ACTIVE` untuk setiap operasi finansial yang menyentuh rekening soft-deleted milik pengguna, termasuk reversal. Status HTTP 422 (DEC-027).
 - **Konsekuensi:**
   - Temuan sedang M1–M10 Final Pre-Migration Audit tertutup (M6 oleh DEC-044, M7 oleh DEC-045).
   - CHECK, index parsial, expression index, dan trigger tidak dapat dinyatakan sepenuhnya di Prisma schema. Spike Prisma 7 + PostgreSQL 18 wajib memastikan konstruksi tersebut dapat dibuat dan tidak dihapus migration berikutnya, sebelum migration pertama ditulis. Bila spike menemukan konstruksi yang tidak dapat dipakai, penggantinya diputuskan pengguna.
@@ -814,17 +814,35 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - Bentuk request dan response berbeda untuk relasi: request mengirim `accountId`, response mengembalikan `account.id`. Perbedaan ini dicatat di OpenAPI.
   - Tipe di `packages/contracts` dipakai langsung oleh `apps/web` dan `apps/api` tanpa konversi nama.
 
+### DEC-027 — Status HTTP dan katalog error code
+
+- **Status:** APPROVED
+- **Tanggal:** 24 Desember 2026
+- **Konteks:** Katalog error code menandai banyak status sebagai "400/422, OPEN". Frontend dan OpenAPI membutuhkan status yang pasti.
+- **Keputusan:** status HTTP mengikuti jenis kesalahan; frontend menentukan perilaku dari `code`, bukan dari status. Nama error code di tabel berikut APPROVED.
+
+  | Status | Arti | Error code |
+  |---|---|---|
+  | 400 | Bentuk atau format input salah (validasi DTO), termasuk `occurredAt` masa depan dan header `Idempotency-Key` yang hilang | `VALIDATION_ERROR` |
+  | 401 | Session tidak ada, kedaluwarsa, atau dicabut | `UNAUTHENTICATED` |
+  | 403 | Token CSRF tidak valid | `CSRF_INVALID` |
+  | 404 | Resource tidak ada atau bukan milik pengguna | `NOT_FOUND` |
+  | 409 | Bentrok dengan data atau keadaan yang sudah ada | `ALREADY_REVERSED`, `IDEMPOTENCY_KEY_REUSED`, `CATEGORY_NAME_TAKEN`, `CONFLICT` |
+  | 422 | Input valid, tetapi melanggar business rule | `INSUFFICIENT_BALANCE`, `ACCOUNT_BALANCE_NOT_ZERO`, `ACCOUNT_NOT_ACTIVE`, `CURRENCY_MISMATCH`, `CATEGORY_TYPE_MISMATCH`, `CATEGORY_NOT_AVAILABLE`, `CATEGORY_NOT_HIDEABLE` |
+  | 429 | Terlalu banyak request | `RATE_LIMITED` |
+  | 500 | Kesalahan tak terduga | `INTERNAL_ERROR` |
+
+  - Semua respons error memakai RFC 9457 Problem Details dengan `code` stabil; `errors` hanya untuk validasi field (400).
+  - `EMAIL_NOT_VERIFIED` (403) tetap bergantung DEC-035.
+- **Konsekuensi:**
+  - Penyimpanan respons 422 untuk replay idempotency tetap sub-keputusan DEC-033.
+  - Error code baru wajib ditambahkan ke katalog `05-api/api-overview.md` dengan status HTTP sesuai tabel ini.
+
 ---
 
 ## Bagian 2 — Keputusan OPEN
 
 Entri berikut belum diputuskan. Dokumen lain wajib merujuk nomor DEC terkait dan tidak menetapkan jawabannya sendiri. Rekomendasi tim berstatus PROPOSED.
-
-### DEC-027 — Status HTTP untuk kegagalan validasi
-
-- **Status:** OPEN
-- **Pertanyaan:** Contoh di Project Final Rules memakai `400 VALIDATION_ERROR`. Apakah validasi bisnis (ownership FK, saldo tidak cukup) juga 400, atau 422?
-- **Rekomendasi (PROPOSED):** 400 `VALIDATION_ERROR` untuk validasi DTO; 422 dengan `code` spesifik (misalnya `INSUFFICIENT_BALANCE`) untuk pelanggaran business rule.
 
 ### DEC-034 — Penyedia pengiriman email
 

@@ -94,7 +94,7 @@ P-08 menegakkan DEC-032 di database: rekening soft-deleted tidak bisa bersaldo s
 - Nama system category unik per `type`.
 - Nama kategori pengguna yang sama dengan nama system category bertipe sama ditolak di service (tidak dapat ditegakkan constraint karena lintas baris dengan `user_id` berbeda), agar pilihan kategori tidak membingungkan. Ini berlaku juga bila system category tersebut disembunyikan.
 - Backend melakukan `trim` pada nama sebelum menyimpan.
-- Pelanggaran dikembalikan sebagai error code baru `CATEGORY_NAME_TAKEN` (status HTTP mengikuti DEC-027).
+- Pelanggaran dikembalikan sebagai error code baru `CATEGORY_NAME_TAKEN` (409, DEC-027).
 
 **M8 — `categories.updated_at`.** Nama dan ikon kategori pengguna dapat diedit (`PATCH /categories/{id}`), sehingga tabel ini membutuhkan `updated_at`. `user_settings` juga diusulkan mendapat `updated_at` dengan alasan yang sama.
 
@@ -261,7 +261,7 @@ Keputusan (DEC-046, P-19): satu error code `ACCOUNT_NOT_ACTIVE` untuk setiap ope
 - Reversal transaksi atau transfer yang rekeningnya sudah dihapus.
 - Rekening yang dihapus bersamaan dengan request (terdeteksi posting service setelah row lock).
 
-Status HTTP mengikuti DEC-027. Rekening milik pengguna lain tetap `404 NOT_FOUND`. `GET /accounts/{id}` untuk rekening yang dihapus tetap `404`.
+Status HTTP 422 (DEC-027). Rekening milik pengguna lain tetap `404 NOT_FOUND`. `GET /accounts/{id}` untuk rekening yang dihapus tetap `404`.
 
 ## Hasil spike Prisma 7 (24 Desember 2026)
 
@@ -309,5 +309,4 @@ Seluruh item APPROVED 23 Desember 2026 sebagai satu paket (DEC-046; P-13 sebagai
 
 Masih terbuka di luar dokumen ini:
 - Sub-keputusan DEC-033: penyimpanan respons error bisnis final.
-- Nilai `idempotency_keys.operation`, pemilik tabel `idempotency_keys`, dan `400 VALIDATION_ERROR` untuk header yang hilang (PROPOSED di DEC-033).
-- DEC-027 (status HTTP error bisnis).
+- Nilai `idempotency_keys.operation` dan pemilik tabel `idempotency_keys` (PROPOSED di DEC-033). Header yang hilang → `400 VALIDATION_ERROR` sudah ditetapkan DEC-027.

@@ -25,12 +25,6 @@ Dokumen ini menetapkan konvensi lintas endpoint untuk kontrak antara `apps/web` 
 | Nilai enum | UPPER_SNAKE_CASE di request dan response, sama dengan database (DEC-042) |
 | Breaking changes | Ditangani eksplisit dan terdokumentasi |
 
-Belum ditetapkan:
-
-| Topik | DEC |
-|---|---|
-| Status HTTP untuk pelanggaran business rule (400 atau 422) | DEC-027 |
-
 Nilai enum pada request dan response memakai UPPER_SNAKE_CASE, sama dengan database, tanpa mapping (APPROVED, DEC-042). Nilai uang dikirim sebagai string empat desimal (APPROVED, DEC-030); aturan formatnya ada di `api-endpoints.md`. Nama field memakai `camelCase` (APPROVED, DEC-028): timestamp berakhiran `At`, boolean berawalan `is`, ID di request `xxxId`, relasi di response berupa objek ringkasan tanpa `xxxId` ganda, dan kunci `errors` sama dengan nama field request.
 
 ## Autentikasi dan otorisasi
@@ -84,24 +78,26 @@ Response error memakai media type `application/problem+json`.
 
 | HTTP | `code` | Kapan dipakai | Status |
 |---|---|---|---|
-| 400 | `VALIDATION_ERROR` | Validasi DTO gagal | APPROVED |
-| 401 | `UNAUTHENTICATED` | Session tidak ada, kedaluwarsa, atau dicabut | PROPOSED |
-| 403 | `CSRF_INVALID` | Token CSRF tidak valid | PROPOSED |
+| 400 | `VALIDATION_ERROR` | Validasi DTO gagal, termasuk `occurredAt` masa depan dan header `Idempotency-Key` yang hilang | APPROVED (DEC-027) |
+| 401 | `UNAUTHENTICATED` | Session tidak ada, kedaluwarsa, atau dicabut | APPROVED (DEC-027) |
+| 403 | `CSRF_INVALID` | Token CSRF tidak valid | APPROVED (DEC-027) |
 | 403 | `EMAIL_NOT_VERIFIED` | Hanya bila DEC-035 memutuskan akses dibatasi | OPEN |
-| 404 | `NOT_FOUND` | Resource tidak ada atau bukan milik pengguna | PROPOSED |
-| 409 | `CONFLICT` | Pelanggaran keunikan, misalnya email sudah terdaftar | PROPOSED |
-| 409 | `ALREADY_REVERSED` | Transaksi atau transfer sudah direversal | PROPOSED |
-| 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency key dipakai ulang dengan payload berbeda | APPROVED (DEC-033) |
-| 400/422 | `INSUFFICIENT_BALANCE` | Saldo tidak mencukupi | Status HTTP OPEN (DEC-027) |
-| 400/422 | `ACCOUNT_BALANCE_NOT_ZERO` | Soft delete rekening ditolak karena `balance` bukan nol | APPROVED (DEC-032); status HTTP OPEN (DEC-027) |
-| 400/422 | `CATEGORY_TYPE_MISMATCH` | Tipe kategori tidak sama dengan tipe transaksi (DEC-040) | PROPOSED; status HTTP OPEN (DEC-027) |
-| 400/422 | `CATEGORY_NOT_AVAILABLE` | Kategori tersembunyi atau soft-deleted dipakai untuk transaksi baru atau edit (DEC-040) | PROPOSED; status HTTP OPEN (DEC-027) |
-| 400/422 | `CATEGORY_NOT_HIDEABLE` | Upaya menyembunyikan kategori sistem "Lainnya" (DEC-040) | PROPOSED; status HTTP OPEN (DEC-027) |
-| 409/422 | `CATEGORY_NAME_TAKEN` | Nama kategori sudah dipakai kategori pengguna aktif atau system category bertipe sama | APPROVED (DEC-046); status HTTP OPEN (DEC-027) |
-| 400/422 | `ACCOUNT_NOT_ACTIVE` | Operasi finansial menyentuh rekening yang sudah di-soft delete, termasuk reversal | APPROVED (DEC-046); status HTTP OPEN (DEC-027) |
-| 400/422 | `CURRENCY_MISMATCH` | Currency account/transfer tidak sama | Status HTTP OPEN (DEC-027) |
-| 429 | `RATE_LIMITED` | Terlalu banyak request | PROPOSED |
-| 500 | `INTERNAL_ERROR` | Kesalahan tak terduga | PROPOSED |
+| 404 | `NOT_FOUND` | Resource tidak ada atau bukan milik pengguna | APPROVED (DEC-027) |
+| 409 | `CONFLICT` | Pelanggaran keunikan, misalnya email sudah terdaftar | APPROVED (DEC-027) |
+| 409 | `ALREADY_REVERSED` | Transaksi atau transfer sudah direversal | APPROVED (DEC-027) |
+| 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency key dipakai ulang dengan payload berbeda | APPROVED (DEC-033, DEC-027) |
+| 409 | `CATEGORY_NAME_TAKEN` | Nama kategori sudah dipakai kategori pengguna aktif atau system category bertipe sama | APPROVED (DEC-046, DEC-027) |
+| 422 | `INSUFFICIENT_BALANCE` | Saldo tidak mencukupi | APPROVED (DEC-027) |
+| 422 | `ACCOUNT_BALANCE_NOT_ZERO` | Soft delete rekening ditolak karena `balance` bukan nol | APPROVED (DEC-032, DEC-027) |
+| 422 | `ACCOUNT_NOT_ACTIVE` | Operasi finansial menyentuh rekening yang sudah di-soft delete, termasuk reversal | APPROVED (DEC-046, DEC-027) |
+| 422 | `CURRENCY_MISMATCH` | Currency account/transfer tidak sama | APPROVED (DEC-027) |
+| 422 | `CATEGORY_TYPE_MISMATCH` | Tipe kategori tidak sama dengan tipe transaksi (DEC-040) | APPROVED (DEC-027) |
+| 422 | `CATEGORY_NOT_AVAILABLE` | Kategori tersembunyi atau soft-deleted dipakai untuk transaksi baru atau edit (DEC-040) | APPROVED (DEC-027) |
+| 422 | `CATEGORY_NOT_HIDEABLE` | Upaya menyembunyikan kategori sistem "Lainnya" (DEC-040) | APPROVED (DEC-027) |
+| 429 | `RATE_LIMITED` | Terlalu banyak request | APPROVED (DEC-027) |
+| 500 | `INTERNAL_ERROR` | Kesalahan tak terduga | APPROVED (DEC-027) |
+
+Aturan status (DEC-027): 400 = bentuk input salah; 404 = tidak ada atau bukan milik pengguna; 409 = bentrok dengan data atau keadaan yang sudah ada; 422 = input valid tetapi melanggar business rule. Frontend menentukan perilaku dari `code`, bukan dari status.
 
 ## Semantik pembatalan dan penghapusan (APPROVED, DEC-012)
 
@@ -129,7 +125,7 @@ Response error memakai media type `application/problem+json`.
 | Operasi gagal dan rollback | Tidak ada record sukses; boleh dicoba ulang |
 
 - Key berlaku dalam scope pengguna dan operasi. Klien membuat key unik per aksi pengguna (misalnya UUID saat form dibuka) dan memakai ulang key yang sama hanya untuk retry aksi itu.
-- Header tidak ada pada endpoint yang mewajibkannya → `400 VALIDATION_ERROR` (PROPOSED). Format dan panjang maksimum key ditetapkan di API contract.
+- Header tidak ada pada endpoint yang mewajibkannya → `400 VALIDATION_ERROR` (DEC-027). Format dan panjang maksimum key ditetapkan di API contract.
 - Penyimpanan respons error bisnis final masih sub-keputusan DEC-033.
 
 ## Catatan
