@@ -15,7 +15,7 @@ Belum ada kode aplikasi yang diimplementasikan. Skema, endpoint, dan struktur fo
 | [`01-product/`](01-product/) | [Project overview](01-product/project-overview.md), [PRD](01-product/product-requirements.md), [MVP scope](01-product/mvp-scope.md), [personas](01-product/user-personas.md) |
 | [`02-design/`](02-design/) | [Color palette](02-design/color-palette.md), [design system](02-design/design-system.md), [UI/UX guidelines](02-design/ui-ux-guidelines.md), [wireframes](02-design/wireframes.md) |
 | [`03-architecture/`](03-architecture/) | [System architecture](03-architecture/system-architecture.md), [module architecture](03-architecture/module-architecture.md), [folder structure](03-architecture/folder-structure.md), [technology stack](03-architecture/technology-stack.md) |
-| [`04-database/`](04-database/) | [Database design](04-database/database-design.md), [ERD](04-database/erd.md), [data dictionary](04-database/data-dictionary.md) |
+| [`04-database/`](04-database/) | [Database design](04-database/database-design.md), [ERD](04-database/erd.md), [data dictionary](04-database/data-dictionary.md), [schema & constraint catalog](04-database/schema-constraint-catalog.md) (draft) |
 | [`05-api/`](05-api/) | [API overview](05-api/api-overview.md), [API endpoints](05-api/api-endpoints.md) |
 | [`06-development/`](06-development/) | [Development setup](06-development/development-setup.md), [coding guidelines](06-development/coding-guidelines.md), [roadmap](06-development/development-roadmap.md) |
 | [`07-decisions/`](07-decisions/) | [Decision log / ADR](07-decisions/architecture-decision-records.md) |
@@ -56,6 +56,7 @@ Agar tidak ada definisi ganda, setiap topik punya satu dokumen pemilik. Dokumen 
 | Waktu transaksi | Tanggal masa depan ditolak, backdated diizinkan; `occurredAt` opsional dengan default waktu server; semua timestamp `TIMESTAMPTZ` | DEC-044 |
 | Idempotency | `Idempotency-Key` wajib untuk `POST /accounts`, `/transactions`, `/transfers`; tabel umum `idempotency_keys` dengan replay respons pertama | DEC-033 |
 | Ownership di database | Composite FK `(…_id, user_id, currency_code)` / `(…_id, user_id)` pada tabel finansial; `ON DELETE RESTRICT` | DEC-045 |
+| Schema & constraint | Katalog constraint dan index seluruh tabel MVP (`04-database/schema-constraint-catalog.md`) | DEC-046 |
 | Nilai enum | UPPER_SNAKE_CASE di PostgreSQL, Prisma, dan JSON API, tanpa mapping | DEC-042 |
 | Kategori transaksi | Wajib untuk income/expense dengan tipe cocok; "Lainnya" selalu tersedia; transfer dan opening balance tanpa kategori | DEC-014, DEC-040 |
 | Hapus rekening | Soft delete hanya untuk saldo nol; selain itu `ACCOUNT_BALANCE_NOT_ZERO` | DEC-032 |

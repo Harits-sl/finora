@@ -2,7 +2,7 @@
 
 ## Tujuan dan ruang lingkup
 
-Dokumen ini adalah rujukan **business rules integritas data** dan prinsip desain database FINORA. Nama field ada di `data-dictionary.md`; relasi digambarkan di `erd.md`. Dokumen ini **bukan** migration atau skema final.
+Dokumen ini adalah rujukan **business rules integritas data** dan prinsip desain database FINORA. Nama field ada di `data-dictionary.md`; relasi digambarkan di `erd.md`. Dokumen ini **bukan** migration atau skema final. Katalog constraint dan index lengkap ada di `schema-constraint-catalog.md` (APPROVED, DEC-046).
 
 Status: aturan bertanda APPROVED bersumber dari Project Final Rules dan ADR. Struktur tabel konkret berstatus PROPOSED sampai difinalisasi bersama Prisma schema.
 
@@ -50,8 +50,8 @@ Penamaan kolom database memakai `snake_case`; mapping ke nama field API mengikut
 | Tabel | Unique constraint |
 |---|---|
 | `accounts` | `(id, user_id, currency_code)` |
-| `transactions` | `(id, user_id, currency_code)` |
-| `transfers` | `(id, user_id, currency_code)` |
+| `transactions` | `(id, user_id, currency_code)` dan `(id, user_id)` |
+| `transfers` | `(id, user_id, currency_code)` dan `(id, user_id)` |
 | `reversals` | `(id, user_id)` |
 
 - Composite foreign key:
@@ -92,8 +92,8 @@ Penamaan kolom database memakai `snake_case`; mapping ke nama field API mengikut
 - Pengeluaran, transfer, dan setiap operasi lain yang mendebit rekening ditolak bila saldo tidak mencukupi. Karena aturan saldo tidak negatif berlaku mutlak, reversal pemasukan yang membuat saldo negatif juga ditolak.
 - Validasi saldo memakai saldo aktual (`accounts.balance` di bawah lock atau atomic update), tidak bergantung pada urutan `effective_at` (DEC-041).
 - Validasi saldo aman terhadap request bersamaan. **PROPOSED:** atomic conditional update (`UPDATE accounts SET balance = balance - :amount WHERE id = :id AND balance >= :amount`, gagal bila 0 baris) atau `SELECT ... FOR UPDATE`; pada transfer, kunci kedua rekening dalam urutan `id` yang konsisten untuk mengurangi risiko deadlock (APPROVED, DEC-023). Locking dilakukan oleh Accounts posting service.
-- Rekonsiliasi menghitung ulang saldo dari ledger dan membandingkannya dengan `accounts.balance`.
-- Ledger entries bersifat append-only: tidak di-update dan tidak dihapus.
+- Rekonsiliasi menghitung ulang saldo dari ledger dan membandingkannya dengan `accounts.balance`. Pemeriksaan memakai invariant query ledger ↔ sumber yang juga dijalankan integration test (DEC-046).
+- Ledger entries bersifat append-only: tidak di-update dan tidak dihapus. Ditegakkan trigger `BEFORE UPDATE OR DELETE` yang menolak perubahan (DEC-046).
 - Setiap ledger entry memiliki `effective_at`, yaitu waktu pergerakan saldo tersebut berlaku. Saldo historis pada waktu T = jumlah entry dengan `effective_at` ≤ T (DEC-025). Penetapan (APPROVED, DEC-041): entry transaksi = `occurred_at` transaksi; kedua entry transfer = `occurred_at` transfer; entry reversal = waktu reversal dibuat.
 - `occurred_at` tidak boleh melewati waktu server saat request diproses; transaksi backdated diizinkan. Validasi dilakukan di backend, bukan dengan CHECK berbasis `now()` (DEC-044).
 - Tiga timestamp dibedakan (DEC-041): `occurred_at` = waktu kejadian menurut pengguna; `effective_at` = waktu efektif untuk saldo historis; `created_at` = waktu pencatatan ke sistem.
@@ -121,7 +121,7 @@ Penamaan kolom database memakai `snake_case`; mapping ke nama field API mengikut
 
 - Saat rekening dibuat dengan saldo awal > 0, sistem menulis satu ledger entry `entry_type = OPENING_BALANCE`, `source_type = ACCOUNT_OPENING`, `direction = CREDIT`, `amount` = saldo awal, `effective_at` = `accounts.created_at`. Saldo awal Rp0 tidak menghasilkan ledger entry.
 - Pembuatan rekening, opening balance entry, dan inisialisasi `accounts.balance` dilakukan dalam satu database transaction.
-- Constraint (PROPOSED):
+- Constraint (APPROVED, DEC-046):
   - Partial unique index `(account_id) WHERE entry_type = 'OPENING_BALANCE'`: maksimal satu opening balance per rekening.
   - Check: entry `OPENING_BALANCE` wajib `source_type = ACCOUNT_OPENING`, `direction = CREDIT`, dan `transaction_id`, `transfer_id`, `reversal_id` kosong.
   - Composite foreign key `(account_id, user_id, currency_code)` → `accounts` memastikan entry terhubung dengan rekening pemiliknya dan ber-currency sama (DEC-045).
@@ -165,11 +165,12 @@ Penamaan kolom database memakai `snake_case`; mapping ke nama field API mengikut
 
 - `transactions.category_id` `NOT NULL`. Tabel `transactions` hanya berisi income/expense, sehingga constraint ini tidak mengenai transfer maupun opening balance.
 - `transfers` tidak memiliki kolom kategori. `ledger_entries` tidak memiliki kolom kategori, sehingga tidak ada `NOT NULL` kategori pada ledger.
-- Tipe kategori harus sama dengan `transactions.type`. **PROPOSED:** composite foreign key `(category_id, type)` → `categories(id, type)` dengan unique `(id, type)` pada `categories`, sehingga database menolak ketidakcocokan tipe.
-- Kategori sistem "Lainnya" tersedia satu untuk income dan satu untuk expense, dikenali lewat `categories.system_key` (PROPOSED: `OTHER_INCOME`, `OTHER_EXPENSE`; unique). Keduanya dibuat oleh seed.
-- "Lainnya" tidak dapat dihapus (berlaku untuk semua system category) dan tidak dapat disembunyikan. Penolakan hide ditegakkan di service; penegakan di database (misalnya trigger pada `hidden_categories`) diputuskan saat finalisasi schema.
+- Tipe kategori harus sama dengan `transactions.type`. Ditegakkan composite foreign key `(category_id, type)` → `categories(id, type)` dengan unique `(id, type)` pada `categories`, sehingga database menolak ketidakcocokan tipe (APPROVED, DEC-046).
+- Kategori sistem "Lainnya" tersedia satu untuk income dan satu untuk expense, dikenali lewat `categories.system_key` (`OTHER_INCOME`, `OTHER_EXPENSE`). Setiap system category memiliki `system_key` unik; seed melakukan upsert berdasarkan `system_key` dan dijalankan di semua environment, termasuk produksi (DEC-046).
+- "Lainnya" tidak dapat dihapus (berlaku untuk semua system category) dan tidak dapat disembunyikan. Penolakan hide ditegakkan di service dan diuji integration test, tanpa trigger database (DEC-046).
 - Kategori tersembunyi atau soft-deleted ditolak untuk transaksi baru dan untuk edit kategori (DEC-024), tetapi transaksi lama tetap mereferensikannya.
 - Ownership kategori: system category (`user_id` kosong) atau milik pengguna yang sama. Composite FK `(category_id, user_id)` tidak dapat dipakai untuk system category, sehingga ownership kategori divalidasi di service.
+- Nama kategori (DEC-046): unik tanpa membedakan huruf besar-kecil per pengguna per `type` di antara kategori yang belum dihapus (partial unique), dan antar system category per `type`. Nama kategori pengguna yang sama dengan system category bertipe sama ditolak service dengan `CATEGORY_NAME_TAKEN`.
 
 ## Deletion (APPROVED, DEC-012)
 
@@ -185,13 +186,15 @@ Category atau account yang sudah dipakai transaksi tetap dapat direferensikan se
 
 Soft delete rekening (APPROVED, DEC-032):
 - Saldo diperiksa dari `accounts.balance`. Soft delete tidak menghapus ledger entries, dan ledger rekening tersebut tetap ikut rekonsiliasi.
-- Rekening soft-deleted tidak menerima posting ledger baru, termasuk transfer masuk, reversal, dan transfer reversal.
+- Rekening soft-deleted tidak menerima posting ledger baru, termasuk transfer masuk, reversal, dan transfer reversal. Pelanggaran dikembalikan sebagai `ACCOUNT_NOT_ACTIVE` (DEC-046).
+- CHECK `deleted_at IS NULL OR balance = 0` membuat database menolak rekening soft-deleted dengan saldo selain nol (DEC-046).
 - Aman terhadap concurrency (PROPOSED): soft delete memakai atomic conditional update `UPDATE accounts SET deleted_at = now() WHERE id = :id AND user_id = :userId AND deleted_at IS NULL AND balance = 0`; posting service memeriksa `deleted_at IS NULL` pada baris rekening yang sudah dikunci. Keduanya bertemu di row lock yang sama.
 - Saldo dikosongkan hanya lewat transaksi finansial normal (expense atau transfer), bukan dengan mengubah `accounts.balance` langsung.
 
 ## Authentication data (APPROVED, DEC-009)
 
 - Password disimpan sebagai hash Argon2id.
+- Email dinormalisasi (`trim` + huruf kecil) oleh backend sebelum disimpan dan dicari; database menjaga unique dan CHECK bentuk ternormalisasi (DEC-046).
 - Session token dan auth token disimpan sebagai hash, bukan nilai mentah.
 - Session memiliki idle expiry (7 hari, diperpanjang oleh aktivitas) dan absolute expiry (30 hari sejak dibuat); idle expiry tidak boleh melewati absolute expiry.
 - Password reset mencabut seluruh session aktif pengguna dalam transaksi yang sama dengan penggantian password.

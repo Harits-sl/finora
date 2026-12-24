@@ -59,7 +59,8 @@ Setiap halaman mendefinisikan:
 - Kategori dan rekening hanya menampilkan data milik pengguna yang tersedia (tidak disembunyikan, tidak dihapus).
 - Kategori wajib pada form pemasukan dan pengeluaran, dan pilihan kategori difilter sesuai tipe transaksi. "Lainnya" boleh menjadi default; validasi akhir tetap di server (DEC-040).
 - Form transfer tidak memiliki field kategori.
-- Transaksi lama yang kategorinya sudah disembunyikan atau dihapus tetap menampilkan nama kategori tersebut.
+- Transaksi dan transfer lama yang kategori atau rekeningnya sudah disembunyikan atau dihapus tetap menampilkan namanya. Data yang dihapus diberi label teks "(dihapus)", bukan hanya warna (DEC-046).
+- Nama kategori yang sudah dipakai (`CATEGORY_NAME_TAKEN`) ditampilkan sebagai pesan pada field nama, termasuk bila bentrok dengan kategori bawaan (DEC-046).
 - Saldo tidak cukup ditampilkan sebagai pesan yang jelas, termasuk saldo tersedia saat ini.
 - Nilai enum dari API (misalnya `EXPENSE`, `E_WALLET`, `DARK`) tidak pernah ditampilkan langsung; UI selalu menampilkan label bahasa Indonesia (DEC-042).
 - Form tambah dan edit rekening memuat pilihan tipe: Tunai (`CASH`), Bank (`BANK`), Dompet digital (`E_WALLET`), Lainnya (`OTHER`). Label ditampilkan dalam bahasa Indonesia dan didampingi ikon; nilai enum tidak ditampilkan ke pengguna (DEC-038).
@@ -69,6 +70,7 @@ Setiap halaman mendefinisikan:
 - Aksi hapus rekening (DEC-032): bila saldo bukan nol, jelaskan bahwa saldo harus dikosongkan lebih dulu dan tawarkan jalan pintas ke form transfer atau pengeluaran. Bila respons API berisi `ACCOUNT_BALANCE_NOT_ZERO`, tampilkan penjelasan yang sama. Pemeriksaan di klien hanya untuk umpan balik cepat; server tetap menentukan.
 - Konfirmasi hapus rekening menjelaskan bahwa riwayat tetap tersimpan dan rekening tidak bisa dipakai untuk transaksi baru.
 - Rekening yang sudah dihapus tidak muncul di pilihan rekening pada form transaksi dan transfer.
+- Bila pembatalan ditolak dengan `ACCOUNT_NOT_ACTIVE`, jelaskan bahwa rekening terkait sudah dihapus sehingga transaksi tidak dapat dibatalkan (DEC-046).
 - Riwayat saldo rekening dapat memuat saldo historis negatif akibat transaksi yang dicatat mundur. Tampilkan apa adanya dengan tanda minus, bukan hanya dengan warna (DEC-041).
 
 ## Pembatalan dan koreksi transaksi

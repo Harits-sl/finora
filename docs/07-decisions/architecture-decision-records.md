@@ -462,7 +462,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 - **Catatan database:** constraint harus membedakan transaksi bisnis dari jenis ledger entry. `NOT NULL` berlaku pada `transactions.category_id` (tabel yang hanya berisi income/expense), bukan pada `ledger_entries`, `transfers`, atau opening balance yang memang tidak memiliki kategori.
 - **Konsekuensi:**
   - `ledger_entries` tidak memiliki kolom kategori; breakdown kategori dihitung dari `transactions` (DEC-025).
-  - "Lainnya" perlu penanda di `categories` agar dapat dikenali tanpa bergantung pada nama (PROPOSED: `system_key`).
+  - "Lainnya" perlu penanda di `categories` agar dapat dikenali tanpa bergantung pada nama (PROPOSED: `system_key`; APPROVED lewat DEC-046).
   - Kategori soft-deleted atau tersembunyi yang masih direferensikan transaksi lama tetap ditampilkan pada transaksi tersebut.
   - Error code untuk pelanggaran aturan ini masih PROPOSED; status HTTP-nya mengikuti DEC-027.
 
@@ -670,8 +670,8 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   | Tabel | Unique constraint |
   |---|---|
   | `accounts` | `(id, user_id, currency_code)` |
-  | `transactions` | `(id, user_id, currency_code)` |
-  | `transfers` | `(id, user_id, currency_code)` |
+  | `transactions` | `(id, user_id, currency_code)` dan `(id, user_id)` |
+  | `transfers` | `(id, user_id, currency_code)` dan `(id, user_id)` |
   | `reversals` | `(id, user_id)` |
 
 - **Keputusan — composite foreign key:**
@@ -710,6 +710,36 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - Karena `accounts.currency_code` menjadi bagian kunci yang direferensikan, currency rekening tidak dapat diubah selama ada transaksi, transfer, atau ledger entry yang merujuknya (aksi `ON UPDATE` default `NO ACTION` menolak perubahan).
   - FK dengan kolom nullable (`transaction_id`, `transfer_id`, `reversal_id`) hanya diperiksa bila kolom sumbernya terisi (`MATCH SIMPLE`, default PostgreSQL); kewajiban terisi dijaga CHECK constraint DEC-043.
   - Final Pre-Migration Audit: temuan M7 (kebijakan `ON DELETE`) tertutup.
+- **Amandemen (APPROVED 23 Desember 2026, Schema & Constraint Catalog P-13):** PostgreSQL mewajibkan target FK berupa unique dengan kolom yang sama persis. FK `reversals` memakai `(transaction_id, user_id)` dan `(transfer_id, user_id)`, sehingga `transactions` dan `transfers` juga memiliki unique `(id, user_id)`, di samping unique tiga kolom untuk FK dari `ledger_entries`.
+
+### DEC-046 — Schema & Constraint Catalog
+
+- **Status:** APPROVED
+- **Tanggal:** 23 Desember 2026
+- **Konteks:** Final Pre-Migration Audit menyisakan temuan sedang M1–M5 dan M8–M10. Usulan penyelesaiannya dikumpulkan di `04-database/schema-constraint-catalog.md` sebagai P-01 sampai P-19 dan disetujui sebagai satu paket. P-13 dicatat sebagai amandemen DEC-045.
+- **Keputusan:**
+  - **P-01:** FK non-finansial juga `ON DELETE RESTRICT`; penghapusan akun pengguna tidak ada di MVP.
+  - **P-02:** `currency_code` bertipe `char(3)` dengan CHECK `^[A-Z]{3}$`, default `IDR`.
+  - **P-03:** CHECK `btrim(...) <> ''` untuk `users.display_name`, `accounts.name`, `categories.name`, `reversals.reason`. Batas panjang divalidasi DTO.
+  - **P-04 (M1):** index dibuat bila dipakai query atau sudah tercakup unique/index yang diawali kolom FK; tidak ada index khusus pemeriksaan `RESTRICT` karena tabel induk finansial tidak di-hard delete. Daftar index ada di catalog.
+  - **P-05 (M8):** `updated_at` pada `users`, `accounts`, `categories`, `transactions`, `user_settings`. Update lewat raw SQL wajib mengisinya dengan referensi waktu request (DEC-044).
+  - **P-06 (M10):** backend menormalisasi email (`trim` + huruf kecil); database memakai `UNIQUE (email)` dan CHECK `email = lower(btrim(email))`.
+  - **P-07:** CHECK `sessions.idle_expires_at <= absolute_expires_at`.
+  - **P-08:** CHECK `accounts.deleted_at IS NULL OR balance = 0`.
+  - **P-09:** composite FK `transactions (category_id, type)` → `categories (id, type)` dengan unique `(id, type)` pada `categories`.
+  - **P-10 (M3):** setiap system category memiliki `system_key` unik (CHECK: wajib untuk system category, kosong untuk kategori pengguna). Seed melakukan upsert berdasarkan `system_key` dan dijalankan di semua environment, termasuk produksi. Daftar seed awal (14 kategori) ada di catalog.
+  - **P-11 (M4):** nama kategori pengguna unik per pengguna per `type` tanpa membedakan huruf besar-kecil di antara kategori yang belum dihapus; nama system category unik per `type`; nama kategori pengguna yang sama dengan system category bertipe sama ditolak service. Error code `CATEGORY_NAME_TAKEN`.
+  - **P-12:** aturan `hidden_categories` (hanya system category, bukan "Lainnya") ditegakkan service, tanpa trigger.
+  - **P-13:** unique `(id, user_id)` tambahan pada `transactions` dan `transfers` (amandemen DEC-045).
+  - **P-14:** pada `ledger_entries`: partial unique `(account_id) WHERE entry_type = 'OPENING_BALANCE'`; unique `transaction_id`, `(transfer_id, direction)`, `(reversal_id, direction)`; index `(account_id, effective_at, id)`.
+  - **P-15:** trigger `BEFORE UPDATE OR DELETE` pada `ledger_entries` yang selalu menolak perubahan.
+  - **P-16:** CHECK `char_length(idempotency_keys.key) BETWEEN 1 AND 255`.
+  - **P-17 (M2):** invariant query SQL ledger ↔ sumber dijalankan integration test setelah setiap skenario finansial dan dipakai ulang oleh rekonsiliasi. Tidak ada deferred constraint trigger untuk MVP.
+  - **P-18 (M5):** respons transaksi memuat `account` dan `category`, respons transfer memuat `fromAccount` dan `toAccount`, masing-masing `{ id, name, deleted }`, termasuk untuk data yang sudah di-soft delete. Penamaan final mengikuti DEC-028.
+  - **P-19 (M9):** error code `ACCOUNT_NOT_ACTIVE` untuk setiap operasi finansial yang menyentuh rekening soft-deleted milik pengguna, termasuk reversal. Status HTTP mengikuti DEC-027.
+- **Konsekuensi:**
+  - Temuan sedang M1–M10 Final Pre-Migration Audit tertutup (M6 oleh DEC-044, M7 oleh DEC-045).
+  - CHECK, index parsial, expression index, dan trigger tidak dapat dinyatakan sepenuhnya di Prisma schema. Spike Prisma 7 + PostgreSQL 18 wajib memastikan konstruksi tersebut dapat dibuat dan tidak dihapus migration berikutnya, sebelum migration pertama ditulis. Bila spike menemukan konstruksi yang tidak dapat dipakai, penggantinya diputuskan pengguna.
 
 ---
 

@@ -99,6 +99,8 @@ Response error memakai media type `application/problem+json`.
 | 400/422 | `CATEGORY_TYPE_MISMATCH` | Tipe kategori tidak sama dengan tipe transaksi (DEC-040) | PROPOSED; status HTTP OPEN (DEC-027) |
 | 400/422 | `CATEGORY_NOT_AVAILABLE` | Kategori tersembunyi atau soft-deleted dipakai untuk transaksi baru atau edit (DEC-040) | PROPOSED; status HTTP OPEN (DEC-027) |
 | 400/422 | `CATEGORY_NOT_HIDEABLE` | Upaya menyembunyikan kategori sistem "Lainnya" (DEC-040) | PROPOSED; status HTTP OPEN (DEC-027) |
+| 409/422 | `CATEGORY_NAME_TAKEN` | Nama kategori sudah dipakai kategori pengguna aktif atau system category bertipe sama | APPROVED (DEC-046); status HTTP OPEN (DEC-027) |
+| 400/422 | `ACCOUNT_NOT_ACTIVE` | Operasi finansial menyentuh rekening yang sudah di-soft delete, termasuk reversal | APPROVED (DEC-046); status HTTP OPEN (DEC-027) |
 | 400/422 | `CURRENCY_MISMATCH` | Currency account/transfer tidak sama | Status HTTP OPEN (DEC-027) |
 | 429 | `RATE_LIMITED` | Terlalu banyak request | PROPOSED |
 | 500 | `INTERNAL_ERROR` | Kesalahan tak terduga | PROPOSED |

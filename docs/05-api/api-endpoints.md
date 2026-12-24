@@ -204,7 +204,7 @@ Kategori adalah bagian dari domain Transactions.
 
 ### POST / PATCH / DELETE `/api/v1/categories[/{id}]`
 
-- Hanya untuk user-created category. `name` wajib dan unik per pengguna per `type`.
+- Hanya untuk user-created category. `name` wajib (di-`trim`), unik per pengguna per `type` tanpa membedakan huruf besar-kecil di antara kategori yang belum dihapus, dan tidak boleh sama dengan nama system category bertipe sama. Pelanggaran → `CATEGORY_NAME_TAKEN` (DEC-046).
 - PATCH/DELETE pada system category ditolak.
 - DELETE = soft delete; transaksi lama tetap mereferensikan kategori tersebut.
 
@@ -231,7 +231,9 @@ Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakuk
     {
       "id": "0193f1a3-0a22-7c30-9d4f-5b6c7d8e9fa0",
       "accountId": "0193f1a2-8d11-7b20-8c3e-4a5b6c7d8e9f",
+      "account": { "id": "0193f1a2-8d11-7b20-8c3e-4a5b6c7d8e9f", "name": "Rekening Utama", "deleted": false },
       "categoryId": "0193f1a1-1111-7000-8000-000000000001",
+      "category": { "id": "0193f1a1-1111-7000-8000-000000000001", "name": "Makanan & Minuman", "deleted": false },
       "type": "EXPENSE",
       "amount": "50000.0000",
       "currencyCode": "IDR",
@@ -247,6 +249,8 @@ Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakuk
 
 `reversal` berisi `{ id, reason, createdAt }` bila transaksi sudah direversal.
 
+`account` dan `category` berisi `{ id, name, deleted }`, termasuk bila rekening atau kategori sudah di-soft delete (`deleted: true`), agar riwayat tetap menampilkan namanya. Kategori tersembunyi tetap `deleted: false`. Apakah `accountId` dan `categoryId` dipertahankan di samping objek ringkasan diputuskan bersama DEC-028 (DEC-046).
+
 ### POST `/api/v1/transactions`
 
 - **Header:** `Idempotency-Key` (wajib, DEC-033).
@@ -254,7 +258,7 @@ Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakuk
 - **Validasi:**
   - `amount` > 0; arah ditentukan `type`.
   - `occurredAt` yang melewati waktu server saat request diproses ditolak dengan `400 VALIDATION_ERROR` pada field `occurredAt`. Perbandingan berdasarkan instant waktu; tanggal mundur diizinkan, termasuk sebelum rekening dibuat (DEC-041, DEC-044).
-  - `accountId` milik pengguna dan aktif.
+  - `accountId` milik pengguna dan aktif; rekening yang sudah dihapus ditolak dengan `ACCOUNT_NOT_ACTIVE` (DEC-046).
   - `categoryId` wajib; `null` atau tidak ada ditolak dengan `400 VALIDATION_ERROR` (DEC-040).
   - `categoryId` harus system category atau milik pengguna, tidak tersembunyi, dan tidak soft-deleted (error code PROPOSED: `CATEGORY_NOT_AVAILABLE`); kategori milik pengguna lain dikembalikan sebagai `404`.
   - Tipe kategori harus sama dengan `type` (error code PROPOSED: `CATEGORY_TYPE_MISMATCH`).
@@ -275,7 +279,7 @@ Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakuk
 
 - **Request:** `reason` (wajib, tidak kosong). Waktu reversal tidak diterima dari pengguna; field waktu apa pun ditolak dengan `400 VALIDATION_ERROR` (DEC-044).
 - **Perilaku:** waktu reversal = waktu server request ini, dipakai untuk `createdAt` reversal dan `effectiveAt` entry `REVERSAL`. Membuat satu baris `reversals` (dengan `transactionId`) dan satu ledger entry `REVERSAL` yang membalik arah entry asli (`INCOME` → `DEBIT`, `EXPENSE` → `CREDIT`), lalu memperbarui saldo secara atomik (DEC-043). Ditolak bila saldo akan menjadi negatif.
-- **Response 201:** objek reversal. **Error:** `409 ALREADY_REVERSED`, `404`, `INSUFFICIENT_BALANCE`.
+- **Response 201:** objek reversal. **Error:** `409 ALREADY_REVERSED`, `404`, `INSUFFICIENT_BALANCE`, `ACCOUNT_NOT_ACTIVE` bila rekening transaksi sudah dihapus (DEC-046).
 - Tidak memakai `Idempotency-Key`; retry setelah berhasil menghasilkan `409 ALREADY_REVERSED` (DEC-033).
 
 ---
@@ -288,20 +292,21 @@ Dilayani modul Transactions, bukan modul tersendiri; path `/api/v1/transfers` te
 
 - **Header:** `Idempotency-Key` (wajib, DEC-010, DEC-033).
 - **Request:** `fromAccountId`, `toAccountId`, `amount`, `occurredAt` (opsional; aturan sama dengan transaksi, DEC-044), `note`. Transfer tidak memiliki kategori; `categoryId` tidak diterima (DEC-040).
-- **Validasi:** kedua rekening milik pengguna, aktif, berbeda, dan ber-currency sama; `amount` > 0; saldo aktual saat ini di rekening sumber mencukupi, berapa pun `occurredAt`-nya (DEC-041).
+- **Validasi:** kedua rekening milik pengguna, aktif (rekening yang sudah dihapus → `ACCOUNT_NOT_ACTIVE`, DEC-046), berbeda, dan ber-currency sama; `amount` > 0; saldo aktual saat ini di rekening sumber mencukupi, berapa pun `occurredAt`-nya (DEC-041).
 - **Perilaku:** transfer + dua ledger entries (keduanya `effectiveAt` = `occurredAt` transfer, DEC-041) + pembaruan dua saldo dalam satu database transaction.
 - **Response 201:** objek transfer. Retry dengan key dan payload sama me-replay respons pertama (status dan body); payload berbeda → `409 IDEMPOTENCY_KEY_REUSED` (DEC-033).
-- **Error:** `400`, `404`, `INSUFFICIENT_BALANCE`, `CURRENCY_MISMATCH`, `409 IDEMPOTENCY_KEY_REUSED`.
+- **Error:** `400`, `404`, `INSUFFICIENT_BALANCE`, `CURRENCY_MISMATCH`, `ACCOUNT_NOT_ACTIVE`, `409 IDEMPOTENCY_KEY_REUSED`.
 
 ### GET `/api/v1/transfers`, GET `/api/v1/transfers/{id}`
 
 - Transfer milik pengguna, dipaginasi, ordering `createdAt DESC, id DESC`.
+- Setiap item memuat `fromAccount` dan `toAccount` berisi `{ id, name, deleted }`, termasuk rekening yang sudah di-soft delete (DEC-046).
 
 ### POST `/api/v1/transfers/{id}/reversal`
 
 - **Request:** `reason` (wajib). Waktu reversal tidak diterima dari pengguna (DEC-044).
 - **Perilaku:** waktu reversal = waktu server request ini. Membuat satu baris `reversals` (dengan `transferId`) dan dua ledger entry `REVERSAL` yang merujuk `reversal_id` yang sama: `CREDIT` pada rekening asal dan `DEBIT` pada rekening tujuan, dalam satu batch atomik (DEC-043). Ditolak bila saldo rekening tujuan tidak cukup untuk didebit.
-- **Error:** `409 ALREADY_REVERSED`, `404`, `INSUFFICIENT_BALANCE`.
+- **Error:** `409 ALREADY_REVERSED`, `404`, `INSUFFICIENT_BALANCE`, `ACCOUNT_NOT_ACTIVE` bila salah satu rekening sudah dihapus (DEC-046).
 - Tidak memakai `Idempotency-Key`; retry setelah berhasil menghasilkan `409 ALREADY_REVERSED` (DEC-033).
 
 ---

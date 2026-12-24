@@ -78,6 +78,7 @@ erDiagram
       string system_key
       string icon
       timestamptz created_at
+      timestamptz updated_at
       timestamptz deleted_at
     }
     HIDDEN_CATEGORIES {
@@ -146,6 +147,7 @@ erDiagram
     USER_SETTINGS {
       uuid user_id PK
       string theme
+      timestamptz updated_at
     }
 ```
 
@@ -167,7 +169,7 @@ erDiagram
 | USERS → IDEMPOTENCY_KEYS | 1 ke banyak | Unique `(user_id, operation, key)`; `resource_id` tidak berupa FK karena dapat merujuk account, transaksi, atau transfer (DEC-033) |
 | USERS → USER_SETTINGS | 1 ke 0..1 | `user_id` sekaligus primary key |
 
-**Konsistensi lintas pengguna dan currency (APPROVED, DEC-045):** relasi ACCOUNTS → TRANSACTIONS/TRANSFERS/LEDGER_ENTRIES dan TRANSACTIONS/TRANSFERS → LEDGER_ENTRIES memakai composite FK `(…_id, user_id, currency_code)`; relasi ke REVERSALS dan REVERSALS → LEDGER_ENTRIES memakai `(…_id, user_id)`. Semua FK finansial `ON DELETE RESTRICT`. Relasi kategori dan `idempotency_keys.resource_id` divalidasi service. Rincian di `database-design.md`.
+**Konsistensi lintas pengguna dan currency (APPROVED, DEC-045):** relasi ACCOUNTS → TRANSACTIONS/TRANSFERS/LEDGER_ENTRIES dan TRANSACTIONS/TRANSFERS → LEDGER_ENTRIES memakai composite FK `(…_id, user_id, currency_code)`; relasi ke REVERSALS dan REVERSALS → LEDGER_ENTRIES memakai `(…_id, user_id)`. Semua FK finansial `ON DELETE RESTRICT`. Relasi kategori dan `idempotency_keys.resource_id` divalidasi service. Rincian di `database-design.md`; katalog constraint dan index lengkap di `schema-constraint-catalog.md` (DEC-046).
 
 ## Catatan
 

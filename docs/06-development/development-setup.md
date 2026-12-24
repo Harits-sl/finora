@@ -24,7 +24,7 @@ Stack sudah APPROVED (DEC-007), tetapi repository belum dibuat dan tooling belum
 2. Install Node.js 24 dan dependency workspace.
 3. Salin `.env.example` menjadi `.env` lokal; jangan commit secret.
 4. Jalankan PostgreSQL 18 lokal. Versi di bawah 18 tidak didukung karena `uuidv7()` baru tersedia di PostgreSQL 18 (DEC-031).
-5. Jalankan Prisma migration dan seed (termasuk system categories dan "Lainnya" untuk income dan expense, DEC-040).
+5. Jalankan Prisma migration dan seed (termasuk system categories dan "Lainnya" untuk income dan expense, DEC-040). Seed melakukan upsert berdasarkan `system_key`, aman dijalankan ulang, dan juga dijalankan di produksi (DEC-046).
 6. Jalankan `apps/api` dan `apps/web` sebagai dua proses terpisah.
 7. Jalankan lint, type check, build, dan test.
 

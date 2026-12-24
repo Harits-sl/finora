@@ -35,6 +35,14 @@ Pedoman penulisan kode lintas aplikasi di monorepo FINORA (DEC-007). Aturan tool
 - Composite FK tidak menggantikan validasi service: ownership tetap diperiksa di service agar error yang dikembalikan jelas (`404`, `CURRENCY_MISMATCH`), bukan pelanggaran constraint mentah.
 - Test integrasi: insert lintas pengguna dan lintas currency ditolak database; penghapusan baris induk finansial ditolak; perubahan `accounts.currency_code` yang direferensikan ditolak.
 
+## Schema dan migration (DEC-046)
+
+- Constraint dan index mengikuti `docs/04-database/schema-constraint-catalog.md`.
+- CHECK, index parsial, expression index, dan trigger yang tidak dapat dinyatakan di Prisma schema ditulis manual di SQL migration (`prisma migrate dev --create-only`). Spike Prisma 7 memastikan konstruksi ini tidak dihapus migration berikutnya.
+- Update lewat raw SQL wajib mengisi `updated_at` dengan referensi waktu request (DEC-044).
+- Email dinormalisasi (`trim` + huruf kecil) di satu fungsi bersama sebelum disimpan dan dicari.
+- Seed system categories melakukan upsert berdasarkan `system_key` dan aman dijalankan ulang.
+
 ## Idempotency (DEC-033)
 
 - `POST /accounts`, `POST /transactions`, dan `POST /transfers` wajib memakai `Idempotency-Key`. Reversal dan `PATCH` tidak.
@@ -88,7 +96,7 @@ Pedoman penulisan kode lintas aplikasi di monorepo FINORA (DEC-007). Aturan tool
 - Kategori transaksi (DEC-040):
   - `transactions.category_id` wajib; jangan menerapkan `NOT NULL` kategori pada `ledger_entries` atau `transfers`.
   - Validasi di backend: kategori system atau milik pengguna, tidak tersembunyi, tidak soft-deleted, dan tipenya sama dengan `type` transaksi. Berlaku untuk create dan edit (DEC-024).
-  - Kenali "Lainnya" dari penanda (`system_key`, PROPOSED), bukan dari nama. Tolak hide dan delete untuk "Lainnya".
+  - Kenali "Lainnya" dari penanda (`system_key`, DEC-046), bukan dari nama. Tolak hide dan delete untuk "Lainnya".
   - Test: income dengan kategori expense ditolak; kategori tersembunyi/soft-deleted ditolak untuk transaksi baru; transaksi lama tetap mereferensikan kategori yang dihapus; "Lainnya" tidak dapat disembunyikan.
 - Soft delete rekening (DEC-032):
   - Periksa saldo dari `accounts.balance` dalam operasi yang aman terhadap concurrency (atomic conditional update atau row lock); tolak dengan `ACCOUNT_BALANCE_NOT_ZERO` bila bukan nol.
@@ -111,6 +119,8 @@ Wajib menguji:
 - Idempotency pembuatan rekening, transaksi, dan transfer (DEC-033).
 - Concurrency pada pembaruan saldo.
 - Constraint reversal (tidak dapat direversal dua kali).
+- Invariant query ledger ↔ sumber setelah setiap skenario finansial (DEC-046).
+- Constraint database dari Schema & Constraint Catalog: setiap CHECK, unique, dan trigger append-only benar-benar menolak data yang melanggar (DEC-046).
 
 Perilaku spesifik PostgreSQL diuji dengan integration test terhadap PostgreSQL, bukan mock. Jangan membuat test yang hanya meniru implementasi tanpa memverifikasi behavior.
 
