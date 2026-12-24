@@ -61,6 +61,7 @@ Agar tidak ada definisi ganda, setiap topik punya satu dokumen pemilik. Dokumen 
 | Zona waktu | `users.timezone` (WIB/WITA/WIT, default `Asia/Jakarta`); periode = tanggal lokal, rentang setengah terbuka; minggu mulai Senin | DEC-037 |
 | Penamaan field | JSON dan Prisma `camelCase`, database `snake_case` lewat `@map`; boolean `is…`; relasi di response sebagai objek ringkasan | DEC-028 |
 | Status HTTP error | 400 input salah, 404 tidak ada/bukan milik, 409 bentrok, 422 business rule; perilaku klien dari `code` | DEC-027 |
+| Tooling | pnpm workspaces, ESLint + Prettier, Vitest, Playwright (nanti), Docker Compose `postgres:18`, GitHub Actions | DEC-036 |
 | Nilai enum | UPPER_SNAKE_CASE di PostgreSQL, Prisma, dan JSON API, tanpa mapping | DEC-042 |
 | Kategori transaksi | Wajib untuk income/expense dengan tipe cocok; "Lainnya" selalu tersedia; transfer dan opening balance tanpa kategori | DEC-014, DEC-040 |
 | Hapus rekening | Soft delete hanya untuk saldo nol; selain itu `ACCOUNT_BALANCE_NOT_ZERO` | DEC-032 |
@@ -73,6 +74,6 @@ Agar tidak ada definisi ganda, setiap topik punya satu dokumen pemilik. Dokumen 
 | API | REST `/api/v1`, OpenAPI, RFC 9457 | DEC-018 |
 | Desain | Light/dark, collapsible sidebar, Inter, `#2684FF` / `#1769D2` / `#39D98A` | DEC-004, DEC-005, DEC-020 |
 | AI Assistant | Post-MVP | DEC-006 |
-| Keputusan terbuka | DEC-034, DEC-036, DEC-039 | ADR Bagian 2 |
+| Keputusan terbuka | DEC-034, DEC-039 | ADR Bagian 2 |
 
 **Tanggal snapshot:** 20 Desember 2026.

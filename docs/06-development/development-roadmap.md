@@ -16,7 +16,8 @@ Dokumen ini menyusun **urutan kerja** yang disarankan, bukan komitmen tanggal. I
 | Keputusan yang memengaruhi API contract: DEC-027, DEC-028, DEC-029, DEC-035 | APPROVED 24 Desember 2026 |
 | Finalisasi Implementation Blueprint | Belum |
 | Finalisasi database schema (Prisma) dan API contract | Belum |
-| Keputusan tooling: DEC-034, DEC-036 | Belum |
+| Keputusan tooling: DEC-036 | APPROVED 24 Desember 2026 |
+| Penyedia email: DEC-034 (dibutuhkan sebelum Phase 2 Authentication) | Belum |
 
 Coding fitur tidak dimulai sebelum keputusan dan dokumen yang menjadi dependensinya cukup matang.
 

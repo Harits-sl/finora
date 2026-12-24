@@ -2,7 +2,7 @@
 
 ## Tujuan dan ruang lingkup
 
-Pedoman penulisan kode lintas aplikasi di monorepo FINORA (DEC-007). Aturan tooling (formatter, linter, test framework) menunggu DEC-036.
+Pedoman penulisan kode lintas aplikasi di monorepo FINORA (DEC-007). Tooling mengikuti DEC-036: ESLint (typescript-eslint), Prettier, Vitest, TypeScript `strict`.
 
 ## Prinsip umum
 
@@ -134,7 +134,7 @@ Perilaku spesifik PostgreSQL diuji dengan integration test terhadap PostgreSQL, 
 ## Quality gates
 
 Sebelum merge:
-- Lint dan formatter lulus (tooling mengikuti DEC-036).
+- ESLint dan Prettier lulus (DEC-036); CI GitHub Actions menegakkan seluruh quality gate.
 - Type check dan build lulus.
 - Test relevan lulus.
 - Migration diperiksa.

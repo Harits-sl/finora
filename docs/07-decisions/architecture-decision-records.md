@@ -74,7 +74,8 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - Node.js 24, TypeScript, Prisma ORM 7, PostgreSQL, deployment ke VPS.
 - **Aturan:** satu repository; satu PostgreSQL database; dua aplikasi dengan proses runtime terpisah; business logic hanya di NestJS; frontend tidak mengakses Prisma/PostgreSQL secara langsung; tanpa microservices untuk MVP; Redis bukan dependency wajib MVP; tidak menambah infrastruktur atau dependency tanpa kebutuhan nyata.
 - **Versi PostgreSQL:** PostgreSQL 18 (DEC-031).
-- **Belum ditetapkan:** tooling monorepo, package manager, dan test framework (DEC-036), penyedia email (DEC-034).
+- **Ditetapkan kemudian:** tooling monorepo, package manager, dan test framework (DEC-036).
+- **Belum ditetapkan:** penyedia email (DEC-034).
 
 ### DEC-008 — Ruang lingkup MVP
 
@@ -860,6 +861,31 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - Tidak ada daftar fitur terbatas untuk akun belum terverifikasi, karena akun tersebut tidak dapat login.
   - Akun yang didaftarkan dengan email orang lain tidak dapat dipakai; pemilik email dapat mengambil alih lewat password reset.
 
+### DEC-036 — Tooling monorepo, package manager, dan testing
+
+- **Status:** APPROVED
+- **Tanggal:** 24 Desember 2026
+- **Konteks:** Phase 1 membutuhkan keputusan tooling. Prinsip: tool tambahan seminimal mungkin (Project Final Rules §3).
+- **Keputusan:**
+
+  | Aspek | Keputusan |
+  |---|---|
+  | Package manager | pnpm workspaces; versi dikunci lewat field `packageManager` |
+  | Task runner | Tidak ada (tanpa Turborepo/Nx); script pnpm (`pnpm -r`, `--filter`) |
+  | TypeScript | Mode `strict`; `tsconfig` dasar bersama di root |
+  | Lint dan format | ESLint (typescript-eslint) dan Prettier |
+  | Unit dan integration test | Vitest untuk seluruh monorepo; plugin SWC untuk decorator NestJS |
+  | Test komponen frontend | Vitest + Testing Library |
+  | E2E | Playwright, dipasang saat alur UI pertama selesai |
+  | PostgreSQL lokal dan test | Docker Compose dengan `postgres:18`; database `finora_dev` dan `finora_test`; skema test dibangun dengan `prisma migrate reset`/`deploy` (tanpa `db push`, DEC-046) |
+  | CI | GitHub Actions dengan service container `postgres:18`: install, lint, typecheck, test unit dan integration, build, cek migration tanpa drift |
+  | Git hooks | Tidak dipakai di MVP; CI yang menegakkan |
+
+- **Konsekuensi:**
+  - pnpm dipasang terpisah dari Node.js 24.
+  - Kombinasi Vitest + SWC dengan decorator NestJS diverifikasi di awal Phase 1; bila gagal, penggantinya diputuskan pengguna.
+  - Tanpa task runner, build tidak di-cache; task runner dapat ditambahkan kelak bila build menjadi lambat.
+
 ---
 
 ## Bagian 2 — Keputusan OPEN
@@ -870,11 +896,6 @@ Entri berikut belum diputuskan. Dokumen lain wajib merujuk nomor DEC terkait dan
 
 - **Status:** OPEN
 - **Pertanyaan:** Layanan email untuk verifikasi email dan password reset.
-
-### DEC-036 — Tooling monorepo, package manager, dan testing
-
-- **Status:** OPEN
-- **Pertanyaan:** Package manager dan workspace tool, test framework unit/integration/e2e, cara menjalankan PostgreSQL untuk integration test, linter/formatter, dan CI.
 
 ### DEC-039 — Model bisnis dan metrik produk
 

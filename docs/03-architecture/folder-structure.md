@@ -29,11 +29,15 @@ finora/
 ├── docs/
 ├── CLAUDE.md
 ├── .env.example
-├── package.json
+├── .github/workflows/        # CI GitHub Actions (DEC-036)
+├── docker-compose.yml        # PostgreSQL 18 lokal dan test (DEC-036)
+├── package.json              # field packageManager (pnpm)
+├── pnpm-workspace.yaml
+├── tsconfig.base.json        # TypeScript strict bersama
 └── README.md
 ```
 
-File workspace (misalnya konfigurasi package manager) mengikuti DEC-036.
+File workspace mengikuti DEC-036: pnpm workspaces tanpa task runner, ESLint dan Prettier, Vitest.
 
 ## `apps/api` (PROPOSED)
 
@@ -75,4 +79,4 @@ apps/web/
 
 ## Catatan
 
-Struktur internal difinalkan bersama Implementation Blueprint dan DEC-036.
+Struktur internal difinalkan bersama Implementation Blueprint (tooling: DEC-036).

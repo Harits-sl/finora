@@ -23,7 +23,11 @@ Dokumen ini mencatat technology stack FINORA yang sudah disetujui beserta aturan
 | Authentication | Session cookie, Argon2id, CSRF protection, rate limiting | APPROVED (DEC-009) |
 | Cache/queue | Tidak ada; Redis bukan dependency wajib MVP | APPROVED |
 | Deployment | VPS | APPROVED |
-| Package manager, workspace tool, test framework, lint/format, CI | — | OPEN (DEC-036) |
+| Package manager dan workspace | pnpm workspaces, tanpa task runner | APPROVED (DEC-036) |
+| Lint dan format | ESLint (typescript-eslint), Prettier | APPROVED (DEC-036) |
+| Test | Vitest (unit, integration, komponen dengan Testing Library); Playwright untuk E2E saat alur UI pertama selesai | APPROVED (DEC-036) |
+| PostgreSQL lokal dan test | Docker Compose `postgres:18` | APPROVED (DEC-036) |
+| CI | GitHub Actions dengan service container `postgres:18` | APPROVED (DEC-036) |
 | Email delivery | — | OPEN (DEC-034) |
 
 ## Aturan arsitektur
