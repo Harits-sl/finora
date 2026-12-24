@@ -101,7 +101,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 
 ### GET `/api/v1/auth/me`
 
-- **Response 200:** objek user aktif.
+- **Response 200:** objek user aktif, termasuk `timezone` (DEC-037).
 
 ### POST `/api/v1/auth/password/forgot`
 
@@ -221,7 +221,7 @@ Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakuk
 
 ### GET `/api/v1/transactions`
 
-- **Filter:** `dateFrom`, `dateTo` (terhadap `occurredAt`), `type`, `accountId`, `categoryId`, `search` (pada `note`).
+- **Filter:** `dateFrom`, `dateTo` (tanggal lokal menurut zona pengguna, terhadap `occurredAt`; DEC-037), `type`, `accountId`, `categoryId`, `search` (pada `note`).
 - **Ordering:** `occurredAt DESC, createdAt DESC, id DESC` (DEC-029).
 - **Validasi:** `dateFrom` ≤ `dateTo`; `accountId` dan `categoryId` milik/tersedia bagi pengguna.
 
@@ -315,7 +315,7 @@ Dilayani modul Transactions, bukan modul tersendiri; path `/api/v1/transfers` te
 
 ### GET `/api/v1/dashboard/summary`
 
-- **Query:** `dateFrom`, `dateTo`.
+- **Query:** `dateFrom`, `dateTo` (tanggal lokal `YYYY-MM-DD` menurut `users.timezone`, DEC-037).
 - **Perhitungan:** wajib memakai canonical business calculations di `../03-architecture/module-architecture.md`.
   - `totalIncome`, `totalExpense`, `netCashflow`: perhitungan aktivitas transaksi; transaksi yang sudah di-reverse tidak dihitung (DEC-025).
   - `totalBalance`: saldo saat ini dari `accounts.balance`, bukan saldo pada `dateTo`.
@@ -341,7 +341,7 @@ Dilayani modul Transactions, bukan modul tersendiri; path `/api/v1/transfers` te
 
 ### GET `/api/v1/reports/cashflow`
 
-- **Query:** `dateFrom`, `dateTo` (wajib), `granularity` (`DAILY`/`WEEKLY`/`MONTHLY`; nilai PROPOSED, penulisan mengikuti DEC-042), `accountId` (opsional).
+- **Query:** `dateFrom`, `dateTo` (wajib), `granularity` (`DAILY`/`WEEKLY`/`MONTHLY`; nilai PROPOSED, penulisan mengikuti DEC-042; pengelompokan menurut zona pengguna, minggu dimulai Senin, DEC-037), `accountId` (opsional).
 - **Response:** deret waktu `income`, `expense`, dan `net` per interval. Angka harus identik dengan Dashboard untuk periode yang sama.
 - **Perhitungan:** aktivitas transaksi berdasarkan `occurredAt`; transaksi yang sudah di-reverse dikeluarkan dari interval aslinya dan reversal tidak muncul di interval mana pun (DEC-025). Hasil periode lampau dapat berubah bila ada reversal baru.
 - Laporan ini bukan laporan saldo: `net` tidak harus sama dengan perubahan saldo rekening pada interval yang sama.
@@ -359,7 +359,7 @@ Dilayani modul Transactions, bukan modul tersendiri; path `/api/v1/transfers` te
 ### GET / PATCH `/api/v1/settings`
 
 - Selalu beroperasi pada pengaturan pengguna aktif.
-- **Field:** `theme` (`LIGHT`/`DARK`). Timezone mengikuti DEC-037.
+- **Field:** `theme` (`LIGHT`/`DARK`) dan `timezone` (`Asia/Jakarta`/`Asia/Makassar`/`Asia/Jayapura`; disimpan di `users.timezone`, DEC-037). Nilai lain ditolak dengan `400 VALIDATION_ERROR`.
 
 ```json
 { "data": { "theme": "DARK" } }

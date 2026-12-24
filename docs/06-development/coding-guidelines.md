@@ -61,7 +61,9 @@ Pedoman penulisan kode lintas aplikasi di monorepo FINORA (DEC-007). Aturan tool
 - Ambil **satu** referensi waktu server per request (misalnya di awal use case) dan pakai nilai itu untuk validasi `occurredAt`, nilai default `occurredAt`, `reversals.created_at`, dan `effective_at` entry `REVERSAL`. Jangan memanggil `new Date()` atau `now()` berulang dalam satu operasi.
 - Bandingkan instant waktu, bukan string tanggal lokal. Tolak `occurredAt` yang melewati referensi waktu request.
 - Jangan memakai CHECK constraint berbasis `now()`.
-- Simpan semua waktu sebagai `TIMESTAMPTZ`; konversi ke zona waktu pengguna hanya untuk tampilan.
+- Simpan semua waktu sebagai `TIMESTAMPTZ`; konversi ke zona waktu pengguna hanya untuk tampilan dan batas periode.
+- Batas periode (DEC-037) dihitung oleh **satu** fungsi canonical di backend dari tanggal lokal dan `users.timezone` menjadi `[start, end)`. Dashboard dan Reports wajib memakai fungsi yang sama. Query memakai `occurred_at >= :start AND occurred_at < :end`; pengelompokan memakai `AT TIME ZONE :tz`; minggu dimulai Senin.
+- Test batas periode: transaksi 00.30 WIB tanggal 1 masuk periode tanggal 1, bukan hari sebelumnya; hasil berbeda sesuai WIB, WITA, dan WIT.
 - Test: `occurredAt` masa depan ditolak untuk income, expense, dan transfer; tanpa `occurredAt` terisi waktu server; backdated diterima; reversal menolak input waktu; `reversals.created_at` sama dengan `effective_at` entry `REVERSAL`.
 
 ## Enum (DEC-042)

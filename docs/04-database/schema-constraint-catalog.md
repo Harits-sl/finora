@@ -34,6 +34,8 @@ Status dokumen: **APPROVED (DEC-046)**. Kelayakan teknisnya sudah dibuktikan spi
 | UNIQUE | `email` | APPROVED (DEC-046, P-06, M10) |
 | CHECK | `email = lower(btrim(email))` | APPROVED (DEC-046, P-06, M10) |
 | CHECK | `btrim(display_name) <> ''` | APPROVED (DEC-046, P-03) |
+| Kolom | `timezone text NOT NULL DEFAULT 'Asia/Jakarta'` | APPROVED (DEC-037) |
+| CHECK | `timezone IN ('Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura')` | APPROVED (DEC-037) |
 
 **M10 — email tanpa membedakan huruf besar-kecil.** Keputusan: backend menormalisasi email (`trim` + huruf kecil) sebelum menyimpan dan sebelum mencari, lalu database memakai unique biasa ditambah CHECK yang menjamin nilai sudah ternormalisasi. Hasilnya setara dengan unique `lower(email)`, tetapi bisa dinyatakan langsung di Prisma (`@unique`), tanpa expression index dan tanpa extension `citext`.
 
@@ -183,7 +185,6 @@ Unique P-14 menjamin jumlah entry per sumber: satu entry per transaksi, dua per 
 |---|---|---|
 | PK | `user_id`, sekaligus FK → `users(id)` | APPROVED (pengecualian DEC-031) |
 | Kolom | `updated_at timestamptz NOT NULL` | APPROVED (DEC-046, P-05) |
-| Kolom | `timezone` | Bergantung DEC-037 |
 
 ## M2 — Konsistensi ledger dengan sumbernya
 
@@ -309,4 +310,4 @@ Seluruh item APPROVED 23 Desember 2026 sebagai satu paket (DEC-046; P-13 sebagai
 Masih terbuka di luar dokumen ini:
 - Sub-keputusan DEC-033: penyimpanan respons error bisnis final.
 - Nilai `idempotency_keys.operation`, pemilik tabel `idempotency_keys`, dan `400 VALIDATION_ERROR` untuk header yang hilang (PROPOSED di DEC-033).
-- DEC-027 (status HTTP error bisnis), DEC-028 (penamaan field), DEC-037 (zona waktu).
+- DEC-027 (status HTTP error bisnis), DEC-028 (penamaan field).

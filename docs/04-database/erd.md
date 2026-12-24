@@ -36,6 +36,7 @@ erDiagram
       string display_name
       string password_hash
       timestamptz email_verified_at
+      string timezone
       timestamptz created_at
       timestamptz updated_at
     }

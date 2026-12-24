@@ -43,6 +43,7 @@ Konvensi tipe:
 | `display_name` | string | ya | Nama tampilan |
 | `password_hash` | string | ya | Argon2id; tidak pernah dikembalikan ke klien |
 | `email_verified_at` | timestamptz | tidak | Kosong bila belum terverifikasi (DEC-035) |
+| `timezone` | string | ya | Nama zona IANA; default `Asia/Jakarta`; CHECK nilai `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`. Dasar tampilan waktu dan batas periode (DEC-037) |
 | `created_at` | timestamptz | ya | — |
 | `updated_at` | timestamptz | ya | — |
 
@@ -211,7 +212,6 @@ Constraint: `UNIQUE (user_id, operation, key)`; CHECK `char_length(key) BETWEEN 
 |---|---|---|---|
 | `user_id` | uuid (PK, FK → `users.id`) | ya | Satu baris per pengguna |
 | `theme` | enum `LIGHT` \| `DARK` | ya | DEC-004 |
-| `timezone` | string | — | Bergantung DEC-037 |
 | `updated_at` | timestamptz | ya | DEC-046 |
 
 Primary key memakai `user_id` (relasi 1 ke 0..1 dengan `users`), bukan UUID v7 baru, sehingga tidak memakai `uuidv7()`. Pengecualian ini dicatat sesuai aturan primary key (DEC-031).

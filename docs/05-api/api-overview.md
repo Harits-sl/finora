@@ -21,7 +21,7 @@ Dokumen ini menetapkan konvensi lintas endpoint untuk kontrak antara `apps/web` 
 | Pagination | Page-based |
 | Ordering | Stable ordering `createdAt DESC`, lalu `id DESC`. Pengecualian (DEC-029): transaksi, transfer, dan `recentTransactions` memakai `occurredAt DESC, createdAt DESC, id DESC`; ledger per rekening memakai `effectiveAt DESC, createdAt DESC, id DESC`. Tidak ada parameter `sort` di MVP |
 | Error | RFC 9457 Problem Details + `code` internal yang stabil + `errors` untuk validasi field |
-| Format tanggal | ISO 8601. Timestamp dikirim sebagai instant dengan offset atau `Z`; server membandingkan berdasarkan instant, bukan string tanggal lokal (DEC-044) |
+| Format tanggal | ISO 8601. Timestamp dikirim sebagai instant dengan offset atau `Z`; server membandingkan berdasarkan instant, bukan string tanggal lokal (DEC-044). Parameter periode `dateFrom`/`dateTo` berupa tanggal lokal `YYYY-MM-DD` menurut `users.timezone`, rentang `[dateFrom 00:00, (dateTo + 1 hari) 00:00)` (DEC-037) |
 | Nilai enum | UPPER_SNAKE_CASE di request dan response, sama dengan database (DEC-042) |
 | Breaking changes | Ditangani eksplisit dan terdokumentasi |
 

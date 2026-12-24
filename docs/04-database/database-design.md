@@ -17,7 +17,7 @@ Status: aturan bertanda APPROVED bersumber dari Project Final Rules dan ADR. Str
 | Saldo | Hybrid Stored Balance + Ledger | DEC-011 |
 | Tipe rekening | Enum `CASH`, `BANK`, `E_WALLET`, `OTHER`; semua tipe tunduk pada aturan saldo aktual tidak negatif; kartu kredit tidak didukung di MVP | DEC-038 |
 | Pembatalan | Reversal; tidak ada penghapusan langsung data finansial | DEC-012 |
-| Waktu | Semua timestamp disimpan sebagai PostgreSQL `TIMESTAMPTZ` (instant waktu); zona waktu tampilan mengikuti pengaturan pengguna; batas periode mengikuti DEC-037 | DEC-044 |
+| Waktu | Semua timestamp disimpan sebagai PostgreSQL `TIMESTAMPTZ` (instant waktu); zona waktu tampilan dan batas periode memakai `users.timezone` (default `Asia/Jakarta`; WIB/WITA/WIT) | DEC-044, DEC-037 |
 
 Penamaan kolom database memakai `snake_case`; mapping ke nama field API mengikuti DEC-028. Nilai enum ditulis UPPER_SNAKE_CASE, sama di database, Prisma, dan JSON API (APPROVED, DEC-042).
 

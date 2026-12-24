@@ -51,7 +51,7 @@ Setiap halaman mendefinisikan:
 - Pesan error ditampilkan di dekat field terkait berdasarkan `errors` pada response RFC 9457, dengan bahasa yang menjelaskan cara memperbaikinya.
 - Nominal ditampilkan dalam format IDR locale Indonesia; nominal selalu diisi positif, arah uang ditentukan oleh tipe transaksi.
 - Input tanggal transaksi dan transfer (DEC-044): default "sekarang"; bila pengguna tidak mengubahnya, `occurredAt` tidak dikirim dan server memakai waktu server. Tanggal di masa depan tidak dapat dipilih; tanggal mundur boleh. Bila server tetap menolak, tampilkan pesan pada field tanggal.
-- Waktu ditampilkan dalam zona waktu pengaturan pengguna (DEC-044; pengaturan dan default-nya mengikuti DEC-037).
+- Waktu ditampilkan dalam zona waktu pengguna (DEC-044), default WIB (`Asia/Jakarta`). Bila Settings dibangun, pilihan zona ditampilkan sebagai WIB, WITA, dan WIT, bukan nama IANA (DEC-037).
 - Form pembatalan (reversal) tidak memiliki input tanggal; waktu pembatalan ditentukan server.
 - Nominal dari API berupa string empat desimal (DEC-030). Tampilan IDR boleh tanpa desimal (misalnya Rp150.000), tetapi formatting hanya untuk tampilan dan tidak mengubah nilai sumber.
 - Frontend tidak menghitung uang dengan JavaScript `number`. Total dan saldo yang ditampilkan berasal dari API.

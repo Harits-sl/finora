@@ -58,6 +58,7 @@ Agar tidak ada definisi ganda, setiap topik punya satu dokumen pemilik. Dokumen 
 | Ownership di database | Composite FK `(…_id, user_id, currency_code)` / `(…_id, user_id)` pada tabel finansial; `ON DELETE RESTRICT` | DEC-045 |
 | Schema & constraint | Katalog constraint dan index seluruh tabel MVP (`04-database/schema-constraint-catalog.md`) | DEC-046 |
 | Urutan daftar | Transaksi dan transfer `occurredAt DESC, createdAt DESC, id DESC`; ledger `effectiveAt DESC, createdAt DESC, id DESC`; lainnya `createdAt DESC, id DESC` | DEC-029 |
+| Zona waktu | `users.timezone` (WIB/WITA/WIT, default `Asia/Jakarta`); periode = tanggal lokal, rentang setengah terbuka; minggu mulai Senin | DEC-037 |
 | Nilai enum | UPPER_SNAKE_CASE di PostgreSQL, Prisma, dan JSON API, tanpa mapping | DEC-042 |
 | Kategori transaksi | Wajib untuk income/expense dengan tipe cocok; "Lainnya" selalu tersedia; transfer dan opening balance tanpa kategori | DEC-014, DEC-040 |
 | Hapus rekening | Soft delete hanya untuk saldo nol; selain itu `ACCOUNT_BALANCE_NOT_ZERO` | DEC-032 |
@@ -70,6 +71,6 @@ Agar tidak ada definisi ganda, setiap topik punya satu dokumen pemilik. Dokumen 
 | API | REST `/api/v1`, OpenAPI, RFC 9457 | DEC-018 |
 | Desain | Light/dark, collapsible sidebar, Inter, `#2684FF` / `#1769D2` / `#39D98A` | DEC-004, DEC-005, DEC-020 |
 | AI Assistant | Post-MVP | DEC-006 |
-| Keputusan terbuka | DEC-027, DEC-028, DEC-034 sampai DEC-037, DEC-039 | ADR Bagian 2 |
+| Keputusan terbuka | DEC-027, DEC-028, DEC-034 sampai DEC-036, DEC-039 | ADR Bagian 2 |
 
 **Tanggal snapshot:** 20 Desember 2026.

@@ -765,6 +765,30 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - Index catalog DEC-046 disesuaikan: `transactions (user_id, occurred_at DESC, created_at DESC, id DESC)` menggantikan `(user_id, created_at DESC, id DESC)` dan `(user_id, occurred_at)`; `transactions (account_id, occurred_at DESC, created_at DESC, id DESC)` menggantikan `(account_id, created_at DESC, id DESC)`; `transfers (user_id, occurred_at DESC, created_at DESC, id DESC)` menggantikan `(user_id, created_at DESC, id DESC)`; `transfers (from_account_id, occurred_at DESC, created_at DESC, id DESC)` dan `(to_account_id, occurred_at DESC, created_at DESC, id DESC)` menggantikan index satu kolom; `ledger_entries (account_id, effective_at, created_at, id)` menggantikan `(account_id, effective_at, id)` dan `(account_id, created_at DESC, id DESC)`.
   - Pagination berbasis halaman dapat bergeser bila transaksi bertanggal mundur dicatat saat pengguna sedang membuka halaman berikutnya. Diterima untuk MVP; hal yang sama juga terjadi dengan urutan `createdAt`.
 
+### DEC-037 — Zona waktu pengguna dan batas periode
+
+- **Status:** APPROVED
+- **Tanggal:** 24 Desember 2026
+- **Konteks:** Waktu disimpan sebagai instant (DEC-044). Periode Dashboard dan Reports berupa tanggal lokal, sehingga perlu zona waktu untuk mengubahnya menjadi rentang instant. Indonesia memiliki tiga zona waktu, dan Dashboard (Core) membutuhkan zona waktu walaupun Settings hanya Optional MVP.
+- **Keputusan:**
+
+  | Aspek | Keputusan |
+  |---|---|
+  | Lokasi | Kolom `users.timezone`, bukan `user_settings` |
+  | Format | Nama zona IANA |
+  | Nilai MVP | `Asia/Jakarta` (WIB), `Asia/Makassar` (WITA), `Asia/Jayapura` (WIT), dijaga CHECK; perluasan lewat migration |
+  | Default | `Asia/Jakarta` saat registrasi, tanpa deteksi otomatis dari browser |
+  | Perubahan | Lewat `PATCH /settings` bila Settings dibangun; tanpa Settings semua pengguna memakai `Asia/Jakarta` |
+  | Batas periode | `dateFrom`/`dateTo` adalah tanggal lokal (`YYYY-MM-DD`) menurut zona pengguna; rentang setengah terbuka `[dateFrom 00:00, (dateTo + 1 hari) 00:00)` |
+  | Zona acuan | Zona pengguna saat laporan diminta; mengganti zona menghitung ulang laporan lama dengan zona baru |
+  | Awal minggu | Senin (ISO 8601) untuk granularity `WEEKLY` |
+  | Implementasi | Satu fungsi canonical di backend mengubah tanggal lokal menjadi instant awal dan akhir. Query memakai `occurred_at >= :start AND occurred_at < :end`; pengelompokan per hari, minggu, atau bulan memakai `AT TIME ZONE :tz` |
+
+- **Konsekuensi:**
+  - `user_settings` tidak memiliki kolom `timezone`.
+  - Zona waktu tampilan (DEC-044) memakai `users.timezone`.
+  - Pengguna di luar ketiga zona Indonesia belum dapat memilih zonanya di MVP.
+
 ---
 
 ## Bagian 2 — Keputusan OPEN
@@ -797,12 +821,6 @@ Entri berikut belum diputuskan. Dokumen lain wajib merujuk nomor DEC terkait dan
 
 - **Status:** OPEN
 - **Pertanyaan:** Package manager dan workspace tool, test framework unit/integration/e2e, cara menjalankan PostgreSQL untuk integration test, linter/formatter, dan CI.
-
-### DEC-037 — Zona waktu untuk batas periode
-
-- **Status:** OPEN
-- **Pertanyaan:** Zona waktu yang dipakai untuk batas periode Dashboard/Reports, serta penyimpanan dan nilai default pengaturan zona waktu pengguna. DEC-044 sudah menetapkan bahwa zona waktu tampilan mengikuti pengaturan pengguna. Settings MVP minimal hanya mencakup theme preference.
-- **Rekomendasi (PROPOSED):** Default `Asia/Jakarta` untuk MVP, disimpan per pengguna agar siap dikembangkan.
 
 ### DEC-039 — Model bisnis dan metrik produk
 
