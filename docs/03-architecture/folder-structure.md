@@ -78,7 +78,7 @@ Pola isi modul (DEC-047): controller (HTTP concerns saja), service (business rul
 apps/web/
 └── src/
     ├── app/                   # routing Next.js dan app shell
-    ├── features/              # UI per domain: dashboard, transactions, accounts, ...
+    ├── features/              # UI per domain: auth, dashboard, transactions, accounts, ...
     ├── components/            # komponen UI bersama; ui/ berisi komponen shadcn/ui (DEC-051)
     ├── lib/                   # API client berbasis packages/contracts (api.ts, endpoint per domain seperti auth-api.ts)
     └── styles/                # design tokens (Tailwind v4 `@theme`, DEC-051)

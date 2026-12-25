@@ -48,7 +48,7 @@ Setiap halaman mendefinisikan:
 
 - Label field eksplisit; jangan mengandalkan placeholder sebagai label.
 - Validasi di klien hanya untuk umpan balik cepat dan **selalu** diulang di server (lihat `../05-api/api-overview.md`). Frontend tidak menjalankan business rule sebagai sumber kebenaran.
-- Pesan error ditampilkan di dekat field terkait berdasarkan `errors` pada response RFC 9457, dengan bahasa yang menjelaskan cara memperbaikinya.
+- Pesan error ditampilkan di dekat field terkait berdasarkan nama field pada `errors` di response RFC 9457, dengan bahasa yang menjelaskan cara memperbaikinya. Teksnya ditentukan frontend dari `code` dan nama field; pesan bahasa Inggris dari API tidak ditampilkan (DEC-053).
 - Nominal ditampilkan dalam format IDR locale Indonesia; nominal selalu diisi positif, arah uang ditentukan oleh tipe transaksi.
 - Input tanggal transaksi dan transfer (DEC-044): default "sekarang"; bila pengguna tidak mengubahnya, `occurredAt` tidak dikirim dan server memakai waktu server. Tanggal di masa depan tidak dapat dipilih; tanggal mundur boleh. Bila server tetap menolak, tampilkan pesan pada field tanggal.
 - Waktu ditampilkan dalam zona waktu pengguna (DEC-044), default WIB (`Asia/Jakarta`). Bila Settings dibangun, pilihan zona ditampilkan sebagai WIB, WITA, dan WIT, bukan nama IANA (DEC-037).

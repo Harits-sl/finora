@@ -1,12 +1,12 @@
-import type {
-  ConfirmEmailVerificationRequest as ConfirmEmailVerificationRequestContract,
-  ResendEmailVerificationRequest as ResendEmailVerificationRequestContract,
+import {
+  EMAIL_MAX_LENGTH,
+  type ConfirmEmailVerificationRequest as ConfirmEmailVerificationRequestContract,
+  type ResendEmailVerificationRequest as ResendEmailVerificationRequestContract,
 } from '@finora/contracts';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { normalizeEmail } from './normalize.js';
-import { EMAIL_MAX_LENGTH } from './register.request.js';
 
 /** `POST /auth/email-verification/confirm`. Isi token diperiksa service dengan pesan generik. */
 export class ConfirmEmailVerificationRequest implements ConfirmEmailVerificationRequestContract {

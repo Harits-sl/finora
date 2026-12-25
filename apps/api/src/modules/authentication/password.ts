@@ -1,10 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { argon2id, hash, verify } from 'argon2';
 
-// Kebijakan password (IB-10, DEC-047): panjang saja, tanpa aturan komposisi.
-export const PASSWORD_MIN_LENGTH = 12;
-export const PASSWORD_MAX_LENGTH = 128;
-
 // Parameter minimum OWASP (IB-11). Hash menyimpan parameternya sendiri, sehingga hash lama tetap
 // dapat diverifikasi bila nilai ini dinaikkan setelah diukur ulang di VPS.
 const ARGON2_OPTIONS = {

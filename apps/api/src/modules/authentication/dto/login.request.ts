@@ -1,10 +1,12 @@
-import type { LoginRequest as LoginRequestContract } from '@finora/contracts';
+import {
+  EMAIL_MAX_LENGTH,
+  PASSWORD_MAX_LENGTH,
+  type LoginRequest as LoginRequestContract,
+} from '@finora/contracts';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
-import { PASSWORD_MAX_LENGTH } from '../password.js';
 import { normalizeEmail } from './normalize.js';
-import { EMAIL_MAX_LENGTH } from './register.request.js';
 
 /**
  * `POST /auth/login`. Hanya batas atas yang diperiksa: kebijakan panjang minimum berlaku saat

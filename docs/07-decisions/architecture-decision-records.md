@@ -1046,7 +1046,20 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 - **Konsekuensi:**
   - Tidak ada dependency form atau data fetching di Phase 2.
   - `apps/web` di server membutuhkan `API_INTERNAL_URL` (IB-29) untuk proteksi halaman, tidak hanya untuk `rewrites` development.
-- **Implementasi:** sudah: 2.8 fondasi UI, 2.9 API client (`apps/web/src/lib/api.ts` dan `auth-api.ts`; `apps/web` memakai `@finora/contracts` sebagai paket workspace). Belum: 2.10–2.12.
+- **Implementasi:** sudah: 2.8 fondasi UI, 2.9 API client (`apps/web/src/lib/api.ts` dan `auth-api.ts`; `apps/web` memakai `@finora/contracts` sebagai paket workspace), 2.10 halaman auth (`apps/web/src/app/(auth)/`, komponen di `src/features/auth/`; teks error mengikuti DEC-053). Belum: 2.11–2.12.
+
+### DEC-053 — Sumber teks error di UI
+
+- **Status:** APPROVED, IMPLEMENTED (halaman Authentication, tahap 2.10)
+- **Tanggal:** 26 Desember 2026
+- **Konteks:** Pesan `detail` dan `errors` dari API berbahasa Inggris (bawaan class-validator dan `ApiException`), sedangkan UI FINORA berbahasa Indonesia. Perlu ditetapkan dari mana teks error yang dilihat pengguna berasal.
+- **Keputusan:**
+  - Teks error di UI ditentukan oleh `apps/web` dari `code` dan nama field pada `errors`. Pesan dari API hanya untuk developer dan tidak ditampilkan ke pengguna.
+  - Setiap field memiliki satu pesan server yang mencakup semua aturan server untuk field tersebut; validasi cepat di klien memberi pesan yang lebih spesifik.
+  - Batas field yang dipakai kedua sisi (panjang email, password, nama tampilan) berada di `packages/contracts` dan dipakai DTO API serta validasi form, sehingga hanya ada satu sumber angka.
+  - Error field yang tidak dikenal form tidak dibuang diam-diam, tetapi ditampilkan sebagai pesan umum.
+- **Alternatif:** pesan bahasa Indonesia di DTO dan service API, lalu ditampilkan apa adanya. Ditolak karena teks UI bercampur di API dan menyulitkan bahasa lain atau klien mobile Post-MVP.
+- **Konsekuensi:** menambah aturan pada DEC-052 ("error field diambil dari `errors` server"): yang diambil adalah nama field-nya, bukan teksnya. Pesan API tidak perlu diterjemahkan.
 
 ---
 

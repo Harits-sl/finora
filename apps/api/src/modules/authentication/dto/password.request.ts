@@ -1,14 +1,15 @@
-import type {
-  ForgotPasswordRequest as ForgotPasswordRequestContract,
-  ResetPasswordRequest as ResetPasswordRequestContract,
-  ChangePasswordRequest as ChangePasswordRequestContract,
+import {
+  EMAIL_MAX_LENGTH,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  type ChangePasswordRequest as ChangePasswordRequestContract,
+  type ForgotPasswordRequest as ForgotPasswordRequestContract,
+  type ResetPasswordRequest as ResetPasswordRequestContract,
 } from '@finora/contracts';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsNotEmpty, IsString, Length, MaxLength } from 'class-validator';
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../password.js';
 import { normalizeEmail } from './normalize.js';
-import { EMAIL_MAX_LENGTH } from './register.request.js';
 
 /** `POST /auth/password/forgot`. */
 export class ForgotPasswordRequest implements ForgotPasswordRequestContract {

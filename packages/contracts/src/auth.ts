@@ -11,6 +11,15 @@ export const CSRF_COOKIE_NAME = 'finora_csrf';
 /** Header tempat frontend mengirim token CSRF pada `POST`, `PUT`, `PATCH`, dan `DELETE`. */
 export const CSRF_HEADER_NAME = 'X-CSRF-Token';
 
+/** Batas field Authentication, dipakai validasi DTO API dan validasi cepat di form web. */
+/** Email maksimal 254 karakter (RFC 5321, DEC-050). */
+export const EMAIL_MAX_LENGTH = 254;
+/** Kebijakan password IB-10: panjang saja, tanpa aturan komposisi, tidak sama dengan email. */
+export const PASSWORD_MIN_LENGTH = 12;
+export const PASSWORD_MAX_LENGTH = 128;
+/** `displayName` 1–100 karakter setelah `trim` (DEC-050). */
+export const DISPLAY_NAME_MAX_LENGTH = 100;
+
 /** `POST /auth/register` → `204`. */
 export interface RegisterRequest {
   email: string;
