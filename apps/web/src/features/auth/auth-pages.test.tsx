@@ -215,7 +215,9 @@ describe('Registrasi', () => {
     type('Password', 'rahasia-panjang-sekali');
     submit('Daftar');
 
-    expect(await screen.findByRole('heading', { name: 'Cek email Anda' })).toBeDefined();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Cek email Anda' })).toBeDefined();
+    // Judul kartu ikut berganti; form registrasi tidak tampil lagi.
+    expect(screen.queryByRole('heading', { name: 'Daftar' })).toBeNull();
     expect(screen.getByText('budi@example.com')).toBeDefined();
     expect(requests()[0]).toEqual({
       url: '/api/v1/auth/register',

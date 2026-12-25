@@ -42,6 +42,12 @@ Catatan test:
 - Database test diambil dari `TEST_DATABASE_URL`; bila kosong, default-nya `postgresql://finora:finora@localhost:5432/finora_test` sesuai Docker Compose. Integration test email memakai Mailpit (`TEST_SMTP_HOST`, `TEST_SMTP_PORT`, `TEST_MAILPIT_URL`; default `localhost:1025` dan `http://localhost:8025`).
 - Cache Vitest (`node_modules/.vitest-cache`) tidak kedaluwarsa ketika isi `tsconfig` berubah; hapus folder tersebut setelah mengubah opsi compiler.
 
+E2E (Playwright, DEC-036; tahap 2.12):
+- Pasang browser sekali per mesin: `pnpm --filter @finora/web exec playwright install chromium` (sekitar 1 GB di folder cache Playwright pengguna).
+- Jalankan: `pnpm --filter @finora/web test:e2e`. Playwright sendiri membangun lalu menjalankan API di port 4100 (database `finora_test` setelah `migrate deploy` dan seed) dan web hasil `next build` di port 3100, sehingga tidak bentrok dengan server development di 3000/4000, dan hitungan rate limit in-memory selalu mulai dari nol. Docker Compose (PostgreSQL dan Mailpit) harus berjalan.
+- Jangan jalankan bersamaan dengan integration test API: keduanya memakai `finora_test`, dan global setup integration test menghapus schema-nya. Jangan pula bersamaan dengan `next dev` di `apps/web`, karena `next build` menulis folder `.next` yang sama.
+- E2E tidak termasuk `pnpm test` karena membutuhkan Docker, build, dan browser. Spec berada di `apps/web/e2e/`; hasil kegagalan (trace) di `apps/web/test-results/` (diabaikan git).
+
 Komponen UI (DEC-051): tambahkan komponen shadcn/ui dengan `pnpm --filter @finora/web exec shadcn add <nama>`, lalu periksa hasilnya: ganti warna bawaan dengan token DEC-020 (misalnya `text-primary` untuk teks menjadi `text-link`, hover berbasis opacity menjadi token hover). Token didefinisikan di `apps/web/src/styles/globals.css`; test `tokens.test.ts` memastikan nilainya sama dengan `docs/02-design/color-palette.md` dan lolos WCAG AA di kedua tema. `next build` mengunduh font Inter (`next/font/google`), sehingga build membutuhkan akses internet.
 
 Pembersihan session dan token (IB-06): `pnpm --filter @finora/api auth:cleanup` menjalankan `dist/database/cleanup-auth.js` (jalankan `pnpm --filter @finora/api build` lebih dulu). Script menghapus session yang dicabut atau melewati idle timeout, serta token yang sudah dipakai atau kedaluwarsa. Script aman dijalankan berulang kali dan bersamaan dengan API. Di produksi, cron VPS harian menjalankan `node dist/database/cleanup-auth.js` dengan `DATABASE_URL` dari environment proses, misalnya `0 3 * * *`.

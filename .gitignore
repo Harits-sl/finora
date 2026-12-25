@@ -12,3 +12,7 @@ apps/api/src/generated/
 
 *.log
 .DS_Store
+
+# Playwright (E2E)
+test-results/
+playwright-report/

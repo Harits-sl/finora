@@ -39,7 +39,7 @@ Coding fitur tidak dimulai sebelum keputusan dan dokumen yang menjadi dependensi
 
 ## Phase 2 — Authentication (Core MVP)
 
-Backend lebih dulu dengan tahap 2.1–2.7 (DEC-050); UI auth menyusul: library styling sudah diputuskan (Tailwind CSS v4 + shadcn/ui, DEC-051); token DEC-020 yang masih OPEN diputuskan sebelum komponen pertama dipasang.
+Backend lebih dulu dengan tahap 2.1–2.7 (DEC-050); UI auth menyusul: library styling sudah diputuskan (Tailwind CSS v4 + shadcn/ui, DEC-051); token DEC-020 disetujui 25 Desember 2026 sebelum komponen pertama dipasang. Seluruh tahap Phase 2 selesai 26 Desember 2026.
 
 | Tahap | Status |
 |---|---|
@@ -54,7 +54,7 @@ Backend lebih dulu dengan tahap 2.1–2.7 (DEC-050); UI auth menyusul: library s
 | 2.9 API client | Selesai 25 Desember 2026 |
 | 2.10 Halaman auth | Selesai 26 Desember 2026 |
 | 2.11 Area login dan keamanan akun | Selesai 26 Desember 2026 |
-| 2.12 E2E Playwright | Belum |
+| 2.12 E2E Playwright | Selesai 26 Desember 2026 |
 
 - Registrasi, verifikasi email, login, logout, password reset, change password.
 - Session cookie dengan idle/absolute timeout, daftar dan pencabutan session.

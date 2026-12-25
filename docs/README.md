@@ -61,7 +61,7 @@ Agar tidak ada definisi ganda, setiap topik punya satu dokumen pemilik. Dokumen 
 | Zona waktu | `users.timezone` (WIB/WITA/WIT, default `Asia/Jakarta`); periode = tanggal lokal, rentang setengah terbuka; minggu mulai Senin | DEC-037 |
 | Penamaan field | JSON dan Prisma `camelCase`, database `snake_case` lewat `@map`; boolean `is…`; relasi di response sebagai objek ringkasan | DEC-028 |
 | Status HTTP error | 400 input salah, 404 tidak ada/bukan milik, 409 bentrok, 422 business rule; perilaku klien dari `code` | DEC-027 |
-| Tooling | pnpm workspaces, ESLint + Prettier, Vitest, Playwright (nanti), Docker Compose `postgres:18`, GitHub Actions | DEC-036 |
+| Tooling | pnpm workspaces, ESLint + Prettier, Vitest, Playwright (E2E), Docker Compose `postgres:18`, GitHub Actions | DEC-036 |
 | Implementation Blueprint | Topologi same-origin, session, CSRF, password, rate limiting, idempotency, struktur backend, kontrak, konfigurasi | DEC-047 |
 | Dokumen OpenAPI | `/api/v1/docs` dan `/api/v1/docs/openapi.json`, hanya di luar produksi | DEC-048 |
 | Nilai enum | UPPER_SNAKE_CASE di PostgreSQL, Prisma, dan JSON API, tanpa mapping | DEC-042 |

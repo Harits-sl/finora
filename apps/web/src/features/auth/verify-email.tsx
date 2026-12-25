@@ -8,9 +8,8 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { FormAlert, SubmitButton, TextField, takeFragmentToken } from './components';
 import { MESSAGES, SERVER_FIELD_MESSAGES, formErrorsFromApi, type FormErrors } from './messages';
+import { VERIFIED_NOTICE } from './notices';
 import { formText, validateEmail } from './validation';
-
-export const VERIFIED_NOTICE = 'verified';
 
 type State =
   { kind: 'verifying' } | { kind: 'invalid' } | { kind: 'error'; message: string; token: string };

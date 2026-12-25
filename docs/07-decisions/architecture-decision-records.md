@@ -874,7 +874,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 24 Desember 2026
-- **Implementasi:** sudah: pnpm workspaces tanpa task runner, TypeScript strict, ESLint dan Prettier, Vitest (unit dan integration), Docker Compose PostgreSQL 18 dan Mailpit. Belum: CI GitHub Actions (ditunda pengguna) dan Playwright (dipasang saat alur UI pertama selesai).
+- **Implementasi:** sudah: pnpm workspaces tanpa task runner, TypeScript strict, ESLint dan Prettier, Vitest (unit dan integration), Docker Compose PostgreSQL 18 dan Mailpit, Playwright untuk E2E (tahap 2.12, `apps/web/e2e/`, Chromium). Belum: CI GitHub Actions (ditunda pengguna).
 - **Konteks:** Phase 1 membutuhkan keputusan tooling. Prinsip: tool tambahan seminimal mungkin (Project Final Rules §3).
 - **Keputusan:**
 
@@ -986,9 +986,9 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 ### DEC-050 — Rencana dan rincian implementasi Phase 2 (Authentication)
 
-- **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
+- **Status:** IMPLEMENTED (26 Desember 2026)
 - **Tanggal:** 25 Desember 2026
-- **Implementasi:** sudah: backend Authentication tahap 2.1–2.7. Belum: halaman UI auth, didahului keputusan library styling frontend.
+- **Implementasi:** sudah: backend Authentication tahap 2.1–2.7; UI auth tahap 2.8–2.12 menyusul lewat DEC-052.
 - **Konteks:** Phase 2 siap dimulai setelah DEC-034 dan DEC-049. Beberapa rincian belum ditetapkan dokumen mana pun.
 - **Keputusan:**
 
@@ -1005,7 +1005,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 ### DEC-051 — Library styling dan komponen frontend
 
-- **Status:** APPROVED
+- **Status:** IMPLEMENTED (25 Desember 2026, tahap 2.8)
 - **Tanggal:** 25 Desember 2026
 - **Konteks:** DEC-050 mensyaratkan keputusan library styling sebelum halaman UI auth dibuat. `apps/web` belum memakai library styling apa pun. Token desain sebagian sudah APPROVED (DEC-005, DEC-020), sebagian masih OPEN.
 - **Keputusan:**
@@ -1030,7 +1030,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 ### DEC-052 — Rencana UI Authentication (Phase 2 lanjutan)
 
-- **Status:** APPROVED, sebagian IMPLEMENTED
+- **Status:** IMPLEMENTED (26 Desember 2026)
 - **Tanggal:** 25 Desember 2026
 - **Konteks:** Backend Authentication selesai (DEC-050 tahap 2.1–2.7), library styling dan token sudah diputuskan (DEC-051, DEC-020). Halaman UI auth membutuhkan urutan kerja dan beberapa keputusan arsitektur frontend.
 - **Keputusan:**
@@ -1050,11 +1050,11 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
   - App shell 2.11 minimal: top bar berisi logo, menu Beranda dan Keamanan akun, nama pengguna, dan tombol Keluar. Sidebar collapsible beserta drawer di bawah 1024px dibuat di Phase 3 saat menu domain pertama muncul.
   - `/` menjadi beranda sementara di area login sampai Dashboard dibuat (Phase 4).
   - Pemeriksaan session tidak hanya di layout: layout Next.js tidak dirender ulang saat navigasi di klien, sehingga `getCurrentUser()` (di-cache per render) dipanggil di layout dan di setiap halaman terlindungi. Session `401` dari API pada aksi di klien juga mengarahkan ke `/login`.
-- **Implementasi:** sudah: 2.8 fondasi UI, 2.9 API client (`apps/web/src/lib/api.ts` dan `auth-api.ts`; `apps/web` memakai `@finora/contracts` sebagai paket workspace), 2.10 halaman auth (`apps/web/src/app/(auth)/`, komponen di `src/features/auth/`; teks error mengikuti DEC-053), 2.11 area login (`apps/web/src/app/(app)/`, `src/lib/server/current-user.ts`, `src/features/app-shell/` dan `src/features/account-security/`). Belum: 2.12.
+- **Implementasi:** sudah: 2.8 fondasi UI, 2.9 API client (`apps/web/src/lib/api.ts` dan `auth-api.ts`; `apps/web` memakai `@finora/contracts` sebagai paket workspace), 2.10 halaman auth (`apps/web/src/app/(auth)/`, komponen di `src/features/auth/`; teks error mengikuti DEC-053), 2.11 area login (`apps/web/src/app/(app)/`, `src/lib/server/current-user.ts`, `src/features/app-shell/` dan `src/features/account-security/`), 2.12 E2E Playwright (`apps/web/e2e/auth.spec.ts`: registrasi → Mailpit → verifikasi → login → keamanan akun → logout).
 
 ### DEC-053 — Sumber teks error di UI
 
-- **Status:** APPROVED, IMPLEMENTED (halaman Authentication, tahap 2.10)
+- **Status:** IMPLEMENTED (26 Desember 2026, halaman Authentication tahap 2.10)
 - **Tanggal:** 26 Desember 2026
 - **Konteks:** Pesan `detail` dan `errors` dari API berbahasa Inggris (bawaan class-validator dan `ApiException`), sedangkan UI FINORA berbahasa Indonesia. Perlu ditetapkan dari mana teks error yang dilihat pengguna berasal.
 - **Keputusan:**

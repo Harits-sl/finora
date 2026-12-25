@@ -4,7 +4,13 @@ import { authApi } from '@/lib/auth-api';
 import { PASSWORD_MIN_LENGTH } from '@finora/contracts';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
-import { FormAlert, ResendVerificationButton, SubmitButton, TextField } from './components';
+import {
+  AuthCard,
+  FormAlert,
+  ResendVerificationButton,
+  SubmitButton,
+  TextField,
+} from './components';
 import { formErrorsFromApi, type FormErrors } from './messages';
 import {
   compactErrors,
@@ -53,7 +59,7 @@ export function RegisterForm() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <AuthCard title="Daftar" description="Buat akun untuk mulai mengelola keuangan Anda.">
       {errors.form && <FormAlert variant="error">{errors.form}</FormAlert>}
       <form noValidate onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-4">
         <TextField
@@ -85,7 +91,7 @@ export function RegisterForm() {
           Masuk
         </Link>
       </p>
-    </div>
+    </AuthCard>
   );
 }
 
@@ -95,8 +101,7 @@ export function RegisterForm() {
  */
 function CheckEmail({ email }: { email: string }) {
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">Cek email Anda</h2>
+    <AuthCard title="Cek email Anda">
       <p className="text-sm text-muted-foreground">
         Kami mengirim email ke <strong className="text-foreground">{email}</strong>. Buka tautan di
         dalamnya untuk memverifikasi email, lalu masuk. Tautan berlaku 24 jam.
@@ -107,6 +112,6 @@ function CheckEmail({ email }: { email: string }) {
           Kembali ke halaman masuk
         </Link>
       </p>
-    </div>
+    </AuthCard>
   );
 }

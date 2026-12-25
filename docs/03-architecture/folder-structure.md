@@ -76,6 +76,7 @@ Pola isi modul (DEC-047): controller (HTTP concerns saja), service (business rul
 
 ```text
 apps/web/
+├── e2e/                       # test E2E Playwright (DEC-036); dijalankan dengan `test:e2e`
 └── src/
     ├── app/                   # routing Next.js dan app shell
     ├── features/              # UI per domain: auth, dashboard, transactions, accounts, ...

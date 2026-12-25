@@ -7,9 +7,8 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { FormAlert, SubmitButton, TextField, takeFragmentToken } from './components';
 import { SERVER_FIELD_MESSAGES, formErrorsFromApi, type FormErrors } from './messages';
+import { RESET_NOTICE } from './notices';
 import { formText, validateNewPassword } from './validation';
-
-export const RESET_NOTICE = 'password-reset';
 
 /**
  * Token dibaca dari fragment (DEC-050). Password baru yang ditolak tidak memakai token, sehingga
