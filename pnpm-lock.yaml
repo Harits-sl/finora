@@ -114,6 +114,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@finora/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1

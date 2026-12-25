@@ -84,7 +84,7 @@ Response error memakai media type `application/problem+json`.
 | Field yang tidak didefinisikan DTO, termasuk `userId` | Ditolak dengan `400 VALIDATION_ERROR` (`errors.<field>`), bukan dibuang diam-diam |
 | Error tak terduga | `500 INTERNAL_ERROR` dengan `detail` generik; error lengkap hanya dicatat di log server |
 
-Katalog error code (status dan title) berada di `packages/contracts` (`ERROR_DEFINITIONS`), dipakai bersama `apps/api` dan `apps/web`. Header `X-Powered-By` tidak dikirim.
+Katalog error code (status dan title) berada di `packages/contracts` (`ERROR_DEFINITIONS`), dipakai bersama `apps/api` dan `apps/web`. Di `apps/web`, API client (`src/lib/api.ts`) mengubah Problem Details menjadi `ApiError` (`code`, `fieldErrors` dari `errors`, `retryAfterSeconds` dari header `Retry-After`); response di luar kontrak dan kegagalan jaringan menjadi `ApiUnavailableError`. Header `X-Powered-By` tidak dikirim.
 
 Dokumen OpenAPI: Swagger UI `/api/v1/docs` dan JSON `/api/v1/docs/openapi.json`, hanya di luar produksi (DEC-048). Dokumen mendeklarasikan skema keamanan `session` (cookie `finora_session`) dan `csrf` (header `X-CSRF-Token`). Endpoint tulis yang wajib session mencantumkan keduanya dalam satu requirement, karena keduanya wajib. Respons error setiap endpoint didokumentasikan sebagai `application/problem+json`, dikelompokkan per status dengan daftar `code`-nya.
 

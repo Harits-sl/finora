@@ -1030,7 +1030,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 ### DEC-052 — Rencana UI Authentication (Phase 2 lanjutan)
 
-- **Status:** APPROVED
+- **Status:** APPROVED, sebagian IMPLEMENTED
 - **Tanggal:** 25 Desember 2026
 - **Konteks:** Backend Authentication selesai (DEC-050 tahap 2.1–2.7), library styling dan token sudah diputuskan (DEC-051, DEC-020). Halaman UI auth membutuhkan urutan kerja dan beberapa keputusan arsitektur frontend.
 - **Keputusan:**
@@ -1046,6 +1046,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 - **Konsekuensi:**
   - Tidak ada dependency form atau data fetching di Phase 2.
   - `apps/web` di server membutuhkan `API_INTERNAL_URL` (IB-29) untuk proteksi halaman, tidak hanya untuk `rewrites` development.
+- **Implementasi:** sudah: 2.8 fondasi UI, 2.9 API client (`apps/web/src/lib/api.ts` dan `auth-api.ts`; `apps/web` memakai `@finora/contracts` sebagai paket workspace). Belum: 2.10–2.12.
 
 ---
 
