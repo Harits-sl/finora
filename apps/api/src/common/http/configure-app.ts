@@ -2,12 +2,16 @@ import { ValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
+import { CSRF_COOKIE_NAME, CSRF_HEADER_NAME } from '@finora/contracts';
 import type { AppConfig } from '../config/app-config.js';
 import { ProblemDetailsFilter } from '../errors/problem-details.filter.js';
 import { toValidationException } from '../errors/validation-errors.js';
 
 export const API_PREFIX = 'api/v1';
 export const DOCS_PATH = `${API_PREFIX}/docs`;
+/** Nama skema keamanan OpenAPI untuk cookie session dan header CSRF. */
+export const SESSION_SECURITY = 'session';
+export const CSRF_SECURITY = 'csrf';
 
 /**
  * Setup HTTP yang dipakai `main.ts` dan test, agar test memakai konfigurasi yang sama persis.
@@ -36,7 +40,21 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): vo
   if (config.nodeEnv !== 'production') {
     const document = SwaggerModule.createDocument(
       app,
-      new DocumentBuilder().setTitle('FINORA API').setVersion('1').build(),
+      new DocumentBuilder()
+        .setTitle('FINORA API')
+        .setVersion('1')
+        // Dokumen hanya disajikan di luar produksi, jadi nama cookie development (IB-03).
+        .addCookieAuth('finora_session', { type: 'apiKey', in: 'cookie' }, SESSION_SECURITY)
+        .addApiKey(
+          {
+            type: 'apiKey',
+            in: 'header',
+            name: CSRF_HEADER_NAME,
+            description: `Nilai cookie ${CSRF_COOKIE_NAME}; wajib untuk POST, PUT, PATCH, DELETE yang memakai session (IB-07)`,
+          },
+          CSRF_SECURITY,
+        )
+        .build(),
     );
     SwaggerModule.setup(DOCS_PATH, app, document, {
       jsonDocumentUrl: `${DOCS_PATH}/openapi.json`,

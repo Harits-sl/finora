@@ -1,0 +1,103 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { testConfig } from '../support/test-config.js';
+import { startTestApp, type TestApp } from './support/auth-client.js';
+
+// Dokumen OpenAPI adalah API contract resmi (DEC-018, DEC-048): endpoint Authentication harus
+// tercantum lengkap dengan skema keamanan dan respons error Problem Details.
+
+interface Operation {
+  security?: Record<string, string[]>[];
+  responses: Record<string, { description: string; content?: Record<string, unknown> }>;
+}
+interface OpenApiDocument {
+  paths: Record<string, Record<string, Operation>>;
+  components: { securitySchemes: Record<string, { type: string; in: string; name: string }> };
+}
+
+let t: TestApp;
+let document: OpenApiDocument;
+
+beforeAll(async () => {
+  t = await startTestApp(testConfig());
+  const response = await t.request('GET', '/docs/openapi.json');
+  expect(response.status).toBe(200);
+  document = (await response.json()) as OpenApiDocument;
+});
+
+afterAll(() => t.close());
+
+function operation(method: string, path: string): Operation {
+  const found = document.paths[`/api/v1${path}`]?.[method];
+  if (!found) {
+    throw new Error(`${method.toUpperCase()} ${path} is not documented`);
+  }
+  return found;
+}
+
+const PUBLIC = [
+  ['post', '/auth/register'],
+  ['post', '/auth/email-verification/confirm'],
+  ['post', '/auth/email-verification/resend'],
+  ['post', '/auth/login'],
+  ['post', '/auth/logout'],
+  ['post', '/auth/password/forgot'],
+  ['post', '/auth/password/reset'],
+] as const;
+
+describe('OpenAPI: Authentication', () => {
+  it('declares the session cookie and CSRF header security schemes', () => {
+    expect(document.components.securitySchemes.session).toMatchObject({
+      type: 'apiKey',
+      in: 'cookie',
+      name: 'finora_session',
+    });
+    expect(document.components.securitySchemes.csrf).toMatchObject({
+      type: 'apiKey',
+      in: 'header',
+      name: 'X-CSRF-Token',
+    });
+  });
+
+  it.each(PUBLIC)('documents %s %s without security', (method, path) => {
+    expect(operation(method, path).security).toBeUndefined();
+  });
+
+  it.each([
+    ['get', '/auth/me', [{ session: [] }]],
+    ['get', '/auth/sessions', [{ session: [] }]],
+    ['post', '/auth/password/change', [{ session: [], csrf: [] }]],
+    ['delete', '/auth/sessions/{id}', [{ session: [], csrf: [] }]],
+  ])(
+    'requires the session (and CSRF in the same requirement for writes) on %s %s',
+    (method, path, security) => {
+      // Setiap objek di `security` adalah alternatif; session dan CSRF wajib berada di satu objek.
+      expect(operation(method, path).security).toEqual(security);
+    },
+  );
+
+  it('documents errors as application/problem+json grouped by status', () => {
+    const login = operation('post', '/auth/login');
+
+    expect(Object.keys(login.responses).sort()).toEqual(['200', '400', '401', '403', '429']);
+    expect(login.responses['403']?.description).toBe('CSRF_INVALID, EMAIL_NOT_VERIFIED');
+    expect(login.responses['429']?.content).toEqual({
+      'application/problem+json': { schema: { $ref: '#/components/schemas/ProblemDetailsSchema' } },
+    });
+  });
+
+  it('documents 429 on every rate-limited endpoint', () => {
+    const limited = [
+      ['post', '/auth/register'],
+      ['post', '/auth/email-verification/resend'],
+      ['post', '/auth/login'],
+      ['post', '/auth/password/forgot'],
+      ['post', '/auth/password/change'],
+      ['get', '/auth/me'],
+      ['get', '/auth/sessions'],
+      ['delete', '/auth/sessions/{id}'],
+    ] as const;
+    for (const [method, path] of limited) {
+      expect(operation(method, path).responses, `${method} ${path}`).toHaveProperty('429');
+    }
+  });
+});

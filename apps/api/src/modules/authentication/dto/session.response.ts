@@ -1,8 +1,9 @@
+import type { DataEnvelope, SessionResponse as SessionResponseContract } from '@finora/contracts';
 import { ApiProperty } from '@nestjs/swagger';
 import type { SessionSummary } from '../session.service.js';
 
 /** Item `GET /auth/sessions`. Token session tidak pernah dikembalikan. */
-export class SessionResponse {
+export class SessionResponse implements SessionResponseContract {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
@@ -29,7 +30,7 @@ export class SessionResponse {
   }
 }
 
-export class SessionListEnvelope {
+export class SessionListEnvelope implements DataEnvelope<SessionResponseContract[]> {
   @ApiProperty({ type: [SessionResponse] })
   data!: SessionResponse[];
 }

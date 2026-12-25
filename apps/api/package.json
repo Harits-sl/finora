@@ -13,7 +13,8 @@
     "prisma:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:seed": "nest build && node --env-file-if-exists=../../.env dist/database/seed.js"
+    "db:seed": "nest build && node --env-file-if-exists=../../.env dist/database/seed.js",
+    "auth:cleanup": "node --env-file-if-exists=../../.env dist/database/cleanup-auth.js"
   },
   "dependencies": {
     "@finora/contracts": "workspace:*",

@@ -1,3 +1,8 @@
+import type {
+  ForgotPasswordRequest as ForgotPasswordRequestContract,
+  ResetPasswordRequest as ResetPasswordRequestContract,
+  ChangePasswordRequest as ChangePasswordRequestContract,
+} from '@finora/contracts';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsNotEmpty, IsString, Length, MaxLength } from 'class-validator';
@@ -6,7 +11,7 @@ import { normalizeEmail } from './normalize.js';
 import { EMAIL_MAX_LENGTH } from './register.request.js';
 
 /** `POST /auth/password/forgot`. */
-export class ForgotPasswordRequest {
+export class ForgotPasswordRequest implements ForgotPasswordRequestContract {
   @ApiProperty({ maxLength: EMAIL_MAX_LENGTH, example: 'budi@example.com' })
   @Transform(normalizeEmail)
   @IsEmail()
@@ -15,7 +20,7 @@ export class ForgotPasswordRequest {
 }
 
 /** `POST /auth/password/reset`. Password baru mengikuti kebijakan registrasi (IB-10). */
-export class ResetPasswordRequest {
+export class ResetPasswordRequest implements ResetPasswordRequestContract {
   @ApiProperty({ description: 'Token dari fragment tautan email reset password' })
   @IsString()
   @IsNotEmpty()
@@ -29,7 +34,7 @@ export class ResetPasswordRequest {
 }
 
 /** `POST /auth/password/change`. */
-export class ChangePasswordRequest {
+export class ChangePasswordRequest implements ChangePasswordRequestContract {
   @ApiProperty({ maxLength: PASSWORD_MAX_LENGTH })
   @IsString()
   @IsNotEmpty()

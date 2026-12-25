@@ -1,11 +1,13 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { CSRF_COOKIE_NAME, CSRF_HEADER_NAME } from '@finora/contracts';
 import type { CookieOptions, Response } from 'express';
 import type { AppConfig } from '../config/app-config.js';
 
 // Signed double-submit token (IB-07): HMAC-SHA256 dari ID session dengan kunci CSRF_SECRET.
 // Server tidak menyimpan token; nilainya dihitung ulang dari session aktif setiap request.
-export const CSRF_COOKIE = 'finora_csrf';
-export const CSRF_HEADER = 'x-csrf-token';
+export const CSRF_COOKIE = CSRF_COOKIE_NAME;
+/** Huruf kecil, karena Node.js menormalkan nama header request. */
+export const CSRF_HEADER = CSRF_HEADER_NAME.toLowerCase();
 
 export function csrfTokenFor(sessionId: string, secret: string): string {
   return createHmac('sha256', secret).update(sessionId).digest('base64url');

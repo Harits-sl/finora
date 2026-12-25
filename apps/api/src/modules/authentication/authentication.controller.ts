@@ -12,12 +12,20 @@ import {
   Req,
   Res,
 } from '@nestjs/common';
-import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiCookieAuth,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiSecurity,
+  ApiTags,
+} from '@nestjs/swagger';
 import { isUUID } from 'class-validator';
 import type { Request, Response } from 'express';
 import { APP_CONFIG, type AppConfig } from '../../common/config/app-config.js';
 import { clearCsrfCookie, setCsrfCookie } from '../../common/csrf/csrf-token.js';
+import { ApiProblemResponses } from '../../common/errors/api-problem-responses.js';
 import { ApiException } from '../../common/errors/api.exception.js';
+import { CSRF_SECURITY, SESSION_SECURITY } from '../../common/http/configure-app.js';
 import {
   ConfirmEmailVerificationRequest,
   ResendEmailVerificationRequest,
@@ -51,6 +59,7 @@ export class AuthenticationController {
 
   @Public()
   @Post('register')
+  @ApiProblemResponses('VALIDATION_ERROR', 'CSRF_INVALID', 'RATE_LIMITED')
   @RateLimit(RATE_LIMITS.register)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Selalu 204, terdaftar atau tidak (DEC-049)' })
@@ -60,6 +69,7 @@ export class AuthenticationController {
 
   @Public()
   @Post('email-verification/confirm')
+  @ApiProblemResponses('VALIDATION_ERROR', 'CSRF_INVALID')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Email terverifikasi; tidak membuat session (DEC-035)' })
   confirmEmailVerification(@Body() body: ConfirmEmailVerificationRequest): Promise<void> {
@@ -68,6 +78,7 @@ export class AuthenticationController {
 
   @Public()
   @Post('email-verification/resend')
+  @ApiProblemResponses('VALIDATION_ERROR', 'CSRF_INVALID', 'RATE_LIMITED')
   @RateLimit(RATE_LIMITS.resendVerification)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Respons generik, terdaftar atau tidak (DEC-035)' })
@@ -77,6 +88,13 @@ export class AuthenticationController {
 
   @Public()
   @Post('login')
+  @ApiProblemResponses(
+    'VALIDATION_ERROR',
+    'UNAUTHENTICATED',
+    'CSRF_INVALID',
+    'EMAIL_NOT_VERIFIED',
+    'RATE_LIMITED',
+  )
   @RateLimit(RATE_LIMITS.login)
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: UserEnvelope, description: 'Session baru dibuat; cookie session diset' })
@@ -94,6 +112,7 @@ export class AuthenticationController {
   /** Publik agar idempoten: tanpa session yang valid tetap `204` dan cookie dihapus. */
   @Public()
   @Post('logout')
+  @ApiProblemResponses('CSRF_INVALID')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Session perangkat ini dicabut; idempoten' })
   async logout(
@@ -107,6 +126,7 @@ export class AuthenticationController {
 
   @Public()
   @Post('password/forgot')
+  @ApiProblemResponses('VALIDATION_ERROR', 'CSRF_INVALID', 'RATE_LIMITED')
   @RateLimit(RATE_LIMITS.forgotPassword)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Respons generik, terdaftar atau tidak' })
@@ -116,6 +136,7 @@ export class AuthenticationController {
 
   @Public()
   @Post('password/reset')
+  @ApiProblemResponses('VALIDATION_ERROR', 'CSRF_INVALID')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Password diganti; seluruh session dicabut' })
   resetPassword(@Body() body: ResetPasswordRequest): Promise<void> {
@@ -123,6 +144,9 @@ export class AuthenticationController {
   }
 
   @Post('password/change')
+  // Satu objek = session DAN CSRF; objek terpisah berarti alternatif dalam OpenAPI.
+  @ApiSecurity({ [SESSION_SECURITY]: [], [CSRF_SECURITY]: [] })
+  @ApiProblemResponses('VALIDATION_ERROR', 'UNAUTHENTICATED', 'CSRF_INVALID', 'RATE_LIMITED')
   @RateLimit(RATE_LIMITS.changePassword)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Password diganti; session lain dicabut (IB-05)' })
@@ -134,12 +158,16 @@ export class AuthenticationController {
   }
 
   @Get('me')
+  @ApiCookieAuth(SESSION_SECURITY)
+  @ApiProblemResponses('UNAUTHENTICATED', 'RATE_LIMITED')
   @ApiOkResponse({ type: UserEnvelope })
   async me(@CurrentAuth() auth: AuthContext): Promise<UserEnvelope> {
     return { data: UserResponse.from(await this.sessions.currentUser(auth)) };
   }
 
   @Get('sessions')
+  @ApiCookieAuth(SESSION_SECURITY)
+  @ApiProblemResponses('UNAUTHENTICATED', 'RATE_LIMITED')
   @ApiOkResponse({ type: SessionListEnvelope })
   async listSessions(@CurrentAuth() auth: AuthContext): Promise<SessionListEnvelope> {
     const sessions = await this.sessions.listSessions(auth);
@@ -147,6 +175,9 @@ export class AuthenticationController {
   }
 
   @Delete('sessions/:id')
+  // Satu objek = session DAN CSRF; objek terpisah berarti alternatif dalam OpenAPI.
+  @ApiSecurity({ [SESSION_SECURITY]: [], [CSRF_SECURITY]: [] })
+  @ApiProblemResponses('UNAUTHENTICATED', 'CSRF_INVALID', 'NOT_FOUND', 'RATE_LIMITED')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Session dicabut; milik pengguna lain → 404' })
   async revokeSession(

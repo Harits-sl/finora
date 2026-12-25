@@ -4,7 +4,7 @@
 
 Dokumen ini menetapkan konvensi lintas endpoint untuk kontrak antara `apps/web` dan `apps/api`: autentikasi, otorisasi, format error, pagination, dan semantik pembatalan. Daftar endpoint ada di `api-endpoints.md`.
 
-**Status:** konvensi bertanda APPROVED bersumber dari DEC-018. Belum ada endpoint domain yang diimplementasikan. Fondasi HTTP sudah IMPLEMENTED (25 Desember 2026): format error, validasi DTO, dan penyajian OpenAPI (lihat bagian "Perilaku yang sudah diimplementasikan").
+**Status:** konvensi bertanda APPROVED bersumber dari DEC-018. Endpoint Authentication sudah IMPLEMENTED (Phase 2, 25 Desember 2026); endpoint domain lain belum. Fondasi HTTP sudah IMPLEMENTED (25 Desember 2026): format error, validasi DTO, dan penyajian OpenAPI (lihat bagian "Perilaku yang sudah diimplementasikan").
 
 **API contract resmi adalah OpenAPI/Swagger** yang dihasilkan dari `apps/api`. Dokumen markdown di folder ini adalah rancangan sebelum implementasi; setelah implementasi dimulai, OpenAPI menjadi rujukan dan dokumen ini wajib diselaraskan dengannya.
 
@@ -86,7 +86,9 @@ Response error memakai media type `application/problem+json`.
 
 Katalog error code (status dan title) berada di `packages/contracts` (`ERROR_DEFINITIONS`), dipakai bersama `apps/api` dan `apps/web`. Header `X-Powered-By` tidak dikirim.
 
-Dokumen OpenAPI: Swagger UI `/api/v1/docs` dan JSON `/api/v1/docs/openapi.json`, hanya di luar produksi (DEC-048).
+Dokumen OpenAPI: Swagger UI `/api/v1/docs` dan JSON `/api/v1/docs/openapi.json`, hanya di luar produksi (DEC-048). Dokumen mendeklarasikan skema keamanan `session` (cookie `finora_session`) dan `csrf` (header `X-CSRF-Token`). Endpoint tulis yang wajib session mencantumkan keduanya dalam satu requirement, karena keduanya wajib. Respons error setiap endpoint didokumentasikan sebagai `application/problem+json`, dikelompokkan per status dengan daftar `code`-nya.
+
+Kontrak TypeScript di `packages/contracts` (IB-25): katalog error, tipe request dan response per endpoint, `DataEnvelope<T>`, serta nama cookie dan header CSRF. DTO `apps/api` mengimplementasikan (`implements`) tipe tersebut, sehingga field yang hilang atau bertipe beda gagal di typecheck.
 
 ### Katalog error code awal
 

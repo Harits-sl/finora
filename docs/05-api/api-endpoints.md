@@ -4,7 +4,7 @@
 
 Rancangan endpoint FINORA: method, path, tujuan, autentikasi, otorisasi, request/response, validasi, dan error.
 
-**Status: rancangan (PROPOSED).** Belum ada endpoint yang diimplementasikan. Konvensi mengikuti `api-overview.md`. Setelah implementasi, OpenAPI/Swagger menjadi API contract resmi. Contoh JSON memakai `camelCase` untuk nama field (DEC-028), UUID v7, nilai uang sebagai string empat desimal (DEC-030), dan nilai enum UPPER_SNAKE_CASE tanpa mapping (DEC-042).
+**Status: rancangan (PROPOSED), kecuali endpoint Authentication yang sudah IMPLEMENTED (Phase 2, 25 Desember 2026; lihat catatan "Implementasi" per endpoint).** Tipe request dan response Authentication tersedia di `packages/contracts` (IB-25). Konvensi mengikuti `api-overview.md`. Setelah implementasi, OpenAPI/Swagger menjadi API contract resmi. Contoh JSON memakai `camelCase` untuk nama field (DEC-028), UUID v7, nilai uang sebagai string empat desimal (DEC-030), dan nilai enum UPPER_SNAKE_CASE tanpa mapping (DEC-042).
 
 **Format nominal (APPROVED, DEC-030):**
 - Request dan response mengirim nominal sebagai JSON string, bukan number.

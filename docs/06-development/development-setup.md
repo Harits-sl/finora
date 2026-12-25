@@ -42,6 +42,8 @@ Catatan test:
 - Database test diambil dari `TEST_DATABASE_URL`; bila kosong, default-nya `postgresql://finora:finora@localhost:5432/finora_test` sesuai Docker Compose. Integration test email memakai Mailpit (`TEST_SMTP_HOST`, `TEST_SMTP_PORT`, `TEST_MAILPIT_URL`; default `localhost:1025` dan `http://localhost:8025`).
 - Cache Vitest (`node_modules/.vitest-cache`) tidak kedaluwarsa ketika isi `tsconfig` berubah; hapus folder tersebut setelah mengubah opsi compiler.
 
+Pembersihan session dan token (IB-06): `pnpm --filter @finora/api auth:cleanup` menjalankan `dist/database/cleanup-auth.js` (jalankan `pnpm --filter @finora/api build` lebih dulu). Script menghapus session yang dicabut atau melewati idle timeout, serta token yang sudah dipakai atau kedaluwarsa. Script aman dijalankan berulang kali dan bersamaan dengan API. Di produksi, cron VPS harian menjalankan `node dist/database/cleanup-auth.js` dengan `DATABASE_URL` dari environment proses, misalnya `0 3 * * *`.
+
 Membuat migration baru: ubah `schema.prisma`, jalankan `pnpm --filter @finora/api exec prisma migrate dev --create-only --name <nama>`, periksa SQL-nya (tambahkan SQL manual bila perlu), lalu `db:migrate`. Jangan hapus blok SQL manual di migration lama.
 
 ## Environment variable (DEC-047)

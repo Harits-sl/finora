@@ -1,8 +1,9 @@
+import type { DataEnvelope, UserResponse as UserResponseContract } from '@finora/contracts';
 import { ApiProperty } from '@nestjs/swagger';
 import type { UserProfileRecord } from '../authentication.repository.js';
 
 /** Objek user untuk `login` dan `me` (DEC-050). */
-export class UserResponse {
+export class UserResponse implements UserResponseContract {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
@@ -33,7 +34,7 @@ export class UserResponse {
   }
 }
 
-export class UserEnvelope {
+export class UserEnvelope implements DataEnvelope<UserResponseContract> {
   @ApiProperty({ type: UserResponse })
   data!: UserResponse;
 }

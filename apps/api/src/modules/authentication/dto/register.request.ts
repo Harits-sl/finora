@@ -1,3 +1,4 @@
+import type { RegisterRequest as RegisterRequestContract } from '@finora/contracts';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsString, Length, MaxLength } from 'class-validator';
@@ -8,7 +9,7 @@ export const EMAIL_MAX_LENGTH = 254;
 export const DISPLAY_NAME_MAX_LENGTH = 100;
 
 /** `POST /auth/register` (api-endpoints.md, DEC-049, DEC-050). */
-export class RegisterRequest {
+export class RegisterRequest implements RegisterRequestContract {
   @ApiProperty({ maxLength: EMAIL_MAX_LENGTH, example: 'budi@example.com' })
   @Transform(normalizeEmail)
   @IsEmail()
