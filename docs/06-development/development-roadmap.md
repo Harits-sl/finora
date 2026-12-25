@@ -39,6 +39,8 @@ Coding fitur tidak dimulai sebelum keputusan dan dokumen yang menjadi dependensi
 
 ## Phase 2 — Authentication (Core MVP)
 
+Backend lebih dulu dengan tahap 2.1–2.7 (DEC-050); UI auth menyusul setelah keputusan library styling frontend.
+
 - Registrasi, verifikasi email, login, logout, password reset, change password.
 - Session cookie dengan idle/absolute timeout, daftar dan pencabutan session.
 - CSRF protection dan rate limiting.

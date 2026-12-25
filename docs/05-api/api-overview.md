@@ -97,7 +97,7 @@ Dokumen OpenAPI: Swagger UI `/api/v1/docs` dan JSON `/api/v1/docs/openapi.json`,
 | 403 | `CSRF_INVALID` | Token CSRF tidak valid | APPROVED (DEC-027) |
 | 403 | `EMAIL_NOT_VERIFIED` | Login dengan password benar pada akun yang emailnya belum terverifikasi | APPROVED (DEC-035, DEC-027) |
 | 404 | `NOT_FOUND` | Resource tidak ada atau bukan milik pengguna | APPROVED (DEC-027) |
-| 409 | `CONFLICT` | Pelanggaran keunikan, misalnya email sudah terdaftar | APPROVED (DEC-027) |
+| 409 | `CONFLICT` | Pelanggaran keunikan yang tidak memiliki code khusus. Tidak dipakai registrasi: email terdaftar tetap dijawab `204` (DEC-049) | APPROVED (DEC-027, DEC-049) |
 | 409 | `ALREADY_REVERSED` | Transaksi atau transfer sudah direversal | APPROVED (DEC-027) |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | Idempotency key dipakai ulang dengan payload berbeda | APPROVED (DEC-033, DEC-027) |
 | 409 | `CATEGORY_NAME_TAKEN` | Nama kategori sudah dipakai kategori pengguna aktif atau system category bertipe sama | APPROVED (DEC-046, DEC-027) |

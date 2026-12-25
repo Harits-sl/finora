@@ -848,7 +848,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 
   | Aspek | Keputusan |
   |---|---|
-  | Registrasi | Membuat user dan mengirim email verifikasi; tidak membuat session |
+  | Registrasi | Membuat user dan mengirim email verifikasi; tidak membuat session. Perilaku untuk email yang sudah terdaftar ditetapkan DEC-049 |
   | Login sebelum terverifikasi | `403 EMAIL_NOT_VERIFIED`, hanya bila password benar; password salah tetap `401 UNAUTHENTICATED` generik |
   | Konfirmasi token | Mengisi `email_verified_at`; tidak auto-login |
   | Kirim ulang | Respons generik dan dibatasi rate limit; token verifikasi lama dinonaktifkan saat token baru dibuat |
@@ -944,6 +944,47 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - Dependency runtime `nodemailer` dan container development Mailpit ditambahkan di Phase 2 bersama modul email.
   - Penyedia produksi menjadi pekerjaan Phase 5; domain pengirim memerlukan SPF, DKIM, dan DMARC agar email tidak masuk spam.
   - Email yang gagal terkirim tidak di-retry otomatis; antrean dapat ditambahkan kelak bila volume membutuhkan (Redis tetap bukan dependency wajib MVP).
+
+### DEC-049 — Registrasi tanpa membocorkan email terdaftar
+
+- **Status:** APPROVED
+- **Tanggal:** 25 Desember 2026
+- **Konteks:** Kontrak sebelumnya mengembalikan `201` untuk email baru dan `409 CONFLICT` untuk email terdaftar, sehingga siapa pun dapat memeriksa apakah suatu email memakai FINORA (user enumeration). Untuk aplikasi keuangan pribadi, fakta tersebut sudah merupakan informasi pribadi dan dapat dipakai untuk phishing atau credential stuffing yang tertarget. Endpoint `forgot` dan `resend` sudah dirancang tidak membocorkannya; registrasi menjadi satu-satunya celah.
+- **Keputusan:**
+
+  | Aspek | Keputusan |
+  |---|---|
+  | Respons | Selalu `204 No Content` (sebelumnya `201` dengan objek user, atau `409 CONFLICT`) |
+  | Email belum terdaftar | Membuat user dan mengirim email verifikasi (DEC-035) |
+  | Email sudah terdaftar (terverifikasi maupun belum) | Tidak membuat user baru; `displayName` dan `password` yang dikirim diabaikan; pemilik email menerima email pemberitahuan berisi tautan login dan reset password |
+  | Validasi input | Tetap `400 VALIDATION_ERROR` (hanya bentuk input) |
+  | Waktu respons | Password selalu di-hash Argon2id dan satu email selalu dikirim di kedua jalur, agar lama respons tidak membedakannya |
+  | Pendaftaran bersamaan dengan email sama | Konflik unique diperlakukan sebagai email terdaftar; tetap `204` |
+  | Rate limit | 5 per jam per IP (IB-14) ditambah 3 per jam per email, agar pemberitahuan tidak dapat dipakai membanjiri kotak masuk seseorang |
+
+- **Alasan akun belum terverifikasi juga hanya menerima pemberitahuan:** bila orang lain lebih dulu mendaftar memakai email korban dengan password miliknya, mengirim tautan verifikasi kepada korban akan membuat akun itu terverifikasi dengan password penyerang. Pemberitahuan mengarahkan pemilik email ke password reset, yang mengganti password, mencabut seluruh session, dan mengisi `email_verified_at` (DEC-035).
+- **Konsekuensi:**
+  - Mengubah kontrak `POST /auth/register` (DEC-027): `409 CONFLICT` tidak lagi dipakai registrasi; code `CONFLICT` tetap tersedia untuk konflik keunikan lain.
+  - Satu template email tambahan (pemberitahuan akun sudah ada).
+  - Pengguna yang lupa pernah mendaftar baru mengetahuinya dari email, bukan dari layar. Halaman "Cek email Anda" setelah registrasi tetap sama, sehingga wireframe tidak berubah.
+
+### DEC-050 — Rencana dan rincian implementasi Phase 2 (Authentication)
+
+- **Status:** APPROVED
+- **Tanggal:** 25 Desember 2026
+- **Konteks:** Phase 2 siap dimulai setelah DEC-034 dan DEC-049. Beberapa rincian belum ditetapkan dokumen mana pun.
+- **Keputusan:**
+
+  | Aspek | Keputusan |
+  |---|---|
+  | Cakupan | Backend Authentication lebih dulu. Halaman UI auth dikerjakan setelahnya, didahului keputusan library styling frontend |
+  | Urutan | 2.1 email (Mailpit, SMTP, tiga template: verifikasi, reset password, pemberitahuan akun sudah ada); 2.2 registrasi dan verifikasi; 2.3 session (login, guard, `me`, logout, daftar dan pencabutan); 2.4 CSRF; 2.5 forgot, reset, dan change password; 2.6 rate limiting; 2.7 CLI pembersihan, kontrak, OpenAPI, dan penyelarasan dokumen. Setiap tahap diverifikasi dan di-commit terpisah |
+  | Batas panjang field | `displayName` 1–100 karakter setelah `trim`; email maksimal 254 karakter (RFC 5321); password 12–128 karakter (IB-10) |
+  | Tautan di email | Token dibawa di fragment: `{WEB_ORIGIN}/verify-email#token=…` dan `{WEB_ORIGIN}/reset-password#token=…`. Fragment tidak dikirim browser ke server, sehingga token tidak tercatat di log server atau proxy dan tidak bocor lewat header `Referer` |
+  | Objek user di respons | Satu bentuk untuk `login` dan `me`: `id`, `email`, `displayName`, `isEmailVerified`, `timezone`, `createdAt` |
+  | Login email tidak terdaftar | Tetap menjalankan verifikasi Argon2 terhadap hash palsu agar waktu respons tidak membocorkan keberadaan email |
+
+- **Konsekuensi:** halaman web `verify-email` dan `reset-password` membaca token dari fragment lalu mengirimnya di body request `confirm`/`reset`.
 
 ---
 

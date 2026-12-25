@@ -63,22 +63,14 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 ### POST `/api/v1/auth/register`
 
 - **Request:** `email`, `password`, `displayName`.
-- **Validasi:** format email; password 12–128 karakter, tanpa aturan komposisi, tidak sama dengan email (DEC-047).
-- **Perilaku:** membuat user dengan password hash Argon2id dan mengirim email verifikasi. Tidak membuat session; pengguna baru dapat login setelah email terverifikasi (DEC-035).
-- **Response 201:** objek user tanpa field kredensial.
-- **Error:** `400 VALIDATION_ERROR`, `409 CONFLICT` (email terdaftar), `429 RATE_LIMITED`.
-
-```json
-{
-  "data": {
-    "id": "0193f1a2-7c4e-7a10-9b2d-3f5e6a7b8c9d",
-    "email": "user@example.com",
-    "displayName": "Pengguna",
-    "isEmailVerified": false,
-    "createdAt": "2026-12-20T08:00:00Z"
-  }
-}
-```
+- **Validasi:** format email, maksimal 254 karakter; `displayName` 1–100 karakter setelah `trim` (DEC-050); password 12–128 karakter, tanpa aturan komposisi, tidak sama dengan email (DEC-047).
+- **Tautan email:** token dibawa di fragment URL, misalnya `{WEB_ORIGIN}/verify-email#token=…` dan `{WEB_ORIGIN}/reset-password#token=…` (DEC-050).
+- **Perilaku (DEC-049):** respons tidak mengungkap apakah email sudah terdaftar.
+  - Email belum terdaftar: membuat user dengan password hash Argon2id dan mengirim email verifikasi. Tidak membuat session; pengguna baru dapat login setelah email terverifikasi (DEC-035).
+  - Email sudah terdaftar (terverifikasi maupun belum): tidak membuat user; `displayName` dan `password` diabaikan; pemilik email menerima pemberitahuan berisi tautan login dan reset password.
+  - Kedua jalur sama-sama melakukan hash password dan mengirim satu email, agar lama respons tidak membedakannya.
+- **Response:** `204` di kedua jalur, tanpa body.
+- **Error:** `400 VALIDATION_ERROR`, `429 RATE_LIMITED` (5 per jam per IP dan 3 per jam per email). Tidak ada `409`.
 
 ### POST `/api/v1/auth/email-verification/confirm`
 
@@ -92,7 +84,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 ### POST `/api/v1/auth/login`
 
 - **Request:** `email`, `password`.
-- **Response 200:** objek user; session cookie diset. Setiap login membuat session baru untuk perangkat tersebut.
+- **Response 200:** objek user (`id`, `email`, `displayName`, `isEmailVerified`, `timezone`, `createdAt`; DEC-050); session cookie diset. Setiap login membuat session baru untuk perangkat tersebut.
 - **Error:** `401 UNAUTHENTICATED` dengan pesan generik, `400`, `429`. `403 EMAIL_NOT_VERIFIED` bila email belum terverifikasi, hanya setelah password terbukti benar; tidak ada session yang dibuat (DEC-035).
 
 ### POST `/api/v1/auth/logout`
@@ -101,7 +93,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 
 ### GET `/api/v1/auth/me`
 
-- **Response 200:** objek user aktif, termasuk `timezone` (DEC-037).
+- **Response 200:** objek user aktif dengan bentuk yang sama seperti respons login, termasuk `timezone` (DEC-037, DEC-050).
 
 ### POST `/api/v1/auth/password/forgot`
 
