@@ -38,7 +38,9 @@ Nilai hex brand didefinisikan di `color-palette.md` (DEC-005).
 | Shadow | — | OPEN (DEC-020) |
 | Breakpoint | — | OPEN (DEC-020) |
 
-Nilai yang masih OPEN tidak boleh diisi secara ad hoc per halaman.
+Nilai yang masih OPEN tidak boleh diisi secara ad hoc per halaman, termasuk lewat nilai bawaan shadcn/ui.
+
+Implementasi: Tailwind CSS v4 dengan token di `@theme`, dan komponen shadcn/ui yang disalin ke `apps/web/src/components/ui/` (DEC-051).
 
 ## Prinsip komponen
 

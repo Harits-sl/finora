@@ -29,6 +29,7 @@ Dokumen ini mencatat technology stack FINORA yang sudah disetujui beserta aturan
 | PostgreSQL lokal dan test | Docker Compose `postgres:18` | APPROVED (DEC-036) |
 | CI | GitHub Actions dengan service container `postgres:18` | APPROVED (DEC-036) |
 | Email delivery | SMTP lewat `nodemailer`; Mailpit di development dan test; penyedia produksi dipilih saat deployment | APPROVED (DEC-034) |
+| Styling dan komponen frontend | Tailwind CSS v4; komponen shadcn/ui (Radix) disalin ke repository | APPROVED (DEC-051) |
 
 ## Versi terpasang (Phase 1)
 

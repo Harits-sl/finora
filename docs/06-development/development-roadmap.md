@@ -39,7 +39,7 @@ Coding fitur tidak dimulai sebelum keputusan dan dokumen yang menjadi dependensi
 
 ## Phase 2 — Authentication (Core MVP)
 
-Backend lebih dulu dengan tahap 2.1–2.7 (DEC-050); UI auth menyusul setelah keputusan library styling frontend.
+Backend lebih dulu dengan tahap 2.1–2.7 (DEC-050); UI auth menyusul: library styling sudah diputuskan (Tailwind CSS v4 + shadcn/ui, DEC-051); token DEC-020 yang masih OPEN diputuskan sebelum komponen pertama dipasang.
 
 | Tahap | Status |
 |---|---|

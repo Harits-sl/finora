@@ -109,5 +109,7 @@ Sesuai aturan "jangan menambah dependency tanpa kebutuhan nyata", berikut daftar
 | `@nestjs/throttler` | Rate limiting | DEC-009, IB-13 |
 | `cookie-parser` | Membaca cookie session dan CSRF | IB-03, IB-07 |
 | `nodemailer` | Pengiriman email lewat SMTP | DEC-034 |
+| `tailwindcss`, `@tailwindcss/postcss` | Styling `apps/web` | DEC-051 |
+| Dependency komponen shadcn/ui (`class-variance-authority`, `clsx`, `tailwind-merge`, Radix, `lucide-react`) | Komponen UI `apps/web`, ditambahkan per komponen yang dipakai | DEC-051 |
 
 Dependency development (pnpm, TypeScript, ESLint, Prettier, Vitest, Testing Library) mengikuti DEC-036. Plugin SWC tidak dipakai (amandemen DEC-036, 25 Desember 2026).

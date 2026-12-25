@@ -79,9 +79,9 @@ apps/web/
 └── src/
     ├── app/                   # routing Next.js dan app shell
     ├── features/              # UI per domain: dashboard, transactions, accounts, ...
-    ├── components/            # komponen UI bersama
+    ├── components/            # komponen UI bersama; ui/ berisi komponen shadcn/ui (DEC-051)
     ├── lib/                   # API client berbasis packages/contracts
-    └── styles/                # design tokens
+    └── styles/                # design tokens (Tailwind v4 `@theme`, DEC-051)
 ```
 
 ## Catatan

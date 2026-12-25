@@ -79,6 +79,7 @@ Agar tidak ada definisi ganda, setiap topik punya satu dokumen pemilik. Dokumen 
 | Pengiriman email | SMTP lewat `nodemailer`, Mailpit di development, penyedia produksi dipilih saat deployment; dikirim setelah commit tanpa retry otomatis | DEC-034 |
 | Registrasi | Selalu `204`; email terdaftar menerima pemberitahuan, tidak ada `409` (tanpa user enumeration) | DEC-049 |
 | Rencana Phase 2 | Backend auth dulu (tahap 2.1–2.7); batas field; token email di fragment URL; satu bentuk objek user | DEC-050 |
+| Styling frontend | Tailwind CSS v4; komponen shadcn/ui disalin ke repository | DEC-051 |
 | Keputusan terbuka | DEC-039 | ADR Bagian 2 |
 
 **Tanggal snapshot:** 20 Desember 2026.

@@ -1001,6 +1001,30 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Konsekuensi:** halaman web `verify-email` dan `reset-password` membaca token dari fragment lalu mengirimnya di body request `confirm`/`reset`.
 
+### DEC-051 — Library styling dan komponen frontend
+
+- **Status:** APPROVED
+- **Tanggal:** 25 Desember 2026
+- **Konteks:** DEC-050 mensyaratkan keputusan library styling sebelum halaman UI auth dibuat. `apps/web` belum memakai library styling apa pun. Token desain sebagian sudah APPROVED (DEC-005, DEC-020), sebagian masih OPEN.
+- **Keputusan:**
+
+  | Aspek | Keputusan |
+  |---|---|
+  | Styling | Tailwind CSS v4 (utility class). Token desain ditulis sekali sebagai CSS variable di `@theme`, di `apps/web/src/styles/` |
+  | Komponen | shadcn/ui: kode komponen disalin ke `apps/web/src/components/ui/` lewat CLI shadcn dan menjadi kode milik proyek, bukan paket komponen yang diperbarui otomatis |
+  | Primitive aksesibilitas | Radix, yang dipakai komponen shadcn/ui (fokus, keyboard, ARIA) |
+  | Dependency | `tailwindcss` dan `@tailwindcss/postcss`, serta dependency yang dibawa komponen shadcn/ui (`class-variance-authority`, `clsx`, `tailwind-merge`, paket Radix, ikon `lucide-react`). Komponen ditambahkan hanya bila dipakai halaman |
+  | Tema | Warna brand DEC-005 dan token DEC-020 dipetakan ke CSS variable shadcn/ui. Palet bawaan shadcn/ui tidak dipakai untuk warna yang masih OPEN di DEC-020 |
+  | Dark mode | Varian `dark` Tailwind yang dikendalikan atribut atau class di `<html>` |
+  | Radius | Mengikuti DEC-020: input dan button 8px, card 12px, container besar 16px |
+
+- **Alasan:** komponen interaktif yang aksesibel dan lengkap state-nya tersedia sejak awal, sedangkan kodenya tetap berada di repository sehingga dapat disesuaikan dengan design system FINORA.
+- **Konsekuensi:**
+  - Token DEC-020 yang masih OPEN (warna semantik dan netral, skala tipografi, shadow, breakpoint) wajib diputuskan sebelum komponen pertama dipasang, agar nilai bawaan shadcn/ui tidak menjadi keputusan diam-diam.
+  - Komponen salinan dirawat sendiri; pembaruan shadcn/ui tidak masuk otomatis.
+  - Kompatibilitas dengan Next.js 16, React 19, Tailwind v4, dan ESLint 10 diverifikasi saat pemasangan.
+  - Dependency frontend bertambah sejak UI pertama; setiap dependency baru tetap harus berasal dari komponen yang benar-benar dipakai.
+
 ---
 
 ## Bagian 2 — Keputusan OPEN
