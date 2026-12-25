@@ -55,16 +55,24 @@ async function createUser(options: { verified?: boolean } = {}): Promise<TestUse
   return { id: user.id, email };
 }
 
+// Token CSRF dari cookie `finora_csrf` saat login, per token session. Request di file ini
+// berperilaku seperti frontend yang benar (Origin dan X-CSRF-Token); kasus serangan CSRF
+// diuji di csrf.spec.ts.
+const csrfTokens = new Map<string, string>();
+
 function request(
   method: string,
   path: string,
   options: { cookie?: string; body?: unknown; headers?: Record<string, string> } = {},
 ): Promise<Response> {
+  const csrf = options.cookie ? csrfTokens.get(options.cookie) : undefined;
   return fetch(`${baseUrl}${path}`, {
     method,
     headers: {
+      origin: 'http://localhost:3000',
       ...(options.body === undefined ? {} : { 'content-type': 'application/json' }),
       ...(options.cookie ? { cookie: `finora_session=${options.cookie}` } : {}),
+      ...(csrf ? { 'x-csrf-token': csrf } : {}),
       ...options.headers,
     },
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
@@ -91,6 +99,11 @@ async function loginToken(email: string): Promise<string> {
   const token = /^finora_session=([^;]+)/.exec(cookie ?? '')?.[1];
   if (!token) {
     throw new Error('No session cookie');
+  }
+  const csrfCookie = response.headers.getSetCookie().find((c) => c.startsWith('finora_csrf='));
+  const csrf = /^finora_csrf=([^;]+)/.exec(csrfCookie ?? '')?.[1];
+  if (csrf) {
+    csrfTokens.set(token, csrf);
   }
   return token;
 }

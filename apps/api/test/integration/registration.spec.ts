@@ -41,7 +41,8 @@ function uniqueEmail(): string {
 function post(path: string, body: unknown): Promise<Response> {
   return fetch(`${baseUrl}${path}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    // Request yang mengubah state wajib membawa Origin = WEB_ORIGIN (IB-08).
+    headers: { 'content-type': 'application/json', origin: 'http://localhost:3000' },
     body: JSON.stringify(body),
   });
 }

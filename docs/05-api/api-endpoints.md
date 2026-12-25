@@ -103,6 +103,14 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 - Semua endpoint wajib session aktif kecuali yang ditandai publik: register, verifikasi email (confirm dan resend), login, logout, serta lupa dan reset password. Session tidak ada, dicabut, atau melewati idle maupun absolute timeout → `401 UNAUTHENTICATED`.
 - Request yang terautentikasi memperpanjang idle timeout paling sering sekali per 5 menit, tidak melewati absolute timeout (IB-04).
 
+### Perlindungan CSRF
+
+- Berlaku untuk `POST`, `PUT`, `PATCH`, dan `DELETE`; `GET`, `HEAD`, dan `OPTIONS` tidak diperiksa.
+- Semua endpoint, termasuk yang publik: header `Origin` harus sama persis dengan `WEB_ORIGIN` (IB-08).
+- Endpoint yang wajib session: header `X-CSRF-Token` harus sama dengan HMAC-SHA256 dari ID session aktif. Nilainya diambil frontend dari cookie `finora_csrf` (tanpa `HttpOnly`) yang diset saat login, bermasa berlaku sama dengan cookie session, dan dihapus saat logout (IB-07, IB-09). Cookie saja tanpa header tidak cukup.
+- Endpoint publik yang membawa session (logout) cukup dilindungi pemeriksaan `Origin`.
+- Session diperiksa lebih dulu: request non-publik tanpa session → `401`; gagal CSRF → `403 CSRF_INVALID`.
+
 ### POST `/api/v1/auth/password/forgot`
 
 - **Request:** `email`. **Response:** `204` tanpa mengungkap apakah email terdaftar.

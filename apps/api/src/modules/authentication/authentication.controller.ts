@@ -16,6 +16,7 @@ import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { isUUID } from 'class-validator';
 import type { Request, Response } from 'express';
 import { APP_CONFIG, type AppConfig } from '../../common/config/app-config.js';
+import { clearCsrfCookie, setCsrfCookie } from '../../common/csrf/csrf-token.js';
 import { ApiException } from '../../common/errors/api.exception.js';
 import {
   ConfirmEmailVerificationRequest,
@@ -75,6 +76,7 @@ export class AuthenticationController {
   ): Promise<UserEnvelope> {
     const result = await this.sessions.login(body.email, body.password, userAgent);
     setSessionCookie(response, this.config, result.token, result.expiresAt);
+    setCsrfCookie(response, this.config, result.sessionId, result.expiresAt);
     return { data: UserResponse.from(result.user) };
   }
 
@@ -89,6 +91,7 @@ export class AuthenticationController {
   ): Promise<void> {
     await this.sessions.logout(readSessionToken(request, this.config));
     clearSessionCookie(response, this.config);
+    clearCsrfCookie(response, this.config);
   }
 
   @Get('me')
@@ -119,6 +122,7 @@ export class AuthenticationController {
     const { wasCurrent } = await this.sessions.revokeSession(auth, id);
     if (wasCurrent) {
       clearSessionCookie(response, this.config);
+      clearCsrfCookie(response, this.config);
     }
   }
 }

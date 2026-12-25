@@ -23,6 +23,8 @@ export interface LoginResult {
   readonly user: UserProfileRecord;
   /** Token mentah untuk cookie; database hanya menyimpan hash-nya (IB-02). */
   readonly token: string;
+  /** Dasar token CSRF (IB-07). */
+  readonly sessionId: string;
   readonly expiresAt: Date;
 }
 
@@ -58,7 +60,7 @@ export class SessionService {
     const now = new Date();
     const { token, tokenHash } = generateToken();
     const absoluteExpiresAt = hoursFrom(now, SESSION_ABSOLUTE_TIMEOUT_HOURS);
-    await this.repository.createSession({
+    const session = await this.repository.createSession({
       userId: user.id,
       tokenHash,
       userAgent: userAgent ? userAgent.slice(0, USER_AGENT_MAX_LENGTH) : null,
@@ -76,7 +78,7 @@ export class SessionService {
       timezone: user.timezone,
       createdAt: user.createdAt,
     };
-    return { user: profile, token, expiresAt: absoluteExpiresAt };
+    return { user: profile, token, sessionId: session.id, expiresAt: absoluteExpiresAt };
   }
 
   /**
