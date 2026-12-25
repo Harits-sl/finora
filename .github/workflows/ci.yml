@@ -1,0 +1,112 @@
+# CI FINORA (DEC-054 tahap 3.0). Menjalankan pemeriksaan yang sama dengan development-setup.md.
+# Pengecekan UUID v7 (DEC-031) ada di integration test schema-constraints.spec.ts
+# ("dibuat oleh uuidv7() PostgreSQL 18"), sehingga ikut berjalan di job ini.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Kredensial hanya untuk service container sementara di runner CI.
+  NODE_ENV: development
+  DATABASE_URL: postgresql://finora:finora@localhost:5432/finora_dev
+  TEST_DATABASE_URL: postgresql://finora:finora@localhost:5432/finora_test
+  WEB_ORIGIN: http://localhost:3000
+  CSRF_SECRET: ci-only-csrf-secret-not-used-anywhere-else-0123456789
+  SMTP_HOST: localhost
+  SMTP_PORT: '1025'
+  SMTP_SECURE: 'false'
+  EMAIL_FROM: FINORA <no-reply@finora.local>
+  API_INTERNAL_URL: http://localhost:4000
+
+jobs:
+  verify:
+    name: Lint, typecheck, build, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: finora
+          POSTGRES_PASSWORD: finora
+          POSTGRES_DB: finora_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U finora -d finora_dev"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.35.1
+        ports:
+          - 1025:1025
+          - 8025:8025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Buat database finora_test
+        run: PGPASSWORD=finora psql -h localhost -U finora -d finora_dev -c 'CREATE DATABASE finora_test OWNER finora;'
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm build
+      - run: pnpm test
+
+  e2e:
+    name: E2E Playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: verify
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: finora
+          POSTGRES_PASSWORD: finora
+          POSTGRES_DB: finora_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U finora -d finora_dev"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.35.1
+        ports:
+          - 1025:1025
+          - 8025:8025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Buat database finora_test
+        run: PGPASSWORD=finora psql -h localhost -U finora -d finora_dev -c 'CREATE DATABASE finora_test OWNER finora;'
+      - run: pnpm --filter @finora/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @finora/web test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-test-results
+          path: apps/web/test-results/
+          retention-days: 7
