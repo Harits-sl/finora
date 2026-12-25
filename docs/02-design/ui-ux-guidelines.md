@@ -33,6 +33,7 @@ Catatan:
 - **Authentication** tidak muncul di sidebar karena halaman login, registrasi, verifikasi email, dan reset password berada di luar area terautentikasi. Ubah password dan pengelolaan session diakses dari Settings/akun, tetapi logikanya milik modul Authentication.
 - Setiap modul dapat memiliki halaman dan subhalaman sendiri. Jangan menempatkan domain lain sebagai sub-area Dashboard.
 - State sidebar (collapsed atau expanded) sebaiknya diingat antar sesi; mekanisme penyimpanannya belum ditetapkan.
+- Sampai Phase 3, area login memakai app shell minimal berupa top bar (Beranda, Keamanan akun, nama pengguna, Keluar); sidebar dibuat saat menu domain pertama muncul (amandemen DEC-052).
 
 ## Pola halaman
 

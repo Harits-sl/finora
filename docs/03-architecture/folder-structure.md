@@ -80,7 +80,7 @@ apps/web/
     ├── app/                   # routing Next.js dan app shell
     ├── features/              # UI per domain: auth, dashboard, transactions, accounts, ...
     ├── components/            # komponen UI bersama; ui/ berisi komponen shadcn/ui (DEC-051)
-    ├── lib/                   # API client berbasis packages/contracts (api.ts, endpoint per domain seperti auth-api.ts)
+    ├── lib/                   # API client berbasis packages/contracts (api.ts, endpoint per domain seperti auth-api.ts); server/ hanya untuk kode server (session dari API)
     └── styles/                # design tokens (Tailwind v4 `@theme`, DEC-051)
 ```
 

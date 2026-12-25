@@ -93,7 +93,7 @@ Tanpa dependency tambahan; memakai `crypto` bawaan Node.js.
 
 | Kode | Keputusan |
 |---|---|
-| IB-29 | Environment variable `apps/api`: `NODE_ENV`, `PORT` (default `4000`), `DATABASE_URL`, `WEB_ORIGIN`, `CSRF_SECRET`, `TRUST_PROXY`, serta variabel email sesuai DEC-034 (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_SECURE`, `EMAIL_FROM`). `SESSION_SECRET` dihapus dari contoh karena token session acak dan disimpan sebagai hash. `apps/web`: `API_INTERNAL_URL` (tujuan `rewrites` di development) |
+| IB-29 | Environment variable `apps/api`: `NODE_ENV`, `PORT` (default `4000`), `DATABASE_URL`, `WEB_ORIGIN`, `CSRF_SECRET`, `TRUST_PROXY`, serta variabel email sesuai DEC-034 (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_SECURE`, `EMAIL_FROM`). `SESSION_SECRET` dihapus dari contoh karena token session acak dan disimpan sebagai hash. `apps/web`: `API_INTERNAL_URL` (tujuan `rewrites` di development, dan tujuan `GET /auth/me` dari server untuk proteksi halaman, DEC-052) |
 | IB-30 | Konfigurasi divalidasi saat startup; aplikasi gagal start bila variabel wajib tidak ada |
 
 ## 10. Dependency yang akan ditambahkan

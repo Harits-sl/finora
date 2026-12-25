@@ -15,6 +15,8 @@ export const SERVER_FIELD_MESSAGES: Readonly<Record<string, string>> = {
   newPassword: `Password harus ${PASSWORD_MIN_LENGTH}–${PASSWORD_MAX_LENGTH} karakter dan tidak sama dengan email.`,
   displayName: `Nama tampilan wajib diisi, maksimal ${DISPLAY_NAME_MAX_LENGTH} karakter.`,
   token: 'Tautan tidak valid atau sudah kedaluwarsa.',
+  /** `POST /auth/password/change`: password saat ini salah dijawab sebagai error field. */
+  currentPassword: 'Password saat ini salah.',
 };
 
 export const MESSAGES = {
@@ -22,6 +24,7 @@ export const MESSAGES = {
   unavailable: 'Tidak dapat terhubung ke server. Periksa koneksi Anda lalu coba lagi.',
   unexpected: 'Terjadi kesalahan. Muat ulang halaman lalu coba lagi.',
   rateLimitedLater: 'Terlalu banyak percobaan. Coba lagi nanti.',
+  sessionExpired: 'Sesi Anda telah berakhir. Silakan masuk kembali.',
   verificationResent:
     'Jika akun dengan email tersebut belum terverifikasi, tautan verifikasi baru telah dikirim.',
 } as const;
@@ -72,4 +75,9 @@ export function formErrorsFromApi(error: unknown, knownFields: readonly string[]
     default:
       return { form: MESSAGES.unexpected, fields: {} };
   }
+}
+
+/** Session tidak berlaku lagi (dicabut, kedaluwarsa, atau password direset di perangkat lain). */
+export function isUnauthenticated(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 'UNAUTHENTICATED';
 }

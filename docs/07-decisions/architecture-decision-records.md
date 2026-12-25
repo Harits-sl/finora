@@ -1046,7 +1046,11 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 - **Konsekuensi:**
   - Tidak ada dependency form atau data fetching di Phase 2.
   - `apps/web` di server membutuhkan `API_INTERNAL_URL` (IB-29) untuk proteksi halaman, tidak hanya untuk `rewrites` development.
-- **Implementasi:** sudah: 2.8 fondasi UI, 2.9 API client (`apps/web/src/lib/api.ts` dan `auth-api.ts`; `apps/web` memakai `@finora/contracts` sebagai paket workspace), 2.10 halaman auth (`apps/web/src/app/(auth)/`, komponen di `src/features/auth/`; teks error mengikuti DEC-053). Belum: 2.11–2.12.
+- **Amandemen (26 Desember 2026, disetujui pengguna):**
+  - App shell 2.11 minimal: top bar berisi logo, menu Beranda dan Keamanan akun, nama pengguna, dan tombol Keluar. Sidebar collapsible beserta drawer di bawah 1024px dibuat di Phase 3 saat menu domain pertama muncul.
+  - `/` menjadi beranda sementara di area login sampai Dashboard dibuat (Phase 4).
+  - Pemeriksaan session tidak hanya di layout: layout Next.js tidak dirender ulang saat navigasi di klien, sehingga `getCurrentUser()` (di-cache per render) dipanggil di layout dan di setiap halaman terlindungi. Session `401` dari API pada aksi di klien juga mengarahkan ke `/login`.
+- **Implementasi:** sudah: 2.8 fondasi UI, 2.9 API client (`apps/web/src/lib/api.ts` dan `auth-api.ts`; `apps/web` memakai `@finora/contracts` sebagai paket workspace), 2.10 halaman auth (`apps/web/src/app/(auth)/`, komponen di `src/features/auth/`; teks error mengikuti DEC-053), 2.11 area login (`apps/web/src/app/(app)/`, `src/lib/server/current-user.ts`, `src/features/app-shell/` dan `src/features/account-security/`). Belum: 2.12.
 
 ### DEC-053 — Sumber teks error di UI
 
