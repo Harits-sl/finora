@@ -16,7 +16,7 @@ Konvensi status:
 | DEPRECATED | Tidak berlaku lagi; rujuk keputusan penggantinya |
 | IMPLEMENTED | Keputusan APPROVED yang sudah terimplementasi dan terverifikasi di kode |
 
-Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
+Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DEC-034, DEC-035, DEC-048, dan DEC-049 berstatus IMPLEMENTED. Keputusan yang baru sebagian terimplementasi tetap APPROVED dengan baris **Implementasi** yang menyebut bagian yang sudah dan yang belum: DEC-007, DEC-018, DEC-027, DEC-031, DEC-033, DEC-036, DEC-042, DEC-045, DEC-046, DEC-047, DEC-050. Bagian IMPLEMENTED tetap mengikat seperti APPROVED.
 
 ---
 
@@ -64,8 +64,9 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 
 ### DEC-007 — Technology stack
 
-- **Status:** APPROVED
+- **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 20 Desember 2026 (Project Final Rules §3)
+- **Implementasi:** sudah: monorepo dua aplikasi, Next.js, NestJS, Prisma 7, PostgreSQL 18. Belum: deployment VPS (Phase 5).
 - **Keputusan:** **Modular Monorepo — Two Applications**.
   - `apps/web`: Next.js frontend.
   - `apps/api`: NestJS backend REST API.
@@ -87,7 +88,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 
 ### DEC-009 — Authentication dan session
 
-- **Status:** APPROVED
+- **Status:** IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 20 Desember 2026 (Project Final Rules §6)
 - **Keputusan:**
   - Email/password, email verification, password reset, logout, change password.
@@ -169,14 +170,15 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 
 ### DEC-018 — Konvensi API
 
-- **Status:** APPROVED
+- **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 20 Desember 2026 (Project Final Rules §11)
+- **Implementasi:** sudah: prefix `/api/v1`, RFC 9457 Problem Details dengan `code` dan `errors`, validasi DTO class-validator, DTO request dan response terpisah, OpenAPI dari `@nestjs/swagger`. Belum: pagination (endpoint daftar pertama di Phase 3).
 - **Keputusan:** REST, prefix `/api/v1`, JSON, cookie-based session authentication, validasi DTO NestJS dengan class-validator dan class-transformer, OpenAPI/Swagger sebagai API contract resmi, page-based pagination dengan stable ordering `createdAt DESC, id DESC`, format error RFC 9457 Problem Details dengan `code` internal yang stabil dan `errors` untuk validasi field. Request DTO dan Response DTO terpisah; database entity tidak diekspos.
 - **Ditetapkan kemudian:** status HTTP dan katalog error code: DEC-027. Penamaan field JSON: DEC-028. Urutan default daftar transaksi, transfer, dan ledger: DEC-029. Idempotency operasi finansial: DEC-033.
 
 ### DEC-019 — Primary key
 
-- **Status:** APPROVED
+- **Status:** IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 20 Desember 2026 (Project Final Rules §10)
 - **Keputusan:** UUID v7 untuk primary key tabel utama, tipe native `uuid` PostgreSQL, foreign key bertipe sama. Strategi tidak dicampur tanpa alasan terdokumentasi.
 - **Generation:** database native `uuidv7()`; generation di aplikasi dilarang (DEC-031).
@@ -323,8 +325,9 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 
 ### DEC-031 — PostgreSQL dan UUID v7
 
-- **Status:** APPROVED
+- **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 20 Desember 2026
+- **Implementasi:** sudah: PostgreSQL 18, `DEFAULT uuidv7()` di semua primary key utama tanpa generator aplikasi, dan test lokal yang memeriksa UUID versi 7. Belum: verifikasi di CI (CI ditunda), environment staging dan produksi.
 - **Konteks:** DEC-019 menetapkan UUID v7 tetapi belum menetapkan versi PostgreSQL dan generator UUID-nya.
 - **Keputusan:**
 
@@ -469,8 +472,9 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 
 ### DEC-042 — Konvensi penulisan nilai enum
 
-- **Status:** APPROVED
+- **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 20 Desember 2026
+- **Implementasi:** sudah: seluruh enum PostgreSQL dan Prisma memakai UPPER_SNAKE_CASE. Belum: konstanta enum di API dan `packages/contracts` (bersama endpoint yang memakainya).
 - **Konteks:** Final Pre-Migration Audit (blocker B7) menemukan penulisan nilai enum yang tidak konsisten: sebagian lowercase (`income`, `debit`, `email_verification`), sebagian UPPER_SNAKE_CASE (`OPENING_BALANCE`, `ACCOUNT_OPENING` dari DEC-026).
 - **Keputusan:** Semua nilai enum memakai **UPPER_SNAKE_CASE** di tiga lapisan:
 
@@ -608,8 +612,9 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 
 ### DEC-033 — Idempotency untuk operasi finansial
 
-- **Status:** APPROVED
+- **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 20 Desember 2026
+- **Implementasi:** sudah: infrastruktur `apps/api/src/common/idempotency/` (canonical JSON, decorator header, service) beserta test. Belum: dipasang ke operasi finansial (Phase 3).
 - **Konteks:** Retry karena jaringan atau klik ganda dapat menggandakan operasi yang menulis ledger. Sebelumnya hanya transfer yang dilindungi idempotency key (DEC-010), dan schema transfer tidak dapat mendeteksi payload berbeda (Final Pre-Migration Audit, blocker B2 dan B4).
 - **Keputusan — operasi:**
 
@@ -663,8 +668,9 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 
 ### DEC-045 — Composite foreign key untuk ownership dan currency
 
-- **Status:** APPROVED
+- **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 20 Desember 2026
+- **Implementasi:** sudah: seluruh composite unique dan composite FK di database, dengan constraint test. Belum: pemeriksaan kecocokan sumber di posting service dan integration test ownership finansial (Phase 3).
 - **Konteks:** Ownership (Project Final Rules §7) dan larangan mencampur currency (DEC-013) sebelumnya hanya PROPOSED untuk ditegakkan database (Final Pre-Migration Audit, blocker B5).
 - **Keputusan — composite unique pada tabel induk:**
 
@@ -715,8 +721,9 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 
 ### DEC-046 — Schema & Constraint Catalog
 
-- **Status:** APPROVED
+- **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 23 Desember 2026
+- **Implementasi:** sudah: seluruh constraint, index, trigger append-only, dan seed system categories di migration, dengan constraint test. Belum: aturan yang ditegakkan service (P-11, P-12, P-17, P-18, P-19; Phase 3).
 - **Konteks:** Final Pre-Migration Audit menyisakan temuan sedang M1–M5 dan M8–M10. Usulan penyelesaiannya dikumpulkan di `04-database/schema-constraint-catalog.md` sebagai P-01 sampai P-19 dan disetujui sebagai satu paket. P-13 dicatat sebagai amandemen DEC-045.
 - **Keputusan:**
   - **P-01:** FK non-finansial juga `ON DELETE RESTRICT`; penghapusan akun pengguna tidak ada di MVP.
@@ -817,8 +824,9 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 
 ### DEC-027 — Status HTTP dan katalog error code
 
-- **Status:** APPROVED
+- **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 24 Desember 2026
+- **Implementasi:** sudah: katalog error code di `packages/contracts` dan filter Problem Details; code autentikasi (`VALIDATION_ERROR`, `UNAUTHENTICATED`, `CSRF_INVALID`, `EMAIL_NOT_VERIFIED`, `NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`) dipakai dan teruji. Belum: code domain finansial.
 - **Konteks:** Katalog error code menandai banyak status sebagai "400/422, OPEN". Frontend dan OpenAPI membutuhkan status yang pasti.
 - **Keputusan:** status HTTP mengikuti jenis kesalahan; frontend menentukan perilaku dari `code`, bukan dari status. Nama error code di tabel berikut APPROVED.
 
@@ -841,7 +849,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 
 ### DEC-035 — Verifikasi email wajib sebelum login
 
-- **Status:** APPROVED
+- **Status:** IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 24 Desember 2026
 - **Konteks:** Email adalah satu-satunya jalur pemulihan akun (password reset). Akun dengan email yang salah ketik tidak dapat dipulihkan.
 - **Keputusan:**
@@ -862,8 +870,9 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 
 ### DEC-036 — Tooling monorepo, package manager, dan testing
 
-- **Status:** APPROVED
+- **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 24 Desember 2026
+- **Implementasi:** sudah: pnpm workspaces tanpa task runner, TypeScript strict, ESLint dan Prettier, Vitest (unit dan integration), Docker Compose PostgreSQL 18 dan Mailpit. Belum: CI GitHub Actions (ditunda pengguna) dan Playwright (dipasang saat alur UI pertama selesai).
 - **Konteks:** Phase 1 membutuhkan keputusan tooling. Prinsip: tool tambahan seminimal mungkin (Project Final Rules §3).
 - **Keputusan:**
 
@@ -892,8 +901,9 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 
 ### DEC-047 — Implementation Blueprint
 
-- **Status:** APPROVED
+- **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 24 Desember 2026
+- **Implementasi:** sudah: IB-01–15 (topologi, session, CSRF, password, token, rate limiting), IB-16–19 (infrastruktur idempotency), IB-20 (struktur), IB-25 (kontrak), IB-29–30 (konfigurasi). Belum: IB-21–24 (posting service, locking, financial-calculations, batas periode), IB-26 untuk daftar ber-pagination, IB-27–28.
 - **Konteks:** Detail implementasi yang ditunda ke Implementation Blueprint dikumpulkan di `06-development/implementation-blueprint.md` sebagai IB-01 sampai IB-30 dan disetujui sebagai satu paket (Project Final Rules §18 langkah 3).
 - **Keputusan (ringkasan; rincian di dokumen blueprint):**
   - **Topologi (IB-01):** same-origin; reverse proxy VPS meneruskan `/api/*` ke `apps/api`; Next.js `rewrites` di development.
@@ -918,7 +928,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 
 ### DEC-048 — Penyajian dokumen OpenAPI
 
-- **Status:** APPROVED
+- **Status:** IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 25 Desember 2026
 - **Konteks:** OpenAPI adalah API contract resmi (DEC-018) dan dibangkitkan dari NestJS dengan `@nestjs/swagger` (DEC-047 IB-25). Lokasi dan environment penyajiannya belum ditetapkan.
 - **Keputusan:** Swagger UI disajikan di `/api/v1/docs` dan dokumen JSON di `/api/v1/docs/openapi.json`, **hanya bila `NODE_ENV` bukan `production`**. Di produksi kedua path mengembalikan `404`.
@@ -929,7 +939,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 
 ### DEC-034 — Pengiriman email
 
-- **Status:** APPROVED
+- **Status:** IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 25 Desember 2026
 - **Konteks:** Phase 2 membutuhkan email verifikasi (wajib sebelum login, DEC-035) dan password reset. Penyedia produksi bergantung pada domain, VPS, dan biaya yang baru jelas saat deployment.
 - **Keputusan:**
@@ -951,7 +961,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 
 ### DEC-049 — Registrasi tanpa membocorkan email terdaftar
 
-- **Status:** APPROVED
+- **Status:** IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 25 Desember 2026
 - **Konteks:** Kontrak sebelumnya mengembalikan `201` untuk email baru dan `409 CONFLICT` untuk email terdaftar, sehingga siapa pun dapat memeriksa apakah suatu email memakai FINORA (user enumeration). Untuk aplikasi keuangan pribadi, fakta tersebut sudah merupakan informasi pribadi dan dapat dipakai untuk phishing atau credential stuffing yang tertarget. Endpoint `forgot` dan `resend` sudah dirancang tidak membocorkannya; registrasi menjadi satu-satunya celah.
 - **Keputusan:**
@@ -974,8 +984,9 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 
 ### DEC-050 — Rencana dan rincian implementasi Phase 2 (Authentication)
 
-- **Status:** APPROVED
+- **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 25 Desember 2026
+- **Implementasi:** sudah: backend Authentication tahap 2.1–2.7. Belum: halaman UI auth, didahului keputusan library styling frontend.
 - **Konteks:** Phase 2 siap dimulai setelah DEC-034 dan DEC-049. Beberapa rincian belum ditetapkan dokumen mana pun.
 - **Keputusan:**
 
