@@ -28,7 +28,7 @@ Dokumen ini mencatat technology stack FINORA yang sudah disetujui beserta aturan
 | Test | Vitest (unit, integration, komponen dengan Testing Library); Playwright untuk E2E saat alur UI pertama selesai | APPROVED (DEC-036) |
 | PostgreSQL lokal dan test | Docker Compose `postgres:18` | APPROVED (DEC-036) |
 | CI | GitHub Actions dengan service container `postgres:18` | APPROVED (DEC-036) |
-| Email delivery | — | OPEN (DEC-034) |
+| Email delivery | SMTP lewat `nodemailer`; Mailpit di development dan test; penyedia produksi dipilih saat deployment | APPROVED (DEC-034) |
 
 ## Versi terpasang (Phase 1)
 

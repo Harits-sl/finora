@@ -17,7 +17,7 @@ Dokumen ini menyusun **urutan kerja** yang disarankan, bukan komitmen tanggal. I
 | Finalisasi Implementation Blueprint | APPROVED 24 Desember 2026 (DEC-047) |
 | Finalisasi database schema (Prisma) dan API contract | Schema selesai 25 Desember 2026 (Phase 1); OpenAPI dibangkitkan bersama endpoint |
 | Keputusan tooling: DEC-036 | APPROVED 24 Desember 2026 |
-| Penyedia email: DEC-034 (dibutuhkan sebelum Phase 2 Authentication) | Belum |
+| Pengiriman email: DEC-034 (dibutuhkan sebelum Phase 2 Authentication) | APPROVED 25 Desember 2026 |
 
 Coding fitur tidak dimulai sebelum keputusan dan dokumen yang menjadi dependensinya cukup matang.
 
@@ -74,6 +74,7 @@ Dashboard dan Reports wajib memakai canonical calculation service yang sama.
 - Performance check pada query agregasi.
 - End-to-end testing alur inti.
 - Backup, deployment ke VPS, dan runbook.
+- Memilih penyedia email produksi berbasis SMTP dan menyiapkan SPF, DKIM, serta DMARC domain pengirim (DEC-034).
 
 MVP selesai setelah fase ini memenuhi "Definisi selesai MVP" pada `../01-product/mvp-scope.md`.
 

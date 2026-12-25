@@ -6,7 +6,7 @@ Dokumen ini menetapkan detail implementasi yang oleh dokumen lain ditunda ke "Im
 
 - Setiap item diberi kode `IB-xx`. Seluruh item disetujui sebagai satu paket pada 24 Desember 2026 dan dicatat di ADR sebagai DEC-047.
 - Dokumen ini tidak mengubah keputusan APPROVED. Bila ada item yang berbeda dengan usulan sebelumnya, perbedaannya disebut eksplisit.
-- Penyedia email (DEC-034) tidak dibahas di sini.
+- Pengiriman email tidak dibahas di sini; diputuskan terpisah di DEC-034 (SMTP lewat `nodemailer`).
 
 Status dokumen: **APPROVED (DEC-047)**.
 
@@ -91,7 +91,7 @@ Tanpa dependency tambahan; memakai `crypto` bawaan Node.js.
 
 | Kode | Keputusan |
 |---|---|
-| IB-29 | Environment variable `apps/api`: `NODE_ENV`, `PORT` (default `4000`), `DATABASE_URL`, `WEB_ORIGIN`, `CSRF_SECRET`, `TRUST_PROXY`, serta variabel email sesuai DEC-034. `SESSION_SECRET` dihapus dari contoh karena token session acak dan disimpan sebagai hash. `apps/web`: `API_INTERNAL_URL` (tujuan `rewrites` di development) |
+| IB-29 | Environment variable `apps/api`: `NODE_ENV`, `PORT` (default `4000`), `DATABASE_URL`, `WEB_ORIGIN`, `CSRF_SECRET`, `TRUST_PROXY`, serta variabel email sesuai DEC-034 (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_SECURE`, `EMAIL_FROM`). `SESSION_SECRET` dihapus dari contoh karena token session acak dan disimpan sebagai hash. `apps/web`: `API_INTERNAL_URL` (tujuan `rewrites` di development) |
 | IB-30 | Konfigurasi divalidasi saat startup; aplikasi gagal start bila variabel wajib tidak ada |
 
 ## 10. Dependency yang akan ditambahkan
@@ -106,6 +106,6 @@ Sesuai aturan "jangan menambah dependency tanpa kebutuhan nyata", berikut daftar
 | `argon2` | Hash password Argon2id | DEC-009, IB-11 |
 | `@nestjs/throttler` | Rate limiting | DEC-009, IB-13 |
 | `cookie-parser` | Membaca cookie session dan CSRF | IB-03, IB-07 |
-| Library email | Bergantung DEC-034 | DEC-034 |
+| `nodemailer` | Pengiriman email lewat SMTP | DEC-034 |
 
 Dependency development (pnpm, TypeScript, ESLint, Prettier, Vitest, Testing Library) mengikuti DEC-036. Plugin SWC tidak dipakai (amandemen DEC-036, 25 Desember 2026).

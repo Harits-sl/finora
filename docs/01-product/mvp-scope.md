@@ -65,4 +65,4 @@ Dikerjakan bila kapasitas memungkinkan setelah Core selesai dan stabil.
 
 ## Hal yang masih terbuka
 
-Keputusan OPEN yang memengaruhi detail cakupan MVP tercatat di `../07-decisions/architecture-decision-records.md`, terutama DEC-034 (penyedia email, dibutuhkan Authentication karena verifikasi email wajib sebelum login menurut DEC-035).
+Keputusan OPEN tercatat di `../07-decisions/architecture-decision-records.md` Bagian 2. Saat ini hanya DEC-039 (model bisnis), yang tidak memengaruhi cakupan fitur MVP. Pengiriman email untuk Authentication sudah diputuskan (DEC-034).

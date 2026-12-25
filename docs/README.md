@@ -76,6 +76,7 @@ Agar tidak ada definisi ganda, setiap topik punya satu dokumen pemilik. Dokumen 
 | API | REST `/api/v1`, OpenAPI, RFC 9457 | DEC-018 |
 | Desain | Light/dark, collapsible sidebar, Inter, `#2684FF` / `#1769D2` / `#39D98A` | DEC-004, DEC-005, DEC-020 |
 | AI Assistant | Post-MVP | DEC-006 |
-| Keputusan terbuka | DEC-034, DEC-039 | ADR Bagian 2 |
+| Pengiriman email | SMTP lewat `nodemailer`, Mailpit di development, penyedia produksi dipilih saat deployment; dikirim setelah commit tanpa retry otomatis | DEC-034 |
+| Keputusan terbuka | DEC-039 | ADR Bagian 2 |
 
 **Tanggal snapshot:** 20 Desember 2026.

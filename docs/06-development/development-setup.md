@@ -16,7 +16,7 @@ Kerangka monorepo, Docker Compose, tooling test, Prisma schema, migration awal, 
 | PostgreSQL 18 (minimum 18, patch release terbaru) di development, testing, staging, dan production | APPROVED (DEC-031) |
 | pnpm (versi mengikuti field `packageManager`) | APPROVED (DEC-036) |
 | Docker (Docker Compose) untuk PostgreSQL 18 lokal dan integration test | APPROVED (DEC-036) |
-| Penyedia email untuk development | OPEN (DEC-034) |
+| Mailpit (server SMTP lokal) untuk email development dan test; ditambahkan ke Docker Compose di Phase 2 | APPROVED (DEC-034) |
 
 ## Langkah setup
 
@@ -54,7 +54,7 @@ DATABASE_URL=
 WEB_ORIGIN=http://localhost:3000
 CSRF_SECRET=
 TRUST_PROXY=
-# variabel email mengikuti DEC-034
+# email (DEC-034; ditambahkan di Phase 2): SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_SECURE, EMAIL_FROM
 
 # apps/web
 API_INTERNAL_URL=http://localhost:4000

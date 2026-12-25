@@ -74,8 +74,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - Node.js 24, TypeScript, Prisma ORM 7, PostgreSQL, deployment ke VPS.
 - **Aturan:** satu repository; satu PostgreSQL database; dua aplikasi dengan proses runtime terpisah; business logic hanya di NestJS; frontend tidak mengakses Prisma/PostgreSQL secara langsung; tanpa microservices untuk MVP; Redis bukan dependency wajib MVP; tidak menambah infrastruktur atau dependency tanpa kebutuhan nyata.
 - **Versi PostgreSQL:** PostgreSQL 18 (DEC-031).
-- **Ditetapkan kemudian:** tooling monorepo, package manager, dan test framework (DEC-036).
-- **Belum ditetapkan:** penyedia email (DEC-034).
+- **Ditetapkan kemudian:** tooling monorepo, package manager, dan test framework (DEC-036); pengiriman email lewat SMTP (DEC-034).
 
 ### DEC-008 — Ruang lingkup MVP
 
@@ -100,7 +99,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - Session dan token yang kedaluwarsa boleh di-hard delete.
   - Social login dan MFA/2FA: Post-MVP.
 - **Ditetapkan kemudian:** verifikasi email wajib sebelum login (DEC-035).
-- **Belum ditetapkan:** penyedia email (DEC-034), sebelumnya juga mekanisme CSRF dan penyimpanan rate limit; keduanya kini ditetapkan DEC-047 (signed double-submit + pemeriksaan `Origin`; `@nestjs/throttler` in-memory).
+- **Ditetapkan kemudian:** mekanisme CSRF dan penyimpanan rate limit (DEC-047: signed double-submit + pemeriksaan `Origin`; `@nestjs/throttler` in-memory); pengiriman email (DEC-034: SMTP lewat `nodemailer`, penyedia produksi dipilih saat deployment).
 
 ### DEC-010 — Transfer antar rekening
 
@@ -857,7 +856,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   | Masa berlaku token | Verifikasi email 24 jam (ditetapkan DEC-047) |
 
 - **Konsekuensi:**
-  - Pengiriman email harus andal sejak fitur Authentication dibangun; DEC-034 (penyedia email) perlu diputuskan sebelumnya. Development memakai mail catcher lokal.
+  - Pengiriman email harus andal sejak fitur Authentication dibangun; DEC-034 (penyedia email) perlu diputuskan sebelumnya. Development memakai mail catcher lokal. Diputuskan 25 Desember 2026: SMTP lewat `nodemailer` dengan Mailpit (DEC-034).
   - Tidak ada daftar fitur terbatas untuk akun belum terverifikasi, karena akun tersebut tidak dapat login.
   - Akun yang didaftarkan dengan email orang lain tidak dapat dipakai; pemilik email dapat mengambil alih lewat password reset.
 
@@ -924,16 +923,33 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - `NODE_ENV` wajib diisi tanpa default (IB-29, IB-30), agar produksi tidak pernah berjalan sebagai development dan tidak menyajikan dokumen OpenAPI secara tidak sengaja.
   - Bila kontrak dibutuhkan di luar development (misalnya untuk review), dokumen diambil dari environment development atau diekspor terpisah; mekanisme ekspor ditetapkan bila dibutuhkan.
 
+### DEC-034 — Pengiriman email
+
+- **Status:** APPROVED
+- **Tanggal:** 25 Desember 2026
+- **Konteks:** Phase 2 membutuhkan email verifikasi (wajib sebelum login, DEC-035) dan password reset. Penyedia produksi bergantung pada domain, VPS, dan biaya yang baru jelas saat deployment.
+- **Keputusan:**
+
+  | Aspek | Keputusan |
+  |---|---|
+  | Protokol dan library | SMTP standar lewat `nodemailer`; tanpa SDK khusus vendor |
+  | Development dan test | Container Mailpit di Docker Compose: server SMTP lokal yang menangkap seluruh email dan menampilkannya di UI web; tidak ada email yang benar-benar terkirim |
+  | Produksi | Layanan email transaksional apa pun yang mendukung SMTP; dipilih saat persiapan deployment (Phase 5) dan diganti lewat environment variable |
+  | Environment variable | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_SECURE`, `EMAIL_FROM` (melengkapi DEC-047 IB-29) |
+  | Waktu pengiriman | Setelah database transaction commit. Kegagalan kirim tidak membatalkan data (akun, token); kegagalan dicatat di log tanpa isi token, dan pengguna memakai endpoint kirim ulang verifikasi (DEC-035) atau meminta reset lagi |
+  | Retry | Tanpa antrean dan tanpa retry otomatis di MVP |
+
+- **Alasan:** tidak terkunci ke vendor karena hampir semua penyedia mendukung SMTP; penyedia tidak perlu dipilih sebelum deployment; email dapat diuji tanpa akun eksternal; dependency minimal.
+- **Konsekuensi:**
+  - Dependency runtime `nodemailer` dan container development Mailpit ditambahkan di Phase 2 bersama modul email.
+  - Penyedia produksi menjadi pekerjaan Phase 5; domain pengirim memerlukan SPF, DKIM, dan DMARC agar email tidak masuk spam.
+  - Email yang gagal terkirim tidak di-retry otomatis; antrean dapat ditambahkan kelak bila volume membutuhkan (Redis tetap bukan dependency wajib MVP).
+
 ---
 
 ## Bagian 2 — Keputusan OPEN
 
 Entri berikut belum diputuskan. Dokumen lain wajib merujuk nomor DEC terkait dan tidak menetapkan jawabannya sendiri. Rekomendasi tim berstatus PROPOSED.
-
-### DEC-034 — Penyedia pengiriman email
-
-- **Status:** OPEN
-- **Pertanyaan:** Layanan email untuk verifikasi email dan password reset.
 
 ### DEC-039 — Model bisnis dan metrik produk
 
