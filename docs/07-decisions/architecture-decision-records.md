@@ -1015,7 +1015,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
   | Styling | Tailwind CSS v4 (utility class). Token desain ditulis sekali sebagai CSS variable di `@theme`, di `apps/web/src/styles/` |
   | Komponen | shadcn/ui: kode komponen disalin ke `apps/web/src/components/ui/` lewat CLI shadcn dan menjadi kode milik proyek, bukan paket komponen yang diperbarui otomatis |
   | Primitive aksesibilitas | Radix, yang dipakai komponen shadcn/ui (fokus, keyboard, ARIA) |
-  | Dependency | `tailwindcss` dan `@tailwindcss/postcss`, serta dependency yang dibawa komponen shadcn/ui (`class-variance-authority`, `clsx`, `tailwind-merge`, paket Radix, ikon `lucide-react`). Komponen ditambahkan hanya bila dipakai halaman |
+  | Dependency | `tailwindcss` dan `@tailwindcss/postcss`, serta dependency yang dibawa komponen shadcn/ui (`class-variance-authority`, `cn` sebagai pengganti `clsx` + `tailwind-merge`, paket Radix, ikon `lucide-react`). Komponen ditambahkan hanya bila dipakai halaman |
   | Tema | Warna brand DEC-005 dan token DEC-020 dipetakan ke CSS variable shadcn/ui. Palet bawaan shadcn/ui tidak dipakai untuk warna yang masih OPEN di DEC-020 |
   | Dark mode | Varian `dark` Tailwind yang dikendalikan atribut atau class di `<html>` |
   | Radius | Mengikuti DEC-020: input dan button 8px, card 12px, container besar 16px |
@@ -1026,6 +1026,26 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
   - Komponen salinan dirawat sendiri; pembaruan shadcn/ui tidak masuk otomatis.
   - Kompatibilitas dengan Next.js 16, React 19, Tailwind v4, dan ESLint 10 diverifikasi saat pemasangan.
   - Dependency frontend bertambah sejak UI pertama; setiap dependency baru tetap harus berasal dari komponen yang benar-benar dipakai.
+- **Catatan implementasi (tahap 2.8, 25 Desember 2026):** CLI shadcn 4.24 memasang `cn` (pengganti resmi `clsx` + `tailwind-merge` dari tim shadcn, tanpa dependency) dan paket gabungan `radix-ui`; gaya `radix-nova`. `shadcn` (untuk `shadcn/tailwind.css`) dan `tw-animate-css` hanya CSS yang diproses saat build, sehingga dipasang sebagai devDependency. Font bawaan preset (Geist) diganti Inter, palet bawaan diganti token DEC-020, dan hover tombol utama memakai `action-hover` alih-alih opacity.
+
+### DEC-052 — Rencana UI Authentication (Phase 2 lanjutan)
+
+- **Status:** APPROVED
+- **Tanggal:** 25 Desember 2026
+- **Konteks:** Backend Authentication selesai (DEC-050 tahap 2.1–2.7), library styling dan token sudah diputuskan (DEC-051, DEC-020). Halaman UI auth membutuhkan urutan kerja dan beberapa keputusan arsitektur frontend.
+- **Keputusan:**
+
+  | Aspek | Keputusan |
+  |---|---|
+  | Urutan | 2.8 fondasi UI (Tailwind v4, shadcn/ui, token light dan dark, Inter lewat `next/font`, komponen dasar); 2.9 API client `apps/web/src/lib/api.ts` berbasis `packages/contracts` (cookie, header CSRF otomatis, Problem Details menjadi error bertipe); 2.10 halaman auth (login termasuk alur belum terverifikasi, registrasi dan "Cek email Anda", `verify-email`, lupa dan reset password); 2.11 area login (layout terlindungi, app shell minimal, logout, ganti password, daftar dan pencabutan session); 2.12 E2E Playwright (registrasi → Mailpit → verifikasi → login → logout). Setiap tahap diverifikasi dan di-commit terpisah |
+  | Form dan data fetching | Tanpa library: form native dan state React; error field diambil dari `errors` server. Library dipertimbangkan bila form finansial Phase 3 membutuhkannya |
+  | Proteksi halaman | Di server: layout area login memanggil `GET /auth/me` ke `API_INTERNAL_URL` dengan meneruskan cookie; `401` → redirect ke `/login`. Sumber kebenaran session tetap backend |
+  | Tema | Mengikuti `prefers-color-scheme` sampai preferensi tema Settings (Optional MVP) dibuat; belum ada tombol ganti tema |
+  | Lokasi fitur akun | Ganti password dan daftar session di `/settings/security` sebagai bagian Authentication (Core MVP); halaman Settings lain tetap Optional MVP |
+
+- **Konsekuensi:**
+  - Tidak ada dependency form atau data fetching di Phase 2.
+  - `apps/web` di server membutuhkan `API_INTERNAL_URL` (IB-29) untuk proteksi halaman, tidak hanya untuk `rewrites` development.
 
 ---
 

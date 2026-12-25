@@ -1,0 +1,180 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+/*
+ * Token desain FINORA (DEC-020; nilai warna dari docs/02-design/color-palette.md).
+ * Tema mengikuti pengaturan sistem sampai preferensi tema Settings dibuat (DEC-052).
+ * Variabel bernama shadcn/ui (background, primary, muted, accent, ...) dipetakan ke token
+ * FINORA agar komponen salinan tidak memakai palet bawaan shadcn (DEC-051).
+ */
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme inline {
+  --font-sans: var(--font-inter);
+  --font-heading: var(--font-inter);
+
+  /* Variabel shadcn/ui */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Token FINORA tambahan */
+  --color-surface-muted: var(--surface-muted);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-action-hover: var(--action-hover);
+  --color-action-active: var(--action-active);
+  --color-link: var(--link);
+  --color-brand: var(--brand);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-accent-hover: var(--brand-accent-hover);
+  --color-brand-accent-foreground: var(--brand-accent-foreground);
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-success-solid: var(--success-solid);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-warning-solid: var(--warning-solid);
+  --color-warning-solid-foreground: var(--warning-solid-foreground);
+  --color-danger: var(--danger);
+  --color-danger-subtle: var(--danger-subtle);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-solid-hover: var(--danger-solid-hover);
+  --color-info: var(--info);
+  --color-info-subtle: var(--info-subtle);
+  --color-info-solid: var(--info-solid);
+
+  /* Radius DEC-020: input dan button 8px (lg), card 12px (xl), container besar 16px (2xl) */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+
+  /* Shadow DEC-020: card (sm), dropdown dan popover (md), dialog (lg) */
+  --shadow-sm: var(--elevation-sm);
+  --shadow-md: var(--elevation-md);
+  --shadow-lg: var(--elevation-lg);
+}
+
+:root {
+  --radius: 8px;
+
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #1769d2;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  /* text-secondary, bukan text-muted: lolos AA juga di atas surface-muted (color-palette.md). */
+  --muted-foreground: #475569;
+  /* `accent` shadcn = latar hover netral, bukan warna accent brand. */
+  --accent: #f1f5f9;
+  --accent-foreground: #0f172a;
+  /* Warna teks danger, karena shadcn memakainya untuk teks dan latar transparan. */
+  --destructive: #b91c1c;
+  --border: #e2e8f0;
+  --input: #8792a2;
+  --ring: #2684ff;
+
+  --surface-muted: #f1f5f9;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --action-hover: #1458b4;
+  --action-active: #104a96;
+  --link: #1769d2;
+  --brand: #2684ff;
+  --brand-accent: #39d98a;
+  --brand-accent-hover: #2cc47a;
+  --brand-accent-foreground: #052e1c;
+  --success: #15803d;
+  --success-subtle: #f0fdf4;
+  --success-solid: #15803d;
+  --warning: #b45309;
+  --warning-subtle: #fffbeb;
+  --warning-solid: #f59e0b;
+  --warning-solid-foreground: #451a03;
+  --danger: #b91c1c;
+  --danger-subtle: #fef2f2;
+  --danger-solid: #dc2626;
+  --danger-solid-hover: #b91c1c;
+  --info: #0369a1;
+  --info-subtle: #f0f9ff;
+  --info-solid: #0369a1;
+
+  --elevation-sm: 0 1px 2px rgb(15 23 42 / 0.06);
+  --elevation-md: 0 4px 12px rgb(15 23 42 / 0.08);
+  --elevation-lg: 0 12px 32px rgb(15 23 42 / 0.12);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #020617;
+    --foreground: #f1f5f9;
+    --card: #0f172a;
+    --card-foreground: #f1f5f9;
+    --popover: #0f172a;
+    --popover-foreground: #f1f5f9;
+    --secondary: #1e293b;
+    --secondary-foreground: #f1f5f9;
+    --muted: #1e293b;
+    --muted-foreground: #94a3b8;
+    --accent: #1e293b;
+    --accent-foreground: #f1f5f9;
+    --destructive: #f87171;
+    --border: #334155;
+    --input: #64748b;
+
+    --surface-muted: #1e293b;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --link: #5b9fff;
+    --success: #4ade80;
+    --success-subtle: #052e16;
+    --warning: #fbbf24;
+    --warning-subtle: #451a03;
+    --danger: #f87171;
+    --danger-subtle: #450a0a;
+    --info: #38bdf8;
+    --info-subtle: #082f49;
+
+    /* Card dibedakan dengan border; hanya overlay yang berbayang (DEC-020). */
+    --elevation-sm: none;
+    --elevation-md: 0 4px 12px rgb(0 0 0 / 0.5);
+    --elevation-lg: 0 12px 32px rgb(0 0 0 / 0.5);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    color-scheme: light dark;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}

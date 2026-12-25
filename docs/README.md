@@ -80,6 +80,7 @@ Agar tidak ada definisi ganda, setiap topik punya satu dokumen pemilik. Dokumen 
 | Registrasi | Selalu `204`; email terdaftar menerima pemberitahuan, tidak ada `409` (tanpa user enumeration) | DEC-049 |
 | Rencana Phase 2 | Backend auth dulu (tahap 2.1–2.7); batas field; token email di fragment URL; satu bentuk objek user | DEC-050 |
 | Styling frontend | Tailwind CSS v4; komponen shadcn/ui disalin ke repository | DEC-051 |
+| Rencana UI auth | Tahap 2.8–2.12; tanpa library form; proteksi halaman di server; tema mengikuti sistem | DEC-052 |
 | Keputusan terbuka | DEC-039 | ADR Bagian 2 |
 
 **Tanggal snapshot:** 20 Desember 2026.

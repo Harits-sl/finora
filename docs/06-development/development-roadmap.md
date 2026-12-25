@@ -50,6 +50,11 @@ Backend lebih dulu dengan tahap 2.1–2.7 (DEC-050); UI auth menyusul: library s
 | 2.5 Forgot, reset, dan change password | Selesai 25 Desember 2026 |
 | 2.6 Rate limiting | Selesai 25 Desember 2026 |
 | 2.7 CLI pembersihan, kontrak, OpenAPI, dokumen | Selesai 25 Desember 2026 |
+| 2.8 Fondasi UI (DEC-052) | Selesai 25 Desember 2026 |
+| 2.9 API client | Belum |
+| 2.10 Halaman auth | Belum |
+| 2.11 Area login dan keamanan akun | Belum |
+| 2.12 E2E Playwright | Belum |
 
 - Registrasi, verifikasi email, login, logout, password reset, change password.
 - Session cookie dengan idle/absolute timeout, daftar dan pencabutan session.
