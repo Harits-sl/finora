@@ -16,14 +16,14 @@ Kerangka monorepo, Docker Compose, tooling test, Prisma schema, migration awal, 
 | PostgreSQL 18 (minimum 18, patch release terbaru) di development, testing, staging, dan production | APPROVED (DEC-031) |
 | pnpm (versi mengikuti field `packageManager`) | APPROVED (DEC-036) |
 | Docker (Docker Compose) untuk PostgreSQL 18 lokal dan integration test | APPROVED (DEC-036) |
-| Mailpit (server SMTP lokal) untuk email development dan test; ditambahkan ke Docker Compose di Phase 2 | APPROVED (DEC-034) |
+| Mailpit (server SMTP lokal) untuk email development dan test; bagian dari Docker Compose | APPROVED (DEC-034) |
 
 ## Langkah setup
 
 1. Clone repository.
 2. Install Node.js 24 dan pnpm (versi sesuai field `packageManager`, misalnya lewat `corepack enable`), lalu jalankan `pnpm install` di root. Install juga membangkitkan Prisma Client (`postinstall`).
 3. Salin `.env.example` menjadi `.env` lokal; jangan commit secret. Isi `CSRF_SECRET` dengan nilai acak minimal 32 karakter, misalnya hasil `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`. `NODE_ENV` wajib diisi; API menolak start dan menyebut seluruh variabel yang salah bila konfigurasi tidak valid (IB-30).
-4. Jalankan PostgreSQL 18: `docker compose up -d --wait`. Database `finora_dev` dibuat otomatis, dan `finora_test` dibuat oleh `docker/postgres/init/` saat volume pertama kali dibuat (DEC-036). Versi di bawah 18 tidak didukung karena `uuidv7()` baru tersedia di PostgreSQL 18 (DEC-031).
+4. Jalankan PostgreSQL 18 dan Mailpit: `docker compose up -d --wait`. Email yang dikirim aplikasi di development tertangkap Mailpit dan dapat dilihat di `http://localhost:8025` (DEC-034). Port kedua service hanya terbuka di `127.0.0.1`. Database `finora_dev` dibuat otomatis, dan `finora_test` dibuat oleh `docker/postgres/init/` saat volume pertama kali dibuat (DEC-036). Versi di bawah 18 tidak didukung karena `uuidv7()` baru tersedia di PostgreSQL 18 (DEC-031).
 5. Terapkan migration ke `finora_dev`: `pnpm --filter @finora/api db:migrate` (`prisma migrate dev`; tidak pernah `db push`, DEC-046). Lalu jalankan seed: `pnpm --filter @finora/api db:seed` (build lalu menjalankan `dist/database/seed.js`). Seed melakukan upsert system categories berdasarkan `system_key`, termasuk "Lainnya" untuk income dan expense (DEC-040), aman dijalankan ulang, dan juga dijalankan di produksi (DEC-046). Di produksi: `db:deploy` (`prisma migrate deploy`) lalu `node dist/database/seed.js`.
 6. Jalankan dua proses terpisah: `pnpm --filter @finora/api start:dev` (port 4000; memuat `.env` di root) dan `pnpm --filter @finora/web dev` (port 3000; `/api/v1/*` diteruskan ke API, DEC-047 IB-01). Dokumen OpenAPI tersedia di `http://localhost:4000/api/v1/docs` (DEC-048). Di produksi, `node dist/main.js` membaca environment proses dan tidak memuat file `.env`.
 7. Pemeriksaan kualitas dari root:
@@ -39,7 +39,7 @@ Kerangka monorepo, Docker Compose, tooling test, Prisma schema, migration awal, 
 Catatan test:
 - `pnpm test` di `apps/api` menjalankan dua project Vitest: `unit` dan `integration`. Project `integration` membutuhkan PostgreSQL dari Docker Compose. Global setup-nya menghapus dan membangun ulang schema `finora_test` dari file migration (`migrate deploy`), lalu menjalankan seed. Setup menolak berjalan bila nama database tidak berakhiran `_test`.
 - Hanya project unit: `pnpm --filter @finora/api exec vitest run --project unit`.
-- Database test diambil dari `TEST_DATABASE_URL`; bila kosong, default-nya `postgresql://finora:finora@localhost:5432/finora_test` sesuai Docker Compose.
+- Database test diambil dari `TEST_DATABASE_URL`; bila kosong, default-nya `postgresql://finora:finora@localhost:5432/finora_test` sesuai Docker Compose. Integration test email memakai Mailpit (`TEST_SMTP_HOST`, `TEST_SMTP_PORT`, `TEST_MAILPIT_URL`; default `localhost:1025` dan `http://localhost:8025`).
 - Cache Vitest (`node_modules/.vitest-cache`) tidak kedaluwarsa ketika isi `tsconfig` berubah; hapus folder tersebut setelah mengubah opsi compiler.
 
 Membuat migration baru: ubah `schema.prisma`, jalankan `pnpm --filter @finora/api exec prisma migrate dev --create-only --name <nama>`, periksa SQL-nya (tambahkan SQL manual bila perlu), lalu `db:migrate`. Jangan hapus blok SQL manual di migration lama.
@@ -54,7 +54,13 @@ DATABASE_URL=
 WEB_ORIGIN=http://localhost:3000
 CSRF_SECRET=
 TRUST_PROXY=
-# email (DEC-034; ditambahkan di Phase 2): SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_SECURE, EMAIL_FROM
+# email lewat SMTP (DEC-034); nilai untuk Mailpit lokal
+SMTP_HOST=localhost
+SMTP_PORT=1025
+SMTP_SECURE=false
+SMTP_USER=
+SMTP_PASSWORD=
+EMAIL_FROM=FINORA <no-reply@finora.local>
 
 # apps/web
 API_INTERNAL_URL=http://localhost:4000

@@ -56,7 +56,7 @@ apps/api/
 │   │   ├── dashboard/
 │   │   ├── reports/
 │   │   └── settings/
-│   ├── common/                # config (env, IB-29/30), errors (RFC 9457), http (setup aplikasi), guards, CSRF, interceptors, idempotency, time (batas periode)
+│   ├── common/                # config (env, IB-29/30), email (SMTP, DEC-034), errors (RFC 9457), http (setup aplikasi), guards, CSRF, interceptors, idempotency, time (batas periode)
 │   ├── database/              # pembuatan PrismaClient, daftar dan seed system categories, entry point seed
 │   ├── generated/prisma/      # Prisma Client hasil `prisma generate` (tidak di-commit)
 │   └── main.ts

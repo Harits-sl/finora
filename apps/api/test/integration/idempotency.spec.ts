@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
-import type { AppConfig } from '../../src/common/config/app-config.js';
 import { ApiException } from '../../src/common/errors/api.exception.js';
 import { IdempotencyModule } from '../../src/common/idempotency/idempotency.module.js';
 import {
@@ -12,19 +11,12 @@ import {
 } from '../../src/common/idempotency/idempotency.service.js';
 import { PrismaService } from '../../src/database/prisma.service.js';
 import type { Prisma } from '../../src/generated/prisma/client.js';
-import { TEST_DATABASE_URL } from './support/test-database.js';
+import { testConfig } from '../support/test-config.js';
 
 // Perilaku idempotency (api-overview.md, DEC-033, DEC-047 IB-16 sampai IB-19) terhadap PostgreSQL nyata.
 // Pekerjaan bisnis contoh: membuat rekening, sehingga efeknya dapat dihitung di database.
 
-const config: AppConfig = {
-  nodeEnv: 'test',
-  port: 0,
-  databaseUrl: TEST_DATABASE_URL,
-  webOrigin: 'http://localhost:3000',
-  csrfSecret: 'x'.repeat(32),
-  trustProxy: false,
-};
+const config = testConfig();
 
 let service: IdempotencyService;
 let prisma: PrismaService;

@@ -14,6 +14,19 @@ export interface AppConfig {
   readonly csrfSecret: string;
   /** Nilai Express `trust proxy`; `false` bila tidak ada reverse proxy (IB-15). */
   readonly trustProxy: false | number | string[];
+  /** Pengiriman email lewat SMTP (DEC-034). */
+  readonly smtp: SmtpConfig;
+  /** Pengirim email, misalnya `FINORA <no-reply@example.com>`. */
+  readonly emailFrom: string;
+}
+
+export interface SmtpConfig {
+  readonly host: string;
+  readonly port: number;
+  /** `true` = TLS langsung (biasanya port 465); `false` = STARTTLS bila server mendukung. */
+  readonly secure: boolean;
+  /** Kosong bila server tidak memerlukan autentikasi (misalnya Mailpit). */
+  readonly auth?: { readonly user: string; readonly password: string };
 }
 
 export class InvalidConfigError extends Error {
@@ -52,11 +65,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     problems.push(`NODE_ENV must be one of ${NODE_ENVS.join(', ')}`);
   }
 
-  const portText = read('PORT') ?? '4000';
-  const port = Number(portText);
-  if (!/^\d+$/.test(portText) || port < 1 || port > 65535) {
-    problems.push('PORT must be an integer between 1 and 65535');
-  }
+  const port = parsePort('PORT', read('PORT') ?? '4000', problems);
 
   const databaseUrl = required('DATABASE_URL');
   if (databaseUrl && !/^postgres(ql)?:\/\//.test(databaseUrl)) {
@@ -74,6 +83,12 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
   }
 
   const trustProxy = parseTrustProxy(read('TRUST_PROXY'), problems);
+  const smtp = parseSmtp(read, required, problems);
+
+  const emailFrom = required('EMAIL_FROM');
+  if (emailFrom && !/^[^<>@\s]+@[^<>@\s]+$|^[^<>]*<[^<>@\s]+@[^<>@\s]+>$/.test(emailFrom)) {
+    problems.push('EMAIL_FROM must be an address or "Name <address>"');
+  }
 
   if (problems.length > 0) {
     throw new InvalidConfigError(problems);
@@ -85,6 +100,43 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     webOrigin,
     csrfSecret,
     trustProxy,
+    smtp,
+    emailFrom,
+  };
+}
+
+function parsePort(name: string, value: string, problems: string[]): number {
+  const port = Number(value);
+  if (!/^\d+$/.test(value) || port < 1 || port > 65535) {
+    problems.push(`${name} must be an integer between 1 and 65535`);
+  }
+  return port;
+}
+
+function parseSmtp(
+  read: (name: string) => string | undefined,
+  required: (name: string) => string,
+  problems: string[],
+): SmtpConfig {
+  const host = required('SMTP_HOST');
+  const portText = required('SMTP_PORT');
+  const port = portText ? parsePort('SMTP_PORT', portText, problems) : 0;
+
+  const secureText = read('SMTP_SECURE') ?? 'false';
+  if (secureText !== 'true' && secureText !== 'false') {
+    problems.push('SMTP_SECURE must be true or false');
+  }
+
+  const user = read('SMTP_USER');
+  const password = read('SMTP_PASSWORD');
+  if ((user === undefined) !== (password === undefined)) {
+    problems.push('SMTP_USER and SMTP_PASSWORD must be set together');
+  }
+  return {
+    host,
+    port,
+    secure: secureText === 'true',
+    ...(user !== undefined && password !== undefined ? { auth: { user, password } } : {}),
   };
 }
 

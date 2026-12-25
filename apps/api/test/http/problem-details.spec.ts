@@ -6,6 +6,7 @@ import { IsInt, IsString, Min } from 'class-validator';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AppConfig } from '../../src/common/config/app-config.js';
 import { ApiException } from '../../src/common/errors/api.exception.js';
+import { testConfig } from '../support/test-config.js';
 import { configureApp } from '../../src/common/http/configure-app.js';
 
 // Menguji setup HTTP nyata (configureApp) dengan controller khusus test.
@@ -37,14 +38,7 @@ class ThingsController {
   }
 }
 
-const baseConfig: AppConfig = {
-  nodeEnv: 'test',
-  port: 0,
-  databaseUrl: 'postgresql://unused',
-  webOrigin: 'http://localhost:3000',
-  csrfSecret: 'x'.repeat(32),
-  trustProxy: false,
-};
+const baseConfig = testConfig();
 
 let app: NestExpressApplication | undefined;
 
