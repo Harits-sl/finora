@@ -6,7 +6,7 @@ Checklist penyiapan lingkungan pengembangan lokal FINORA.
 
 ## Status
 
-Kerangka monorepo, Docker Compose, tooling test, Prisma schema, migration awal, dan seed sudah tersedia (Phase 1, 25 Desember 2026). CI menyusul di Phase 1.
+Kerangka monorepo, Docker Compose, tooling test, Prisma schema, migration awal, dan seed sudah tersedia (Phase 1, 25 Desember 2026). CI GitHub Actions: `.github/workflows/ci.yml` (tahap 3.0, DEC-054).
 
 ## Prasyarat
 

@@ -1076,6 +1076,33 @@ Entri berikut belum diputuskan. Dokumen lain wajib merujuk nomor DEC terkait dan
 - **Status:** OPEN
 - **Pertanyaan:** Model bisnis dan metrik keberhasilan produk (sisa dari DEC-021).
 
+### DEC-054 — Rencana dan rincian implementasi Phase 3 (Core finance)
+
+- **Status:** APPROVED (26 Desember 2026)
+- **Tanggal:** 26 Desember 2026
+- **Konteks:** Roadmap Phase 3 baru memuat urutan fondasi backend (DEC-023) tanpa pemecahan per tahap. Phase 2 dikerjakan per tahap yang diverifikasi dan di-commit terpisah (DEC-050). Phase 3 menyentuh integritas saldo, sehingga urutan dan batas tiap tahap perlu disepakati sebelum coding.
+- **Usulan:**
+
+  | Tahap | Cakupan |
+  |---|---|
+  | 3.1 | Accounts posting service (`AccountsPostingService.post`, DEC-047): ledger entry, update saldo atomik, locking `FOR UPDATE` berurutan `id`, validasi ownership, rekening aktif (`ACCOUNT_NOT_ACTIVE`, P-19), currency, dan saldo tidak negatif, kecocokan sumber (DEC-043), rekonsiliasi dan invariant query (P-17). Belum ada endpoint. Test: atomicity, concurrency, tidak ada jalur tulis saldo lain |
+  | 3.2 | Accounts API: buat rekening dengan opening balance (idempotency, DEC-033), daftar (pagination pertama, DEC-029), detail, ubah nama, soft delete bersaldo nol (`ACCOUNT_BALANCE_NOT_ZERO`, DEC-032). Kontrak dan OpenAPI |
+  | 3.3 | Categories API: daftar system + user, buat, ubah, soft delete, sembunyikan system category kecuali "Lainnya" (P-11, P-12, DEC-040) |
+  | 3.4 | Transactions API: income dan expense dengan kategori wajib, idempotency, ringkasan referensi (P-18), daftar dengan filter dan pagination, detail |
+  | 3.5 | Transfer API: satu entity, dua ledger entry dalam satu database transaction, idempotency, lock berurutan |
+  | 3.6 | Reversal transaksi dan transfer: alasan wajib, satu kali per sumber (constraint database), atomik dua sisi, ditolak bila rekening soft-deleted |
+  | 3.7 | Integration test integritas menyeluruh: invariant query setelah setiap skenario, ownership isolation seluruh endpoint, penyelarasan dokumen dan OpenAPI |
+  | 3.8 | UI: sidebar collapsible dan drawer di bawah 1024px (amandemen DEC-052), halaman Accounts dan Categories |
+  | 3.9 | UI: halaman Transactions dan Transfers (form, daftar, reversal) |
+  | 3.10 | E2E Playwright alur finansial inti |
+
+- **Alasan:** posting service lebih dulu agar Transactions dan Transfer tidak membangun mekanisme saldo sendiri (DEC-023); backend selesai sebelum UI seperti Phase 2; satu tahap satu commit terverifikasi.
+- **Keputusan pengguna (26 Desember 2026):**
+  1. Backend (3.1–3.7) dikerjakan lebih dulu, UI sesudahnya.
+  2. CI GitHub Actions dikerjakan sebelum tahap 3.1 sebagai tahap 3.0 (menyelesaikan baris "CI GitHub Actions" Phase 1).
+  3. Library form: belum diputuskan; tetap form native (DEC-052) dan ditinjau di tahap 3.8.
+- **Konsekuensi:** roadmap Phase 3 memuat tabel tahap seperti Phase 2.
+
 ---
 
 ## Template keputusan baru

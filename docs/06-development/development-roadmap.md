@@ -29,7 +29,7 @@ Coding fitur tidak dimulai sebelum keputusan dan dokumen yang menjadi dependensi
 | Prisma schema, migration awal (termasuk SQL manual), seed system categories, test constraint | Selesai 25 Desember 2026 |
 | Error handling RFC 9457, validasi DTO, OpenAPI, konfigurasi startup | Selesai 25 Desember 2026 (DEC-048 untuk penyajian OpenAPI) |
 | Mekanisme idempotency umum | Selesai 25 Desember 2026; dipakai endpoint pembuatan rekening, transaksi, dan transfer di Phase 3 |
-| CI GitHub Actions | Belum |
+| CI GitHub Actions | Dikerjakan sebagai tahap 3.0 (DEC-054) |
 
 - Setup monorepo: `apps/web`, `apps/api`, `packages/contracts`, `packages/shared`.
 - Setup PostgreSQL 18, Prisma 7, dan migration awal dengan primary key `DEFAULT uuidv7()` (DEC-031).
@@ -62,6 +62,22 @@ Backend lebih dulu dengan tahap 2.1–2.7 (DEC-050); UI auth menyusul: library s
 - Uji ownership isolation sebagai pola dasar seluruh modul.
 
 ## Phase 3 — Core finance (Core MVP)
+
+Rincian tahap mengikuti DEC-054 (APPROVED 26 Desember 2026): CI lebih dulu, backend 3.1–3.7, lalu UI 3.8–3.10.
+
+| Tahap | Cakupan | Status |
+|---|---|---|
+| 3.0 | CI GitHub Actions | Workflow ditulis 26 Desember 2026 (`.github/workflows/ci.yml`); langkahnya lulus lokal, belum dijalankan di GitHub |
+| 3.1 | Accounts posting service dan rekonsiliasi | Belum |
+| 3.2 | Accounts API (opening balance, soft delete) | Belum |
+| 3.3 | Categories API | Belum |
+| 3.4 | Transactions API | Belum |
+| 3.5 | Transfer API | Belum |
+| 3.6 | Reversal transaksi dan transfer | Belum |
+| 3.7 | Integration test integritas, dokumen, OpenAPI | Belum |
+| 3.8 | UI: sidebar, Accounts, Categories | Belum |
+| 3.9 | UI: Transactions dan Transfers | Belum |
+| 3.10 | E2E alur finansial | Belum |
 
 Urutan fondasi backend (DEC-023). Transactions dan Transfer tidak boleh membangun mekanisme saldo sendiri, sehingga posting service dibangun lebih dulu:
 
