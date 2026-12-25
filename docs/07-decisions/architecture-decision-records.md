@@ -188,7 +188,9 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 - **Status:** APPROVED sebagian
 - **Tanggal:** 20 Desember 2026 (Project Final Rules §12)
 - **Keputusan:** Typography Inter; base spacing 4px; card radius 12px; input/button radius 8px; large container radius 16px; target aksesibilitas WCAG AA.
-- **Masih OPEN:** skala tipografi, shadow, breakpoint, warna semantik (success/warning/danger/info), netral, dan warna grafik untuk kedua tema.
+- **Warna tema (APPROVED 25 Desember 2026):** token netral (background, surface, surface-muted, text-primary/secondary/muted, border, border-input), aksi (action dan hover/active, link, focus-ring, accent dan hover), serta semantik success/warning/danger/info untuk light dan dark. Nilai dan kontras WCAG-nya di `../02-design/color-palette.md`, satu-satunya rujukan nilai warna. Semua pasangan teks memenuhi 4.5:1 dan batas komponen memenuhi 3:1; accent tidak dipakai sebagai success; tautan dark mode memakai `#5B9FFF`. Warna brand DEC-005 tidak berubah.
+- **Tipografi, shadow, breakpoint (APPROVED 25 Desember 2026):** skala tipografi `xs` 12/16 sampai `3xl` 30/36 (line-height kelipatan 4px), ketebalan 400–700, angka keuangan `tabular-nums`; shadow `sm`/`md`/`lg` untuk card, dropdown/popover, dan dialog, dengan card dark mode memakai border tanpa shadow; breakpoint bawaan Tailwind (640/768/1024/1280/1536), lebar minimum 360px, sidebar menjadi drawer di bawah 1024px. Rincian di `../02-design/design-system.md`.
+- **Masih OPEN:** warna grafik dan kategori transaksi (ditunda ke fase Dashboard).
 
 ### DEC-021 — Konteks produk
 

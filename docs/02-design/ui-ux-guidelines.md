@@ -97,4 +97,4 @@ Angka Dashboard harus identik dengan angka Reports untuk periode yang sama karen
 
 ## Responsivitas
 
-Web adalah target MVP (DEC-003). Layout harus tetap usable pada viewport tablet dan mobile browser. Pada viewport sempit, sidebar collapsible menjadi mekanisme utama penghematan ruang. Nilai breakpoint masih OPEN (DEC-020).
+Web adalah target MVP (DEC-003). Layout harus tetap usable pada viewport tablet dan mobile browser. Pada viewport sempit, sidebar collapsible menjadi mekanisme utama penghematan ruang. Breakpoint mengikuti DEC-020: lebar minimum 360px; di bawah 1024px sidebar menjadi drawer yang dibuka lewat tombol menu (rincian di `design-system.md`).

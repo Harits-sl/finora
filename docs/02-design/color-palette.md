@@ -28,31 +28,59 @@ Rasio kontras dihitung dengan rumus relative luminance WCAG 2.x:
 
 Rasio terhadap putih/hitam murni adalah batas acuan. Rasio aktual harus diuji ulang terhadap nilai background dan surface final setiap tema.
 
-## Token awal
+## Token warna tema (APPROVED, DEC-020, 25 Desember 2026)
 
-```css
-:root {
-  --color-brand-primary: #2684FF;
-  --color-action-primary: #1769D2;
-  --color-accent: #39D98A;
-}
-```
+Kontras dihitung dengan rumus WCAG 2.x terhadap latar tempat token dipakai; kolom kontras menyebut nilai terendah di antara latar yang diizinkan.
 
-Penamaan token berstatus PROPOSED; struktur token final ditetapkan bersama sisa DEC-020.
+### Netral
+
+| Token | Light | Dark | Kontras terendah (light / dark) |
+|---|---|---|---|
+| `background` (latar halaman) | `#F8FAFC` | `#020617` | — |
+| `surface` (card, panel) | `#FFFFFF` | `#0F172A` | — |
+| `surface-muted` | `#F1F5F9` | `#1E293B` | — |
+| `text-primary` | `#0F172A` | `#F1F5F9` | 17.06 / 16.30 |
+| `text-secondary` | `#475569` | `#CBD5E1` | 6.92 / 9.85 |
+| `text-muted` (placeholder, keterangan) | `#64748B` | `#94A3B8` | 4.55 / 5.71 |
+| `border` (dekoratif, divider) | `#E2E8F0` | `#334155` | dekoratif |
+| `border-input` (batas komponen input) | `#8792A2` | `#64748B` | 3.01 / 3.75 (komponen UI ≥ 3:1) |
+
+### Aksi dan fokus
+
+| Token | Light | Dark | Kontras |
+|---|---|---|---|
+| `action` (latar tombol utama, teks putih) | `#1769D2` | `#1769D2` | 5.27 |
+| `action-hover` | `#1458B4` | `#1458B4` | 6.81 |
+| `action-active` | `#104A96` | `#104A96` | 8.60 |
+| `link` | `#1769D2` | `#5B9FFF` | ≥ 4.81 / ≥ 5.47 |
+| `focus-ring` | `#2684FF` | `#2684FF` | 3.60 / 4.95 (komponen UI ≥ 3:1) |
+| `accent` (latar, teks `accent-foreground`) | `#39D98A` | `#39D98A` | 8.11 |
+| `accent-hover` | `#2CC47A` | `#2CC47A` | 6.57 |
+| `accent-foreground` | `#052E1C` | `#052E1C` | — |
+
+### Semantik
+
+| Peran | Teks (light / dark) | Latar lembut (light / dark) | Solid light (teks di atasnya) | Kontras terendah |
+|---|---|---|---|---|
+| `success` | `#15803D` / `#4ADE80` | `#F0FDF4` / `#052E16` | `#15803D` (putih) | 4.79 |
+| `warning` | `#B45309` / `#FBBF24` | `#FFFBEB` / `#451A03` | `#F59E0B` (`#451A03`) | 4.84 |
+| `danger` | `#B91C1C` / `#F87171` | `#FEF2F2` / `#450A0A` | `#DC2626` (putih), hover `#B91C1C` | 4.83 |
+| `info` | `#0369A1` / `#38BDF8` | `#F0F9FF` / `#082F49` | `#0369A1` (putih) | 5.57 |
+
+Accent bukan warna success.
+
+### Aturan pemakaian token
+
+1. `text-muted` light tidak dipakai di atas `surface-muted` (4.34:1); pakai `text-secondary`.
+2. `#2684FF` dan accent tidak dipakai untuk teks normal di light mode. Tautan dark mode memakai `#5B9FFF`, karena `#2684FF` hanya 4.06:1 di atas `surface-muted` dark.
+3. Pasangan warna di luar tabel ini wajib dihitung kontrasnya dan disetujui sebelum dipakai.
+4. Di `apps/web`, token ditulis sebagai CSS variable di `@theme` Tailwind v4 dan dipetakan ke variabel shadcn/ui (DEC-051).
 
 ## Token yang belum ditetapkan (OPEN, DEC-020)
 
-Tema light dan dark masing-masing memerlukan set lengkap. Daftar berikut belum punya nilai dan tidak boleh diisi secara sepihak di dokumen manapun:
-
 | Kelompok token | Kebutuhan |
 |---|---|
-| Primary action hover/active | Varian interaksi dari `#1769D2` yang tetap memenuhi AA |
-| Accent hover/active | Varian interaksi dari `#39D98A` |
-| Background dan surface | Nilai terpisah untuk light dan dark |
-| Text primary/secondary | Nilai terpisah untuk light dan dark |
-| Border dan divider | Nilai terpisah untuk light dan dark |
-| Semantik: success, warning, danger, info | Belum ditentukan; jangan mengasumsikan accent sebagai success |
-| Warna grafik dan kategori transaksi | Set kategorikal yang dapat dibedakan di kedua tema |
+| Warna grafik dan kategori transaksi | Set kategorikal yang dapat dibedakan di kedua tema; ditetapkan pada fase Dashboard |
 
 ## Catatan penggunaan
 
