@@ -4,7 +4,7 @@
 
 Diagram konseptual relasi antar entitas **Core dan Optional MVP** FINORA. Nama kolom pada diagram ini harus identik dengan `data-dictionary.md`; bila berbeda, data dictionary adalah rujukan dan diagram harus dikoreksi. Business rules dibahas di `database-design.md`.
 
-Status: **draft (PROPOSED)**, belum menjadi skema final. Tipe `uuid` adalah UUID v7 native PostgreSQL; primary key dibuat oleh database lewat `uuidv7()` di PostgreSQL 18 (DEC-019, DEC-031); `numeric` adalah PostgreSQL `NUMERIC(19,4)` untuk semua kolom nominal (DEC-030).
+Status: **IMPLEMENTED** (25 Desember 2026) di migration `apps/api/prisma/migrations/20261225063029_init`; kolom sama persis dengan database. Tipe `uuid` adalah UUID v7 native PostgreSQL; primary key dibuat oleh database lewat `uuidv7()` di PostgreSQL 18 (DEC-019, DEC-031); `numeric` adalah PostgreSQL `NUMERIC(19,4)` untuk semua kolom nominal (DEC-030).
 
 ```mermaid
 erDiagram

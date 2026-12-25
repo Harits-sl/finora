@@ -6,7 +6,7 @@ Checklist penyiapan lingkungan pengembangan lokal FINORA.
 
 ## Status
 
-Kerangka monorepo, Docker Compose, dan tooling test sudah tersedia (Phase 1, 25 Desember 2026). Prisma schema, migration, seed, dan CI menyusul di Phase 1; langkah terkait ditandai "menyusul".
+Kerangka monorepo, Docker Compose, tooling test, Prisma schema, migration awal, dan seed sudah tersedia (Phase 1, 25 Desember 2026). CI menyusul di Phase 1.
 
 ## Prasyarat
 
@@ -21,10 +21,10 @@ Kerangka monorepo, Docker Compose, dan tooling test sudah tersedia (Phase 1, 25 
 ## Langkah setup
 
 1. Clone repository.
-2. Install Node.js 24 dan pnpm (versi sesuai field `packageManager`, misalnya lewat `corepack enable`), lalu jalankan `pnpm install` di root.
+2. Install Node.js 24 dan pnpm (versi sesuai field `packageManager`, misalnya lewat `corepack enable`), lalu jalankan `pnpm install` di root. Install juga membangkitkan Prisma Client (`postinstall`).
 3. Salin `.env.example` menjadi `.env` lokal; jangan commit secret.
 4. Jalankan PostgreSQL 18: `docker compose up -d --wait`. Database `finora_dev` dibuat otomatis, dan `finora_test` dibuat oleh `docker/postgres/init/` saat volume pertama kali dibuat (DEC-036). Versi di bawah 18 tidak didukung karena `uuidv7()` baru tersedia di PostgreSQL 18 (DEC-031).
-5. *(Menyusul)* Jalankan Prisma migration (`migrate dev`; tidak pernah `db push`, DEC-046) dan seed (termasuk system categories dan "Lainnya" untuk income dan expense, DEC-040). Seed melakukan upsert berdasarkan `system_key`, aman dijalankan ulang, dan juga dijalankan di produksi (DEC-046).
+5. Terapkan migration ke `finora_dev`: `pnpm --filter @finora/api db:migrate` (`prisma migrate dev`; tidak pernah `db push`, DEC-046). Lalu jalankan seed: `pnpm --filter @finora/api db:seed` (build lalu menjalankan `dist/database/seed.js`). Seed melakukan upsert system categories berdasarkan `system_key`, termasuk "Lainnya" untuk income dan expense (DEC-040), aman dijalankan ulang, dan juga dijalankan di produksi (DEC-046). Di produksi: `db:deploy` (`prisma migrate deploy`) lalu `node dist/database/seed.js`.
 6. Jalankan dua proses terpisah: `pnpm --filter @finora/api start:dev` (port 4000) dan `pnpm --filter @finora/web dev` (port 3000; `/api/v1/*` diteruskan ke API, DEC-047 IB-01).
 7. Pemeriksaan kualitas dari root:
 
@@ -36,7 +36,13 @@ Kerangka monorepo, Docker Compose, dan tooling test sudah tersedia (Phase 1, 25 
    | `pnpm test` | Vitest di setiap package (integration test memakai `finora_test`) |
    | `pnpm build` | `nest build` dan `next build` |
 
-Catatan: cache Vitest (`node_modules/.vitest-cache`) tidak kedaluwarsa ketika isi `tsconfig` berubah; hapus folder tersebut setelah mengubah opsi compiler.
+Catatan test:
+- `pnpm test` di `apps/api` menjalankan dua project Vitest: `unit` dan `integration`. Project `integration` membutuhkan PostgreSQL dari Docker Compose. Global setup-nya menghapus dan membangun ulang schema `finora_test` dari file migration (`migrate deploy`), lalu menjalankan seed. Setup menolak berjalan bila nama database tidak berakhiran `_test`.
+- Hanya project unit: `pnpm --filter @finora/api exec vitest run --project unit`.
+- Database test diambil dari `TEST_DATABASE_URL`; bila kosong, default-nya `postgresql://finora:finora@localhost:5432/finora_test` sesuai Docker Compose.
+- Cache Vitest (`node_modules/.vitest-cache`) tidak kedaluwarsa ketika isi `tsconfig` berubah; hapus folder tersebut setelah mengubah opsi compiler.
+
+Membuat migration baru: ubah `schema.prisma`, jalankan `pnpm --filter @finora/api exec prisma migrate dev --create-only --name <nama>`, periksa SQL-nya (tambahkan SQL manual bila perlu), lalu `db:migrate`. Jangan hapus blok SQL manual di migration lama.
 
 ## Environment variable (DEC-047)
 
@@ -52,6 +58,9 @@ TRUST_PROXY=
 
 # apps/web
 API_INTERNAL_URL=http://localhost:4000
+
+# integration test (opsional; default mengikuti Docker Compose)
+TEST_DATABASE_URL=
 ```
 
 Konfigurasi divalidasi saat startup; aplikasi gagal start bila variabel wajib tidak ada. Jangan isi nilai rahasia pada file contoh.

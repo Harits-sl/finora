@@ -4,7 +4,7 @@
 
 Dokumen ini adalah rujukan **business rules integritas data** dan prinsip desain database FINORA. Nama field ada di `data-dictionary.md`; relasi digambarkan di `erd.md`. Dokumen ini **bukan** migration atau skema final. Katalog constraint dan index lengkap ada di `schema-constraint-catalog.md` (APPROVED, DEC-046).
 
-Status: aturan bertanda APPROVED bersumber dari Project Final Rules dan ADR. Struktur tabel konkret berstatus PROPOSED sampai difinalisasi bersama Prisma schema.
+Status: aturan bertanda APPROVED bersumber dari Project Final Rules dan ADR. Struktur tabel konkret sudah diimplementasikan di `apps/api/prisma/schema.prisma` dan migration `apps/api/prisma/migrations/20261225063029_init` (25 Desember 2026).
 
 ## Fondasi (APPROVED)
 

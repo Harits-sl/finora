@@ -7,7 +7,9 @@ Dokumen ini mengumpulkan **seluruh constraint dan index** tabel Core dan Optiona
 - Nama kolom dan semantiknya: `data-dictionary.md`. Business rules: `database-design.md`. Keduanya tetap menjadi rujukan; bila dokumen ini berbeda dengan keputusan APPROVED, keputusan APPROVED yang berlaku dan perbedaannya adalah inconsistency.
 - Setiap item diberi status dan rujukan keputusannya. Item `P-01` sampai `P-19` disetujui sebagai satu paket pada 23 Desember 2026 (DEC-046) dan sudah diselaraskan ke data dictionary, database design, ERD, dan API docs.
 
-Status dokumen: **APPROVED (DEC-046)**. Kelayakan teknisnya sudah dibuktikan spike Prisma 7 (lihat bagian hasil spike).
+Status dokumen: **APPROVED (DEC-046), IMPLEMENTED** (25 Desember 2026). Kelayakan teknisnya sudah dibuktikan spike Prisma 7 (lihat bagian hasil spike).
+
+Implementasi: constraint yang dapat dinyatakan Prisma berada di `apps/api/prisma/schema.prisma`; CHECK, unique parsial/ekspresi, dan trigger berada di blok "SQL manual" di akhir migration `apps/api/prisma/migrations/20261225063029_init`. Setiap constraint diuji di `apps/api/test/integration/schema-constraints.spec.ts`, dan setiap penolakan diperiksa sampai nama constraint-nya.
 
 ## Konvensi umum
 

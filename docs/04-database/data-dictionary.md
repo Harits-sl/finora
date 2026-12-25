@@ -4,14 +4,16 @@
 
 Dokumen ini adalah rujukan **nama kolom database** dan semantiknya. Nama di sini dipakai apa adanya oleh `erd.md`. Nama field pada API dan Prisma memakai `camelCase` yang dipetakan ke kolom ini lewat `@map` (DEC-028). Business rules ada di `database-design.md`. Katalog constraint dan index lengkap ada di `schema-constraint-catalog.md` (DEC-046).
 
-Status: **draft (PROPOSED)**. Konsep yang diwajibkan Project Final Rules (ledger, transfer, reversal, session, soft delete, `currency_code`, UUID v7) sudah APPROVED; kolom konkret difinalkan bersama Prisma schema.
+Status: **IMPLEMENTED** (25 Desember 2026) di `apps/api/prisma/schema.prisma` dan migration `apps/api/prisma/migrations/20261225063029_init`. Seluruh kolom di dokumen ini sama persis dengan database hasil migration (diperiksa otomatis). Bagian Post-MVP (budgets, goals) tetap rancangan dan belum diimplementasikan.
 
 Konvensi tipe:
 - `uuid`: UUID v7, tipe native PostgreSQL (DEC-019). Primary key tabel utama memakai `DEFAULT uuidv7()` dari PostgreSQL 18; aplikasi tidak membuat UUID (DEC-031). Foreign key bertipe `uuid` tanpa default.
 - `numeric(19,4)`: PostgreSQL `NUMERIC(19,4)` untuk semua kolom nominal finansial, maksimum 15 digit integer dan 4 digit desimal (DEC-030). Bukan `FLOAT`/`REAL`/`DOUBLE PRECISION`, dan bukan tipe `money` PostgreSQL.
 - `timestamptz`: PostgreSQL `TIMESTAMPTZ`, menyimpan instant waktu. Semua kolom waktu memakai tipe ini (DEC-044).
 - `currency_code`: kode ISO 4217 tiga huruf, tipe `char(3)` dengan CHECK `^[A-Z]{3}$`, default `IDR` (DEC-013, DEC-046).
-- `enum`: nilai ditulis UPPER_SNAKE_CASE, sama persis di PostgreSQL, Prisma, dan JSON API (DEC-042).
+- `enum`: nilai ditulis UPPER_SNAKE_CASE, sama persis di PostgreSQL, Prisma, dan JSON API (DEC-042). Nama tipe enum di PostgreSQL memakai `snake_case` (misalnya `transaction_type`, `ledger_entry_type`), sedangkan nama enum di Prisma memakai `PascalCase` (`TransactionType`) dengan `@@map`.
+- `string`: PostgreSQL `text`. Batas panjang divalidasi DTO, bukan database (DEC-046 P-03), kecuali `idempotency_keys.key`.
+- Kolom `created_at` memakai `DEFAULT CURRENT_TIMESTAMP`; `updated_at` diisi Prisma `@updatedAt` (tanpa default database) atau diisi eksplisit pada raw SQL (DEC-044).
 
 ## Ringkasan entitas
 

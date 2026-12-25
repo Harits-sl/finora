@@ -1,0 +1,344 @@
+// FINORA — Prisma schema (Core dan Optional MVP).
+// Sumber: docs/04-database/schema-constraint-catalog.md (DEC-046) dan data-dictionary.md.
+//
+// Aturan (amandemen DEC-046):
+// - CHECK constraint, unique parsial/ekspresi, dan trigger ditulis sebagai SQL manual di migration,
+//   bukan di file ini. Database hanya dibangun lewat migration; `prisma db push` tidak dipakai.
+// - Setiap relasi wajib `onDelete: Restrict, onUpdate: NoAction` (default Prisma adalah ON UPDATE CASCADE).
+// - Relasi balik `reversals` ditulis satu-ke-banyak; keunikan `transaction_id`/`transfer_id` dijaga database.
+// - Primary key `DEFAULT uuidv7()` dari PostgreSQL 18 (DEC-031); aplikasi tidak membuat UUID.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Enum (nilai UPPER_SNAKE_CASE, DEC-042)
+// ---------------------------------------------------------------------------
+
+enum AuthTokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+
+  @@map("auth_token_purpose")
+}
+
+enum AccountType {
+  CASH
+  BANK
+  E_WALLET
+  OTHER
+
+  @@map("account_type")
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+
+  @@map("transaction_type")
+}
+
+enum LedgerEntryType {
+  OPENING_BALANCE
+  INCOME
+  EXPENSE
+  TRANSFER_OUT
+  TRANSFER_IN
+  REVERSAL
+
+  @@map("ledger_entry_type")
+}
+
+enum LedgerSourceType {
+  ACCOUNT_OPENING
+  TRANSACTION
+  TRANSFER
+  REVERSAL
+
+  @@map("ledger_source_type")
+}
+
+enum LedgerDirection {
+  DEBIT
+  CREDIT
+
+  @@map("ledger_direction")
+}
+
+enum IdempotencyOperation {
+  CREATE_ACCOUNT
+  CREATE_TRANSACTION
+  CREATE_TRANSFER
+
+  @@map("idempotency_operation")
+}
+
+enum Theme {
+  LIGHT
+  DARK
+
+  @@map("theme")
+}
+
+// ---------------------------------------------------------------------------
+// Authentication
+// ---------------------------------------------------------------------------
+
+model User {
+  id              String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  email           String    @unique
+  displayName     String    @map("display_name")
+  passwordHash    String    @map("password_hash")
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz
+  timezone        String    @default("Asia/Jakarta")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  sessions         Session[]
+  authTokens       AuthToken[]
+  accounts         Account[]
+  categories       Category[]
+  hiddenCategories HiddenCategory[]
+  transactions     Transaction[]
+  transfers        Transfer[]
+  reversals        Reversal[]
+  ledgerEntries    LedgerEntry[]
+  idempotencyKeys  IdempotencyKey[]
+  settings         UserSetting?
+
+  @@map("users")
+}
+
+model Session {
+  id                String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  tokenHash         String    @unique @map("token_hash")
+  userAgent         String?   @map("user_agent")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  lastActivityAt    DateTime  @map("last_activity_at") @db.Timestamptz
+  idleExpiresAt     DateTime  @map("idle_expires_at") @db.Timestamptz
+  absoluteExpiresAt DateTime  @map("absolute_expires_at") @db.Timestamptz
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@index([userId])
+  @@index([idleExpiresAt])
+  @@map("sessions")
+}
+
+model AuthToken {
+  id        String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  purpose   AuthTokenPurpose
+  tokenHash String           @unique @map("token_hash")
+  expiresAt DateTime         @map("expires_at") @db.Timestamptz
+  usedAt    DateTime?        @map("used_at") @db.Timestamptz
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@map("auth_tokens")
+}
+
+// ---------------------------------------------------------------------------
+// Accounts (termasuk ledger)
+// ---------------------------------------------------------------------------
+
+model Account {
+  id           String      @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId       String      @map("user_id") @db.Uuid
+  name         String
+  type         AccountType
+  currencyCode String      @default("IDR") @map("currency_code") @db.Char(3)
+  balance      Decimal     @default(0) @db.Decimal(19, 4)
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt    DateTime?   @map("deleted_at") @db.Timestamptz
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  transactions  Transaction[]
+  transfersOut  Transfer[]    @relation("TransferFromAccount")
+  transfersIn   Transfer[]    @relation("TransferToAccount")
+  ledgerEntries LedgerEntry[]
+
+  @@unique([id, userId, currencyCode])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model LedgerEntry {
+  id            String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId        String           @map("user_id") @db.Uuid
+  accountId     String           @map("account_id") @db.Uuid
+  entryType     LedgerEntryType  @map("entry_type")
+  sourceType    LedgerSourceType @map("source_type")
+  direction     LedgerDirection
+  amount        Decimal          @db.Decimal(19, 4)
+  currencyCode  String           @map("currency_code") @db.Char(3)
+  transactionId String?          @unique @map("transaction_id") @db.Uuid
+  transferId    String?          @map("transfer_id") @db.Uuid
+  reversalId    String?          @map("reversal_id") @db.Uuid
+  effectiveAt   DateTime         @map("effective_at") @db.Timestamptz
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  account     Account      @relation(fields: [accountId, userId, currencyCode], references: [id, userId, currencyCode], onDelete: Restrict, onUpdate: NoAction)
+  transaction Transaction? @relation(fields: [transactionId, userId, currencyCode], references: [id, userId, currencyCode], onDelete: Restrict, onUpdate: NoAction)
+  transfer    Transfer?    @relation(fields: [transferId, userId, currencyCode], references: [id, userId, currencyCode], onDelete: Restrict, onUpdate: NoAction)
+  reversal    Reversal?    @relation(fields: [reversalId, userId], references: [id, userId], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([transferId, direction])
+  @@unique([reversalId, direction])
+  @@index([accountId, effectiveAt, createdAt, id])
+  @@map("ledger_entries")
+}
+
+// ---------------------------------------------------------------------------
+// Transactions (termasuk categories, transfers, reversals)
+// ---------------------------------------------------------------------------
+
+model Category {
+  id        String          @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId    String?         @map("user_id") @db.Uuid
+  name      String
+  type      TransactionType
+  systemKey String?         @unique @map("system_key")
+  icon      String?
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt DateTime?       @map("deleted_at") @db.Timestamptz
+
+  user         User?            @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  transactions Transaction[]
+  hiddenBy     HiddenCategory[]
+
+  @@unique([id, type])
+  @@map("categories")
+}
+
+model HiddenCategory {
+  userId     String   @map("user_id") @db.Uuid
+  categoryId String   @map("category_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@id([userId, categoryId])
+  @@map("hidden_categories")
+}
+
+model Transaction {
+  id           String          @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId       String          @map("user_id") @db.Uuid
+  accountId    String          @map("account_id") @db.Uuid
+  categoryId   String          @map("category_id") @db.Uuid
+  type         TransactionType
+  amount       Decimal         @db.Decimal(19, 4)
+  currencyCode String          @map("currency_code") @db.Char(3)
+  note         String?
+  occurredAt   DateTime        @map("occurred_at") @db.Timestamptz
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  account       Account       @relation(fields: [accountId, userId, currencyCode], references: [id, userId, currencyCode], onDelete: Restrict, onUpdate: NoAction)
+  category      Category      @relation(fields: [categoryId, type], references: [id, type], onDelete: Restrict, onUpdate: NoAction)
+  reversals     Reversal[]
+  ledgerEntries LedgerEntry[]
+
+  @@unique([id, userId, currencyCode])
+  @@unique([id, userId])
+  @@index([userId, occurredAt(sort: Desc), createdAt(sort: Desc), id(sort: Desc)])
+  @@index([accountId, occurredAt(sort: Desc), createdAt(sort: Desc), id(sort: Desc)])
+  @@index([categoryId])
+  @@map("transactions")
+}
+
+model Transfer {
+  id            String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  fromAccountId String   @map("from_account_id") @db.Uuid
+  toAccountId   String   @map("to_account_id") @db.Uuid
+  amount        Decimal  @db.Decimal(19, 4)
+  currencyCode  String   @map("currency_code") @db.Char(3)
+  note          String?
+  occurredAt    DateTime @map("occurred_at") @db.Timestamptz
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  fromAccount   Account       @relation("TransferFromAccount", fields: [fromAccountId, userId, currencyCode], references: [id, userId, currencyCode], onDelete: Restrict, onUpdate: NoAction)
+  toAccount     Account       @relation("TransferToAccount", fields: [toAccountId, userId, currencyCode], references: [id, userId, currencyCode], onDelete: Restrict, onUpdate: NoAction)
+  reversals     Reversal[]
+  ledgerEntries LedgerEntry[]
+
+  @@unique([id, userId, currencyCode])
+  @@unique([id, userId])
+  @@index([userId, occurredAt(sort: Desc), createdAt(sort: Desc), id(sort: Desc)])
+  @@index([fromAccountId, occurredAt(sort: Desc), createdAt(sort: Desc), id(sort: Desc)])
+  @@index([toAccountId, occurredAt(sort: Desc), createdAt(sort: Desc), id(sort: Desc)])
+  @@map("transfers")
+}
+
+model Reversal {
+  id            String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  transactionId String?  @unique @map("transaction_id") @db.Uuid
+  transferId    String?  @unique @map("transfer_id") @db.Uuid
+  reason        String
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  transaction   Transaction?  @relation(fields: [transactionId, userId], references: [id, userId], onDelete: Restrict, onUpdate: NoAction)
+  transfer      Transfer?     @relation(fields: [transferId, userId], references: [id, userId], onDelete: Restrict, onUpdate: NoAction)
+  ledgerEntries LedgerEntry[]
+
+  @@unique([id, userId])
+  @@map("reversals")
+}
+
+// ---------------------------------------------------------------------------
+// Infrastruktur bersama
+// ---------------------------------------------------------------------------
+
+model IdempotencyKey {
+  id             String               @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId         String               @map("user_id") @db.Uuid
+  operation      IdempotencyOperation
+  key            String
+  requestHash    String               @map("request_hash")
+  resourceId     String               @map("resource_id") @db.Uuid
+  responseStatus Int                  @map("response_status")
+  responseBody   Json                 @map("response_body") @db.JsonB
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([userId, operation, key])
+  @@map("idempotency_keys")
+}
+
+// ---------------------------------------------------------------------------
+// Settings (Optional MVP)
+// ---------------------------------------------------------------------------
+
+model UserSetting {
+  userId    String   @id @map("user_id") @db.Uuid
+  theme     Theme
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@map("user_settings")
+}

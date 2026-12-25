@@ -45,7 +45,8 @@ File workspace mengikuti DEC-036: pnpm workspaces tanpa task runner, ESLint dan 
 apps/api/
 ├── prisma/
 │   ├── schema.prisma
-│   └── migrations/
+│   └── migrations/            # termasuk blok SQL manual (DEC-046)
+├── prisma.config.ts
 ├── src/
 │   ├── modules/
 │   │   ├── authentication/
@@ -56,13 +57,18 @@ apps/api/
 │   │   ├── reports/
 │   │   └── settings/
 │   ├── common/                # error filter RFC 9457, guards, CSRF, interceptors, idempotency, time (batas periode)
+│   ├── database/              # pembuatan PrismaClient, daftar dan seed system categories, entry point seed
+│   ├── generated/prisma/      # Prisma Client hasil `prisma generate` (tidak di-commit)
 │   └── main.ts
-└── test/                      # integration test dengan PostgreSQL
+└── test/
+    ├── integration/           # integration test dengan PostgreSQL finora_test
+    └── tooling/               # verifikasi tooling (decorator NestJS di Vitest)
 ```
 
 - Transfers berada di `transactions/`; ledger dan posting service berada di `accounts/`. Tidak ada modul `ledger/` atau `transfers/` terpisah untuk MVP (DEC-023).
 - Canonical business calculations berada di modul `financial-calculations/`, dipakai Dashboard dan Reports; Dashboard tidak bergantung pada modul Reports (DEC-047).
 - Modul Post-MVP (`budgets`, `goals`, `ai-assistant`) tidak dibuat sebelum dijadwalkan.
+- `database/` berisi infrastruktur persistence bersama, bukan business logic. Seed berada di `src` agar ikut di-build dan dapat dijalankan di produksi (DEC-046 P-10). Prisma Client dibangkitkan otomatis saat `pnpm install` (`postinstall`).
 
 Pola isi modul (DEC-047): controller (HTTP concerns saja), service (business rules), repository (persistence), dto (request dan response terpisah).
 

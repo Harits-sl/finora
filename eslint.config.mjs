@@ -6,7 +6,14 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['**/dist/**', '**/.next/**', '**/coverage/**', '**/next-env.d.ts', 'docs/**']),
+  globalIgnores([
+    '**/dist/**',
+    '**/.next/**',
+    '**/coverage/**',
+    '**/next-env.d.ts',
+    'docs/**',
+    'apps/api/src/generated/**',
+  ]),
   eslint.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
   {

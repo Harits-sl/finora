@@ -15,13 +15,21 @@ Dokumen ini menyusun **urutan kerja** yang disarankan, bukan komitmen tanggal. I
 | Spike Prisma 7 + PostgreSQL 18: constraint di luar Prisma schema dapat dibuat dan tidak dihapus migration berikutnya (DEC-046) | Selesai 24 Desember 2026; seluruh konstruksi berhasil (amandemen DEC-046) |
 | Keputusan yang memengaruhi API contract: DEC-027, DEC-028, DEC-029, DEC-035 | APPROVED 24 Desember 2026 |
 | Finalisasi Implementation Blueprint | APPROVED 24 Desember 2026 (DEC-047) |
-| Finalisasi database schema (Prisma) dan API contract | Belum |
+| Finalisasi database schema (Prisma) dan API contract | Schema selesai 25 Desember 2026 (Phase 1); OpenAPI dibangkitkan bersama endpoint |
 | Keputusan tooling: DEC-036 | APPROVED 24 Desember 2026 |
 | Penyedia email: DEC-034 (dibutuhkan sebelum Phase 2 Authentication) | Belum |
 
 Coding fitur tidak dimulai sebelum keputusan dan dokumen yang menjadi dependensinya cukup matang.
 
 ## Phase 1 — Repository dan fondasi teknis
+
+| Pekerjaan | Status |
+|---|---|
+| Monorepo, kerangka `apps/api` dan `apps/web`, Docker Compose, verifikasi tooling test | Selesai 25 Desember 2026 |
+| Prisma schema, migration awal (termasuk SQL manual), seed system categories, test constraint | Selesai 25 Desember 2026 |
+| Error handling RFC 9457, validasi DTO, OpenAPI, konfigurasi startup | Belum |
+| Mekanisme idempotency umum | Belum |
+| CI GitHub Actions | Belum |
 
 - Setup monorepo: `apps/web`, `apps/api`, `packages/contracts`, `packages/shared`.
 - Setup PostgreSQL 18, Prisma 7, dan migration awal dengan primary key `DEFAULT uuidv7()` (DEC-031).
