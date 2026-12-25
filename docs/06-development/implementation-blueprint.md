@@ -108,4 +108,4 @@ Sesuai aturan "jangan menambah dependency tanpa kebutuhan nyata", berikut daftar
 | `cookie-parser` | Membaca cookie session dan CSRF | IB-03, IB-07 |
 | Library email | Bergantung DEC-034 | DEC-034 |
 
-Dependency development (pnpm, TypeScript, ESLint, Prettier, Vitest, SWC, Testing Library) mengikuti DEC-036.
+Dependency development (pnpm, TypeScript, ESLint, Prettier, Vitest, Testing Library) mengikuti DEC-036. Plugin SWC tidak dipakai (amandemen DEC-036, 25 Desember 2026).

@@ -874,7 +874,7 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   | Task runner | Tidak ada (tanpa Turborepo/Nx); script pnpm (`pnpm -r`, `--filter`) |
   | TypeScript | Mode `strict`; `tsconfig` dasar bersama di root |
   | Lint dan format | ESLint (typescript-eslint) dan Prettier |
-  | Unit dan integration test | Vitest untuk seluruh monorepo; plugin SWC untuk decorator NestJS |
+  | Unit dan integration test | Vitest untuk seluruh monorepo; decorator NestJS ditangani transformer bawaan Vitest (Oxc) yang membaca `tsconfig` (amandemen 25 Desember 2026) |
   | Test komponen frontend | Vitest + Testing Library |
   | E2E | Playwright, dipasang saat alur UI pertama selesai |
   | PostgreSQL lokal dan test | Docker Compose dengan `postgres:18`; database `finora_dev` dan `finora_test`; skema test dibangun dengan `prisma migrate reset`/`deploy` (tanpa `db push`, DEC-046) |
@@ -883,8 +883,13 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
 
 - **Konsekuensi:**
   - pnpm dipasang terpisah dari Node.js 24.
-  - Kombinasi Vitest + SWC dengan decorator NestJS diverifikasi di awal Phase 1; bila gagal, penggantinya diputuskan pengguna.
+  - Dukungan decorator NestJS di Vitest diverifikasi di awal Phase 1 (lihat amandemen).
   - Tanpa task runner, build tidak di-cache; task runner dapat ditambahkan kelak bila build menjadi lambat.
+- **Amandemen (APPROVED, 25 Desember 2026) — plugin SWC dihapus:**
+  - Temuan Phase 1: Vitest 5 berjalan di atas Vite 8 dengan transformer Oxc, yang mendukung legacy decorator dan `emitDecoratorMetadata` dengan membaca `experimentalDecorators` dan `emitDecoratorMetadata` dari `tsconfig.json`.
+  - Bukti: test verifikasi `apps/api/test/tooling/decorators.spec.ts` (metadata constructor, dependency injection, request HTTP) lulus tanpa SWC dan gagal ketika `emitDecoratorMetadata` dimatikan.
+  - Keputusan: `@swc/core` dan `unplugin-swc` tidak dipakai. Setelan decorator hanya diatur di `tsconfig.json`.
+  - Konsekuensi: build produksi tetap memakai `tsc` (`nest build`), sehingga transformer test berbeda dengan compiler produksi; test verifikasi di atas menjaga kesesuaian perilaku decorator. Cache Vitest (`node_modules/.vitest-cache`) tidak kedaluwarsa saat isi `tsconfig` berubah, sehingga perlu dihapus setelah mengubah opsi decorator.
 
 ### DEC-047 — Implementation Blueprint
 

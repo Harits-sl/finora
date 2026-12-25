@@ -6,7 +6,7 @@ Checklist penyiapan lingkungan pengembangan lokal FINORA.
 
 ## Status
 
-Stack (DEC-007) dan tooling (DEC-036) sudah APPROVED, tetapi repository belum dibuat. Perintah konkret ditambahkan saat persiapan repository (Project Final Rules §18 langkah 5).
+Kerangka monorepo, Docker Compose, dan tooling test sudah tersedia (Phase 1, 25 Desember 2026). Prisma schema, migration, seed, dan CI menyusul di Phase 1; langkah terkait ditandai "menyusul".
 
 ## Prasyarat
 
@@ -18,15 +18,25 @@ Stack (DEC-007) dan tooling (DEC-036) sudah APPROVED, tetapi repository belum di
 | Docker (Docker Compose) untuk PostgreSQL 18 lokal dan integration test | APPROVED (DEC-036) |
 | Penyedia email untuk development | OPEN (DEC-034) |
 
-## Langkah setup (template)
+## Langkah setup
 
 1. Clone repository.
-2. Install Node.js 24 dan pnpm, lalu dependency workspace dengan `pnpm install`.
+2. Install Node.js 24 dan pnpm (versi sesuai field `packageManager`, misalnya lewat `corepack enable`), lalu jalankan `pnpm install` di root.
 3. Salin `.env.example` menjadi `.env` lokal; jangan commit secret.
-4. Jalankan PostgreSQL 18 lewat Docker Compose (database `finora_dev` dan `finora_test`, DEC-036). Versi di bawah 18 tidak didukung karena `uuidv7()` baru tersedia di PostgreSQL 18 (DEC-031).
-5. Jalankan Prisma migration (`migrate dev`; tidak pernah `db push`, DEC-046) dan seed (termasuk system categories dan "Lainnya" untuk income dan expense, DEC-040). Seed melakukan upsert berdasarkan `system_key`, aman dijalankan ulang, dan juga dijalankan di produksi (DEC-046).
-6. Jalankan `apps/api` dan `apps/web` sebagai dua proses terpisah.
-7. Jalankan lint (ESLint, Prettier), type check, build, dan test (Vitest; integration test memakai `finora_test`).
+4. Jalankan PostgreSQL 18: `docker compose up -d --wait`. Database `finora_dev` dibuat otomatis, dan `finora_test` dibuat oleh `docker/postgres/init/` saat volume pertama kali dibuat (DEC-036). Versi di bawah 18 tidak didukung karena `uuidv7()` baru tersedia di PostgreSQL 18 (DEC-031).
+5. *(Menyusul)* Jalankan Prisma migration (`migrate dev`; tidak pernah `db push`, DEC-046) dan seed (termasuk system categories dan "Lainnya" untuk income dan expense, DEC-040). Seed melakukan upsert berdasarkan `system_key`, aman dijalankan ulang, dan juga dijalankan di produksi (DEC-046).
+6. Jalankan dua proses terpisah: `pnpm --filter @finora/api start:dev` (port 4000) dan `pnpm --filter @finora/web dev` (port 3000; `/api/v1/*` diteruskan ke API, DEC-047 IB-01).
+7. Pemeriksaan kualitas dari root:
+
+   | Perintah | Fungsi |
+   |---|---|
+   | `pnpm lint` | ESLint seluruh workspace |
+   | `pnpm format:check` / `pnpm format` | Cek atau rapikan format Prettier |
+   | `pnpm typecheck` | `tsc --noEmit` di setiap package |
+   | `pnpm test` | Vitest di setiap package (integration test memakai `finora_test`) |
+   | `pnpm build` | `nest build` dan `next build` |
+
+Catatan: cache Vitest (`node_modules/.vitest-cache`) tidak kedaluwarsa ketika isi `tsconfig` berubah; hapus folder tersebut setelah mengubah opsi compiler.
 
 ## Environment variable (DEC-047)
 

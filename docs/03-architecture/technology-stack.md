@@ -30,6 +30,19 @@ Dokumen ini mencatat technology stack FINORA yang sudah disetujui beserta aturan
 | CI | GitHub Actions dengan service container `postgres:18` | APPROVED (DEC-036) |
 | Email delivery | — | OPEN (DEC-034) |
 
+## Versi terpasang (Phase 1)
+
+Versi major yang dipakai saat repository disiapkan (25 Desember 2026). Versi persis dikunci di `pnpm-lock.yaml`.
+
+| Paket | Versi | Catatan |
+|---|---|---|
+| pnpm | 11.1.2 | Dikunci lewat `packageManager` |
+| TypeScript | 6.0 | TypeScript 7 belum didukung `typescript-eslint` |
+| NestJS | 12 | Paket ESM; `apps/api` memakai `"type": "module"` |
+| Next.js | 16 | React 19 |
+| ESLint | 10 | Dengan `typescript-eslint`, `@next/eslint-plugin-next`, dan `eslint-plugin-react-hooks`. `eslint-config-next` tidak dipakai karena membawa plugin yang belum mendukung ESLint 10; akibatnya aturan `jsx-a11y` belum aktif |
+| Vitest | 5 | Transformer bawaan (Oxc); tanpa SWC (DEC-036) |
+
 ## Aturan arsitektur
 
 - Satu repository, satu PostgreSQL database.

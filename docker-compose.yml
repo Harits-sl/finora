@@ -1,0 +1,22 @@
+# PostgreSQL 18 untuk development dan integration test lokal (DEC-031, DEC-036).
+# Kredensial di bawah hanya untuk mesin lokal; jangan dipakai di lingkungan lain.
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: finora
+      POSTGRES_PASSWORD: finora
+      POSTGRES_DB: finora_dev
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U finora -d finora_dev']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-data:
