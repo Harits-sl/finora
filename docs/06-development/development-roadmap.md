@@ -28,7 +28,7 @@ Coding fitur tidak dimulai sebelum keputusan dan dokumen yang menjadi dependensi
 | Monorepo, kerangka `apps/api` dan `apps/web`, Docker Compose, verifikasi tooling test | Selesai 25 Desember 2026 |
 | Prisma schema, migration awal (termasuk SQL manual), seed system categories, test constraint | Selesai 25 Desember 2026 |
 | Error handling RFC 9457, validasi DTO, OpenAPI, konfigurasi startup | Selesai 25 Desember 2026 (DEC-048 untuk penyajian OpenAPI) |
-| Mekanisme idempotency umum | Belum |
+| Mekanisme idempotency umum | Selesai 25 Desember 2026; dipakai endpoint pembuatan rekening, transaksi, dan transfer di Phase 3 |
 | CI GitHub Actions | Belum |
 
 - Setup monorepo: `apps/web`, `apps/api`, `packages/contracts`, `packages/shared`.

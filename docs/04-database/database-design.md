@@ -157,7 +157,7 @@ Penamaan kolom database memakai `snake_case`; field Prisma dan API memakai `came
 - Tabel `idempotency_keys` dengan `UNIQUE (user_id, operation, key)` berlaku untuk pembuatan rekening, transaksi, dan transfer.
 - Idempotency record dan perubahan bisnis ditulis dalam satu database transaction. Operasi yang rollback tidak meninggalkan record sukses.
 - Key sama + payload sama → replay `response_status` dan `response_body` pertama. Key sama + `request_hash` berbeda → `409 IDEMPOTENCY_KEY_REUSED`.
-- Dua request bersamaan dengan key sama: unique constraint memastikan hanya satu operasi yang dieksekusi; request lain menunggu lalu me-replay atau ditolak sesuai hash.
+- Dua request bersamaan dengan key sama: advisory lock transaction-level (`pg_advisory_xact_lock`) per kombinasi user, operation, dan key menyerialisasi request. Request berikutnya menunggu, lalu me-replay atau ditolak sesuai hash tanpa mengeksekusi operasi. Unique constraint tetap menjadi pengaman terakhir. Implementasi: `apps/api/src/common/idempotency/` (DEC-047 IB-16).
 - Reversal tidak memakai idempotency key; unique constraint pada `reversals` mencegah pembatalan ganda.
 - Retensi permanen selama MVP. Hanya respons sukses (`201`) yang disimpan; error tidak disimpan dan retry setelah error diproses ulang (DEC-047).
 

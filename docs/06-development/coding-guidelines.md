@@ -53,7 +53,8 @@ Pedoman penulisan kode lintas aplikasi di monorepo FINORA (DEC-007). Tooling men
 - `POST /accounts`, `POST /transactions`, dan `POST /transfers` wajib memakai `Idempotency-Key`. Reversal dan `PATCH` tidak.
 - Normalisasi payload sebelum menghitung `request_hash`, agar urutan field atau format setara tidak menghasilkan hash berbeda.
 - Tulis idempotency record di database transaction yang sama dengan perubahan bisnis; simpan `response_status` dan `response_body` pertama. Jangan menulis record sukses untuk operasi yang rollback.
-- Konflik unique `(user_id, operation, key)` pada request bersamaan ditangani dengan membaca record pemenang, lalu replay atau `409 IDEMPOTENCY_KEY_REUSED`.
+- Pakai `IdempotencyService.execute()` dan decorator `@IdempotencyKey()` dari `apps/api/src/common/idempotency/`; jangan membuat mekanisme idempotency sendiri. Pekerjaan bisnis dijalankan di dalam callback dengan `tx` yang diberikan service.
+- Request bersamaan dengan key yang sama diserialisasi advisory lock transaction-level, sehingga request berikutnya membaca record pemenang lalu replay atau `409 IDEMPOTENCY_KEY_REUSED`, tanpa mengeksekusi operasi. Unique `(user_id, operation, key)` tetap menjadi pengaman terakhir.
 - Jangan mencatat `response_body` ke log.
 - Test: replay key + payload sama tidak membuat data baru; payload berbeda → `409`; dua request bersamaan hanya membuat satu resource; operasi yang rollback dapat dicoba ulang.
 

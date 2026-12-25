@@ -141,6 +141,7 @@ Aturan status (DEC-027): 400 = bentuk input salah; 404 = tidak ada atau bukan mi
 - Key berlaku dalam scope pengguna dan operasi. Klien membuat key unik per aksi pengguna (misalnya UUID saat form dibuka) dan memakai ulang key yang sama hanya untuk retry aksi itu.
 - Header tidak ada pada endpoint yang mewajibkannya → `400 VALIDATION_ERROR` (DEC-027). Format key: 1–255 karakter ASCII terlihat; frontend memakai `crypto.randomUUID()` per pengiriman form (DEC-047).
 - `request_hash` = SHA-256 dari canonical JSON body yang lolos validasi DTO (DEC-047).
+- Implementasi (25 Desember 2026): header yang hilang atau salah format menghasilkan `errors` dengan kunci `Idempotency-Key`. Replay mengembalikan status `201` dan body yang sama persis dengan respons pertama.
 
 ## Catatan
 
