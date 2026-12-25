@@ -17,7 +17,8 @@ concurrency:
 
 env:
   # Kredensial hanya untuk service container sementara di runner CI.
-  NODE_ENV: development
+  # NODE_ENV sengaja tidak diset di sini: `next build` menolak nilai selain production, dan
+  # Vitest serta Playwright menyetelnya sendiri.
   DATABASE_URL: postgresql://finora:finora@localhost:5432/finora_dev
   TEST_DATABASE_URL: postgresql://finora:finora@localhost:5432/finora_test
   WEB_ORIGIN: http://localhost:3000
