@@ -1,7 +1,11 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client.js';
 
-// Satu titik pembuatan PrismaClient (Prisma 7 memakai driver adapter `pg`).
+// Opsi PrismaClient bersama (Prisma 7 memakai driver adapter `pg`), dipakai PrismaService, seed, dan test.
+export function prismaClientOptions(databaseUrl: string): { adapter: PrismaPg } {
+  return { adapter: new PrismaPg({ connectionString: databaseUrl }) };
+}
+
 export function createPrismaClient(databaseUrl: string): PrismaClient {
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
+  return new PrismaClient(prismaClientOptions(databaseUrl));
 }

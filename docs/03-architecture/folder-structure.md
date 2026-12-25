@@ -13,7 +13,7 @@ Dokumen ini menjabarkan struktur repository FINORA berdasarkan **Modular Monorep
 - Modul domain tidak ditempatkan di dalam modul Dashboard.
 - `categories` berada di dalam domain `transactions` untuk MVP.
 - Business logic dan canonical business calculations hanya di `apps/api`.
-- `packages/contracts` hanya berisi kontrak API (tipe request/response); bukan business logic.
+- `packages/contracts` hanya berisi kontrak API (tipe request/response, konstanta enum, error code); bukan business logic. Paket ini di-build ke `dist` (otomatis saat `pnpm install` dan `pnpm build`); setelah mengubahnya, jalankan `pnpm --filter @finora/contracts build`.
 - `packages/shared` hanya berisi utilitas yang benar-benar dipakai bersama oleh lebih dari satu aplikasi.
 
 ## Struktur tingkat atas
@@ -56,7 +56,7 @@ apps/api/
 │   │   ├── dashboard/
 │   │   ├── reports/
 │   │   └── settings/
-│   ├── common/                # error filter RFC 9457, guards, CSRF, interceptors, idempotency, time (batas periode)
+│   ├── common/                # config (env, IB-29/30), errors (RFC 9457), http (setup aplikasi), guards, CSRF, interceptors, idempotency, time (batas periode)
 │   ├── database/              # pembuatan PrismaClient, daftar dan seed system categories, entry point seed
 │   ├── generated/prisma/      # Prisma Client hasil `prisma generate` (tidak di-commit)
 │   └── main.ts

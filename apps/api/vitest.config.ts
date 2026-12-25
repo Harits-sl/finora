@@ -10,7 +10,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'unit',
-          include: ['src/**/*.spec.ts', 'test/tooling/**/*.spec.ts'],
+          include: ['src/**/*.spec.ts', 'test/tooling/**/*.spec.ts', 'test/http/**/*.spec.ts'],
         },
       },
       {

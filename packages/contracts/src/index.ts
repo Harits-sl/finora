@@ -1,3 +1,3 @@
-// Tipe request/response, konstanta enum, dan daftar error code API (DEC-047 IB-25).
-// Diisi bersama endpoint pertama.
-export {};
+// Kontrak API bersama apps/web dan apps/api (DEC-047 IB-25): tipe request/response,
+// konstanta enum, dan daftar error code. Tanpa library validasi runtime.
+export * from './errors.js';

@@ -4,7 +4,7 @@
 
 Dokumen ini menetapkan konvensi lintas endpoint untuk kontrak antara `apps/web` dan `apps/api`: autentikasi, otorisasi, format error, pagination, dan semantik pembatalan. Daftar endpoint ada di `api-endpoints.md`.
 
-**Status:** konvensi bertanda APPROVED bersumber dari DEC-018. Belum ada endpoint yang diimplementasikan.
+**Status:** konvensi bertanda APPROVED bersumber dari DEC-018. Belum ada endpoint domain yang diimplementasikan. Fondasi HTTP sudah IMPLEMENTED (25 Desember 2026): format error, validasi DTO, dan penyajian OpenAPI (lihat bagian "Perilaku yang sudah diimplementasikan").
 
 **API contract resmi adalah OpenAPI/Swagger** yang dihasilkan dari `apps/api`. Dokumen markdown di folder ini adalah rancangan sebelum implementasi; setelah implementasi dimulai, OpenAPI menjadi rujukan dan dokumen ini wajib diselaraskan dengannya.
 
@@ -73,6 +73,20 @@ Response error memakai media type `application/problem+json`.
 - `code` stabil dan terdokumentasi; klien bergantung pada `code`, bukan pada `title` atau `detail`.
 - `errors` hanya ada untuk kesalahan validasi field.
 - Detail internal (stack trace, query) tidak pernah diekspos.
+
+### Perilaku yang sudah diimplementasikan
+
+| Situasi | Respons |
+|---|---|
+| Route tidak ada | `404 NOT_FOUND` |
+| Body JSON rusak atau kesalahan bentuk request lain dari framework (misalnya body terlalu besar) | `400 VALIDATION_ERROR`, sesuai aturan DEC-027 bahwa 400 = bentuk input salah |
+| Validasi DTO gagal | `400 VALIDATION_ERROR` dengan `errors`; kunci berupa path field request, misalnya `amount` atau `items.0.amount` |
+| Field yang tidak didefinisikan DTO, termasuk `userId` | Ditolak dengan `400 VALIDATION_ERROR` (`errors.<field>`), bukan dibuang diam-diam |
+| Error tak terduga | `500 INTERNAL_ERROR` dengan `detail` generik; error lengkap hanya dicatat di log server |
+
+Katalog error code (status dan title) berada di `packages/contracts` (`ERROR_DEFINITIONS`), dipakai bersama `apps/api` dan `apps/web`. Header `X-Powered-By` tidak dikirim.
+
+Dokumen OpenAPI: Swagger UI `/api/v1/docs` dan JSON `/api/v1/docs/openapi.json`, hanya di luar produksi (DEC-048).
 
 ### Katalog error code awal
 

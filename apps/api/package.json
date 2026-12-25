@@ -7,7 +7,7 @@
     "postinstall": "prisma generate",
     "build": "nest build",
     "start": "node dist/main.js",
-    "start:dev": "nest start --watch",
+    "start:dev": "nest start --watch --exec \"node --env-file-if-exists=../../.env\"",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "prisma:generate": "prisma generate",
@@ -16,11 +16,15 @@
     "db:seed": "nest build && node --env-file-if-exists=../../.env dist/database/seed.js"
   },
   "dependencies": {
+    "@finora/contracts": "workspace:*",
     "@nestjs/common": "^12.7.6",
     "@nestjs/core": "^12.7.6",
     "@nestjs/platform-express": "^12.7.6",
+    "@nestjs/swagger": "^12.2.0",
     "@prisma/adapter-pg": "~7.10.1",
     "@prisma/client": "~7.10.1",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
     "pg": "^8.23.1",
     "prisma": "~7.10.1",
     "reflect-metadata": "^0.2.2",
@@ -29,6 +33,7 @@
   "devDependencies": {
     "@nestjs/cli": "^12.1.0",
     "@nestjs/testing": "^12.7.6",
+    "@types/express": "^5.0.6",
     "@types/pg": "^8.23.1",
     "vitest": "^5.1.2"
   }

@@ -63,6 +63,7 @@ Agar tidak ada definisi ganda, setiap topik punya satu dokumen pemilik. Dokumen 
 | Status HTTP error | 400 input salah, 404 tidak ada/bukan milik, 409 bentrok, 422 business rule; perilaku klien dari `code` | DEC-027 |
 | Tooling | pnpm workspaces, ESLint + Prettier, Vitest, Playwright (nanti), Docker Compose `postgres:18`, GitHub Actions | DEC-036 |
 | Implementation Blueprint | Topologi same-origin, session, CSRF, password, rate limiting, idempotency, struktur backend, kontrak, konfigurasi | DEC-047 |
+| Dokumen OpenAPI | `/api/v1/docs` dan `/api/v1/docs/openapi.json`, hanya di luar produksi | DEC-048 |
 | Nilai enum | UPPER_SNAKE_CASE di PostgreSQL, Prisma, dan JSON API, tanpa mapping | DEC-042 |
 | Kategori transaksi | Wajib untuk income/expense dengan tipe cocok; "Lainnya" selalu tersedia; transfer dan opening balance tanpa kategori | DEC-014, DEC-040 |
 | Hapus rekening | Soft delete hanya untuk saldo nol; selain itu `ACCOUNT_BALANCE_NOT_ZERO` | DEC-032 |

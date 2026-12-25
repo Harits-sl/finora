@@ -913,6 +913,17 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - Rate limit harus dipindah ke penyimpanan bersama bila API dijalankan lebih dari satu instance.
   - Kompatibilitas dependency diverifikasi di awal Phase 1.
 
+### DEC-048 — Penyajian dokumen OpenAPI
+
+- **Status:** APPROVED
+- **Tanggal:** 25 Desember 2026
+- **Konteks:** OpenAPI adalah API contract resmi (DEC-018) dan dibangkitkan dari NestJS dengan `@nestjs/swagger` (DEC-047 IB-25). Lokasi dan environment penyajiannya belum ditetapkan.
+- **Keputusan:** Swagger UI disajikan di `/api/v1/docs` dan dokumen JSON di `/api/v1/docs/openapi.json`, **hanya bila `NODE_ENV` bukan `production`**. Di produksi kedua path mengembalikan `404`.
+- **Alasan:** produksi tidak membuka peta seluruh endpoint kepada publik, sedangkan development dan test tetap dapat memeriksa kontrak.
+- **Konsekuensi:**
+  - `NODE_ENV` wajib diisi tanpa default (IB-29, IB-30), agar produksi tidak pernah berjalan sebagai development dan tidak menyajikan dokumen OpenAPI secara tidak sengaja.
+  - Bila kontrak dibutuhkan di luar development (misalnya untuk review), dokumen diambil dari environment development atau diekspor terpisah; mekanisme ekspor ditetapkan bila dibutuhkan.
+
 ---
 
 ## Bagian 2 — Keputusan OPEN

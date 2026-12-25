@@ -22,10 +22,10 @@ Kerangka monorepo, Docker Compose, tooling test, Prisma schema, migration awal, 
 
 1. Clone repository.
 2. Install Node.js 24 dan pnpm (versi sesuai field `packageManager`, misalnya lewat `corepack enable`), lalu jalankan `pnpm install` di root. Install juga membangkitkan Prisma Client (`postinstall`).
-3. Salin `.env.example` menjadi `.env` lokal; jangan commit secret.
+3. Salin `.env.example` menjadi `.env` lokal; jangan commit secret. Isi `CSRF_SECRET` dengan nilai acak minimal 32 karakter, misalnya hasil `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`. `NODE_ENV` wajib diisi; API menolak start dan menyebut seluruh variabel yang salah bila konfigurasi tidak valid (IB-30).
 4. Jalankan PostgreSQL 18: `docker compose up -d --wait`. Database `finora_dev` dibuat otomatis, dan `finora_test` dibuat oleh `docker/postgres/init/` saat volume pertama kali dibuat (DEC-036). Versi di bawah 18 tidak didukung karena `uuidv7()` baru tersedia di PostgreSQL 18 (DEC-031).
 5. Terapkan migration ke `finora_dev`: `pnpm --filter @finora/api db:migrate` (`prisma migrate dev`; tidak pernah `db push`, DEC-046). Lalu jalankan seed: `pnpm --filter @finora/api db:seed` (build lalu menjalankan `dist/database/seed.js`). Seed melakukan upsert system categories berdasarkan `system_key`, termasuk "Lainnya" untuk income dan expense (DEC-040), aman dijalankan ulang, dan juga dijalankan di produksi (DEC-046). Di produksi: `db:deploy` (`prisma migrate deploy`) lalu `node dist/database/seed.js`.
-6. Jalankan dua proses terpisah: `pnpm --filter @finora/api start:dev` (port 4000) dan `pnpm --filter @finora/web dev` (port 3000; `/api/v1/*` diteruskan ke API, DEC-047 IB-01).
+6. Jalankan dua proses terpisah: `pnpm --filter @finora/api start:dev` (port 4000; memuat `.env` di root) dan `pnpm --filter @finora/web dev` (port 3000; `/api/v1/*` diteruskan ke API, DEC-047 IB-01). Dokumen OpenAPI tersedia di `http://localhost:4000/api/v1/docs` (DEC-048). Di produksi, `node dist/main.js` membaca environment proses dan tidak memuat file `.env`.
 7. Pemeriksaan kualitas dari root:
 
    | Perintah | Fungsi |
