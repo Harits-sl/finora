@@ -2,13 +2,14 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/common/http/configure-app.js';
 import { PrismaService } from '../../src/database/prisma.service.js';
 import { hashToken } from '../../src/modules/authentication/auth-token.js';
 import { verifyPassword } from '../../src/modules/authentication/password.js';
 import { testConfig } from '../support/test-config.js';
+import { resetRateLimits } from './support/auth-client.js';
 import { type CapturedEmail, countEmails, waitForEmail } from './support/mailpit.js';
 
 // Registrasi dan verifikasi email lewat HTTP nyata (api-endpoints.md, DEC-035, DEC-049, IB-10–12),
@@ -31,6 +32,7 @@ beforeAll(async () => {
 });
 
 afterAll(() => app.close());
+beforeEach(() => resetRateLimits(app));
 
 const PASSWORD = 'kata sandi yang panjang';
 
@@ -151,12 +153,13 @@ describe('POST /auth/register: existing email (DEC-049)', () => {
   it('treats concurrent registrations of the same email as one new and the rest existing', async () => {
     const email = uniqueEmail();
 
-    const responses = await Promise.all(Array.from({ length: 5 }, () => register(email)));
+    // Tiga = batas registrasi per email per jam (IB-14).
+    const responses = await Promise.all(Array.from({ length: 3 }, () => register(email)));
 
-    expect(responses.map((r) => r.status)).toEqual([204, 204, 204, 204, 204]);
+    expect(responses.map((r) => r.status)).toEqual([204, 204, 204]);
     expect(await prisma.user.count({ where: { email } })).toBe(1);
-    // Satu email verifikasi dan empat pemberitahuan akun sudah ada.
-    await expect.poll(() => countEmails(email)).toBe(5);
+    // Satu email verifikasi dan dua pemberitahuan akun sudah ada.
+    await expect.poll(() => countEmails(email)).toBe(3);
   });
 });
 

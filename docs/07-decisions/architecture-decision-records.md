@@ -911,6 +911,10 @@ Belum ada keputusan berstatus IMPLEMENTED karena kode aplikasi belum ada.
   - Temuan audit m2 dan m3 tertutup.
   - Rate limit harus dipindah ke penyimpanan bersama bila API dijalankan lebih dari satu instance.
   - Kompatibilitas dependency diverifikasi di awal Phase 1.
+- **Amandemen IB-14 (APPROVED 25 Desember 2026) — batas rate limit tambahan:**
+  - Login juga dibatasi 50 per 15 menit per IP, di samping 5 per 15 menit per email + IP. Tanpa batas ini satu IP dapat mencoba banyak email berbeda (credential stuffing), dan setiap percobaan menjalankan Argon2. Angkanya longgar karena banyak pengguna di Indonesia berbagi satu IP lewat CGNAT operator seluler.
+  - Change password dibatasi 5 per 15 menit per pengguna, di samping batas umum 300 per menit, agar pemegang session curian tidak dapat menebak password saat ini dengan cepat.
+  - Implementasi: guard `RateLimitGuard` dengan aturan per endpoint di atas penyimpanan in-memory `@nestjs/throttler` (IB-13); `ThrottlerGuard` bawaan tidak dipakai karena menerapkan setiap batas ke semua endpoint.
 
 ### DEC-048 — Penyajian dokumen OpenAPI
 

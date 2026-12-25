@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
 import { csrfTokenFor } from '../../src/common/csrf/csrf-token.js';
 import { configureApp } from '../../src/common/http/configure-app.js';
@@ -10,6 +10,7 @@ import { PrismaService } from '../../src/database/prisma.service.js';
 import { hashToken } from '../../src/modules/authentication/auth-token.js';
 import { hashPassword } from '../../src/modules/authentication/password.js';
 import { testConfig } from '../support/test-config.js';
+import { resetRateLimits } from './support/auth-client.js';
 
 // Perlindungan CSRF (IB-07–09, api-overview.md): pemeriksaan Origin untuk semua request yang
 // mengubah state, dan signed double-submit token untuk request dengan session.
@@ -36,6 +37,7 @@ beforeAll(async () => {
 });
 
 afterAll(() => app.close());
+beforeEach(() => resetRateLimits(app));
 
 async function createUser(): Promise<string> {
   const email = `csrf-${randomUUID()}@example.test`;

@@ -29,6 +29,7 @@ import {
   ResetPasswordRequest,
 } from './dto/password.request.js';
 import { PasswordService } from './password.service.js';
+import { RATE_LIMITS, RateLimit } from './rate-limit.js';
 import { RegisterRequest } from './dto/register.request.js';
 import { SessionListEnvelope, SessionResponse } from './dto/session.response.js';
 import { UserEnvelope, UserResponse } from './dto/user.response.js';
@@ -50,6 +51,7 @@ export class AuthenticationController {
 
   @Public()
   @Post('register')
+  @RateLimit(RATE_LIMITS.register)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Selalu 204, terdaftar atau tidak (DEC-049)' })
   register(@Body() body: RegisterRequest): Promise<void> {
@@ -66,6 +68,7 @@ export class AuthenticationController {
 
   @Public()
   @Post('email-verification/resend')
+  @RateLimit(RATE_LIMITS.resendVerification)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Respons generik, terdaftar atau tidak (DEC-035)' })
   resendEmailVerification(@Body() body: ResendEmailVerificationRequest): Promise<void> {
@@ -74,6 +77,7 @@ export class AuthenticationController {
 
   @Public()
   @Post('login')
+  @RateLimit(RATE_LIMITS.login)
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: UserEnvelope, description: 'Session baru dibuat; cookie session diset' })
   async login(
@@ -103,6 +107,7 @@ export class AuthenticationController {
 
   @Public()
   @Post('password/forgot')
+  @RateLimit(RATE_LIMITS.forgotPassword)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Respons generik, terdaftar atau tidak' })
   forgotPassword(@Body() body: ForgotPasswordRequest): Promise<void> {
@@ -118,6 +123,7 @@ export class AuthenticationController {
   }
 
   @Post('password/change')
+  @RateLimit(RATE_LIMITS.changePassword)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Password diganti; session lain dicabut (IB-05)' })
   changePassword(

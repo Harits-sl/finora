@@ -2,13 +2,14 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/common/http/configure-app.js';
 import { PrismaService } from '../../src/database/prisma.service.js';
 import { hashToken } from '../../src/modules/authentication/auth-token.js';
 import { hashPassword } from '../../src/modules/authentication/password.js';
 import { testConfig } from '../support/test-config.js';
+import { resetRateLimits } from './support/auth-client.js';
 
 // Login, guard session, me, logout, dan pengelolaan session lewat HTTP nyata
 // (api-endpoints.md, DEC-009, DEC-035, DEC-050, IB-02–04) dengan PostgreSQL finora_test.
@@ -36,6 +37,7 @@ beforeAll(async () => {
 });
 
 afterAll(() => app.close());
+beforeEach(() => resetRateLimits(app));
 
 interface TestUser {
   id: string;

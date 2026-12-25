@@ -80,14 +80,14 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 
 ### POST `/api/v1/auth/email-verification/resend`
 
-- **Request:** `email`. **Response:** `204` tanpa mengungkap apakah email terdaftar. Dibatasi rate limit. Token verifikasi lama dinonaktifkan saat token baru dibuat (DEC-035).
+- **Request:** `email`. **Response:** `204` tanpa mengungkap apakah email terdaftar. **Error:** `400`, `429` (3 per jam per email dan 10 per jam per IP). Token verifikasi lama dinonaktifkan saat token baru dibuat (DEC-035).
 - **Implementasi:** hanya akun yang ada dan belum terverifikasi yang dikirimi email; selain itu tidak melakukan apa pun. Token verifikasi lama yang masih aktif dinonaktifkan dengan mengisi `expires_at` = waktu saat ini, lalu dihapus oleh CLI pembersihan bersama token kedaluwarsa lain. Email dikirim setelah commit tanpa ditunggu, agar lama respons tidak mengungkap apakah email terdaftar.
 
 ### POST `/api/v1/auth/login`
 
 - **Request:** `email`, `password`.
 - **Response 200:** objek user (`id`, `email`, `displayName`, `isEmailVerified`, `timezone`, `createdAt`; DEC-050); session cookie diset. Setiap login membuat session baru untuk perangkat tersebut.
-- **Error:** `401 UNAUTHENTICATED` dengan pesan generik, `400`, `429`. `403 EMAIL_NOT_VERIFIED` bila email belum terverifikasi, hanya setelah password terbukti benar; tidak ada session yang dibuat (DEC-035).
+- **Error:** `401 UNAUTHENTICATED` dengan pesan generik, `400`, `429` (5 per 15 menit per email + IP, dan 50 per 15 menit per IP). `403 EMAIL_NOT_VERIFIED` bila email belum terverifikasi, hanya setelah password terbukti benar; tidak ada session yang dibuat (DEC-035).
 - **Implementasi:** respons dibungkus `{ data: user }` (IB-27). Email tidak dikenal tetap diverifikasi terhadap hash dummy, sehingga password salah dan email tidak dikenal dijawab identik (DEC-050). Header `User-Agent` disimpan maksimal 512 karakter.
 
 ### POST `/api/v1/auth/logout`
@@ -111,23 +111,32 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 - Endpoint publik yang membawa session (logout) cukup dilindungi pemeriksaan `Origin`.
 - Session diperiksa lebih dulu: request non-publik tanpa session → `401`; gagal CSRF → `403 CSRF_INVALID`.
 
+### Rate limiting
+
+- Batas per endpoint tercantum di masing-masing endpoint (IB-14 dan amandemennya). Setiap request yang terautentikasi juga dibatasi 300 per menit per pengguna, apa pun method-nya.
+- Melebihi batas → `429 RATE_LIMITED` dengan header `Retry-After` (detik). Request yang melebihi batas diblokir selama satu jendela penuh (15 menit atau 1 jam), dihitung sejak batas terlampaui.
+- Dihitung sebelum validasi body, sehingga request yang tidak valid ikut terhitung. Email dinormalisasi (trim, huruf kecil) sebelum dihitung. IPv6 dihitung per prefix /64.
+- IP klien diambil dari `trust proxy` (IB-15): tanpa `TRUST_PROXY`, header `X-Forwarded-For` diabaikan dan tidak dapat dipakai untuk melewati batas.
+- Urutan pemeriksaan: session, rate limit, lalu CSRF. Request tanpa session ke endpoint yang wajib session langsung `401` tanpa dihitung.
+- Hitungan disimpan di memori proses API (IB-13): direset saat restart, dan harus dipindah ke penyimpanan bersama bila API dijalankan lebih dari satu instance.
+
 ### POST `/api/v1/auth/password/forgot`
 
-- **Request:** `email`. **Response:** `204` tanpa mengungkap apakah email terdaftar.
+- **Request:** `email`. **Response:** `204` tanpa mengungkap apakah email terdaftar. **Error:** `400`, `429` (3 per jam per email dan 10 per jam per IP; hitungannya terpisah dari kirim ulang verifikasi).
 - **Implementasi:** akun terdaftar, terverifikasi maupun belum (DEC-035), menerima tautan `{WEB_ORIGIN}/reset-password#token=…` yang berlaku 1 jam (IB-12). Token reset aktif sebelumnya dinonaktifkan dengan dibuat kedaluwarsa. Email dikirim setelah commit tanpa ditunggu, seperti kirim ulang verifikasi.
 
 ### POST `/api/v1/auth/password/reset`
 
 - **Request:** `token`, `newPassword`.
 - **Perilaku:** mengganti password dan mencabut **seluruh** session aktif pengguna secara atomik. Bila email belum terverifikasi, `email_verified_at` ikut diisi (DEC-035).
-- **Response:** `204`. **Error:** `400`, `429`.
+- **Response:** `204`. **Error:** `400`. Tanpa batas rate limit khusus (IB-14 tidak menetapkannya): token 256 bit tidak dapat ditebak, dan Argon2 hanya dijalankan setelah token terbukti valid.
 - **Implementasi:** token tidak valid, sudah dipakai, atau kedaluwarsa → `400` dengan `errors.token` generik. Password baru yang melanggar kebijakan → `400` dengan `errors.newPassword`, dan token **tidak** terpakai sehingga pengguna dapat mencoba lagi. Reset bersamaan dengan token yang sama hanya berhasil sekali.
 
 ### POST `/api/v1/auth/password/change`
 
 - **Request:** `currentPassword`, `newPassword`. **Response:** `204`.
 - Mencabut seluruh session lain pengguna dan mempertahankan session saat ini (DEC-047). Password baru mengikuti kebijakan yang sama dengan registrasi.
-- **Error:** `400 VALIDATION_ERROR` dengan `errors.currentPassword` bila password saat ini salah (bukan `401`, karena session tetap valid), atau `errors.newPassword` bila melanggar kebijakan; `401` tanpa session; `403 CSRF_INVALID`.
+- **Error:** `400 VALIDATION_ERROR` dengan `errors.currentPassword` bila password saat ini salah (bukan `401`, karena session tetap valid), atau `errors.newPassword` bila melanggar kebijakan; `401` tanpa session; `403 CSRF_INVALID`; `429` (5 per 15 menit per pengguna, amandemen IB-14).
 
 ### GET `/api/v1/auth/sessions`
 

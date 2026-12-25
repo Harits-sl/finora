@@ -51,8 +51,10 @@ Tanpa dependency tambahan; memakai `crypto` bawaan Node.js.
 | Kode | Keputusan |
 |---|---|
 | IB-13 | `@nestjs/throttler` dengan penyimpanan **in-memory** di proses `apps/api`. Valid karena MVP berjalan sebagai satu proses API di satu VPS. Konsekuensi: hitungan direset saat restart, dan harus dipindah ke penyimpanan bersama bila API dijalankan lebih dari satu instance |
-| IB-14 | Batas awal: login 5 percobaan per 15 menit per kombinasi email + IP; registrasi 5 per jam per IP dan 3 per jam per email (ditambahkan DEC-049); lupa password dan kirim ulang verifikasi 3 per jam per email dan 10 per jam per IP; endpoint terautentikasi 300 per menit per pengguna. Melebihi batas → `429 RATE_LIMITED` |
+| IB-14 | Batas awal: login 5 percobaan per 15 menit per kombinasi email + IP; registrasi 5 per jam per IP dan 3 per jam per email (ditambahkan DEC-049); lupa password dan kirim ulang verifikasi 3 per jam per email dan 10 per jam per IP; endpoint terautentikasi 300 per menit per pengguna. Melebihi batas → `429 RATE_LIMITED`. **Amandemen (APPROVED 25 Desember 2026):** login juga 50 per 15 menit per IP, dan change password 5 per 15 menit per pengguna |
 | IB-15 | `apps/api` mempercayai header IP dari reverse proxy (`trust proxy` hanya untuk proxy tersebut), agar rate limit memakai IP klien yang sebenarnya |
+
+**Catatan amandemen IB-14.** Batas login per email + IP tidak mencegah satu IP mencoba banyak email berbeda (credential stuffing), dan setiap percobaan menjalankan Argon2. Batas per IP sengaja longgar karena banyak pengguna di Indonesia berbagi satu IP lewat CGNAT operator seluler. Change password sebelumnya hanya terkena batas umum 300 per menit, sehingga pemegang session curian dapat menebak password saat ini dengan cepat.
 
 ## 6. Idempotency (sisa DEC-033)
 

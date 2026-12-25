@@ -1,5 +1,7 @@
 import 'reflect-metadata';
+import type { INestApplication } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { ThrottlerStorageService } from '@nestjs/throttler';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '../../../src/app.module.js';
 import type { AppConfig } from '../../../src/common/config/app-config.js';
@@ -84,4 +86,14 @@ export async function problemOf(
     throw new Error(`Expected problem+json, got ${response.headers.get('content-type')}`);
   }
   return (await response.json()) as { code: string; errors?: Record<string, string[]> };
+}
+
+/**
+ * Menghapus seluruh hitungan rate limit, agar setiap test mulai dari nol: semua request test
+ * datang dari satu IP dan akan saling menghabiskan batas per IP (IB-14).
+ */
+export function resetRateLimits(app: INestApplication): void {
+  // Satu-satunya API publik storage yang mengosongkan semua hitungan; pembersihan berkala
+  // dimulai lagi otomatis pada request berikutnya.
+  app.get(ThrottlerStorageService).onApplicationShutdown();
 }

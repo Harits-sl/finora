@@ -1,9 +1,15 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { hashToken } from '../../src/modules/authentication/auth-token.js';
 import { hashPassword, verifyPassword } from '../../src/modules/authentication/password.js';
 import { testConfig } from '../support/test-config.js';
-import { problemOf, startTestApp, type TestApp, type TestSession } from './support/auth-client.js';
+import {
+  problemOf,
+  resetRateLimits,
+  startTestApp,
+  type TestApp,
+  type TestSession,
+} from './support/auth-client.js';
 import { type CapturedEmail, countEmails, waitForEmail } from './support/mailpit.js';
 
 // Lupa, reset, dan ganti password lewat HTTP nyata (api-endpoints.md, DEC-035, IB-05, IB-10–12),
@@ -22,6 +28,7 @@ beforeAll(async () => {
 });
 
 afterAll(() => t.close());
+beforeEach(() => resetRateLimits(t.app));
 
 async function createUser(
   options: { verified?: boolean } = {},
