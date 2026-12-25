@@ -20,15 +20,139 @@ export interface NewToken {
   readonly expiresAt: Date;
 }
 
-const USER_FIELDS = { id: true, email: true, displayName: true, emailVerifiedAt: true } as const;
+export interface UserProfileRecord extends UserRecord {
+  readonly timezone: string;
+  readonly createdAt: Date;
+}
 
-/** Persistence untuk `users` dan `auth_tokens` milik modul Authentication. */
+export interface UserCredentialsRecord extends UserProfileRecord {
+  readonly passwordHash: string;
+}
+
+export interface NewSession {
+  readonly userId: string;
+  readonly tokenHash: string;
+  readonly userAgent: string | null;
+  readonly now: Date;
+  readonly idleExpiresAt: Date;
+  readonly absoluteExpiresAt: Date;
+}
+
+export interface SessionRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly lastActivityAt: Date;
+  readonly idleExpiresAt: Date;
+  readonly absoluteExpiresAt: Date;
+  readonly revokedAt: Date | null;
+}
+
+export interface SessionSummaryRecord {
+  readonly id: string;
+  readonly userAgent: string | null;
+  readonly createdAt: Date;
+  readonly lastActivityAt: Date;
+}
+
+const USER_FIELDS = { id: true, email: true, displayName: true, emailVerifiedAt: true } as const;
+const USER_PROFILE_FIELDS = { ...USER_FIELDS, timezone: true, createdAt: true } as const;
+
+/** Session yang belum dicabut dan belum melewati idle maupun absolute timeout pada `now`. */
+function activeSessionWhere(now: Date) {
+  return {
+    revokedAt: null,
+    idleExpiresAt: { gt: now },
+    absoluteExpiresAt: { gt: now },
+  } satisfies Prisma.SessionWhereInput;
+}
+
+/** Persistence untuk `users`, `sessions`, dan `auth_tokens` milik modul Authentication. */
 @Injectable()
 export class AuthenticationRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   findUserByEmail(email: string): Promise<UserRecord | null> {
     return this.prisma.user.findUnique({ where: { email }, select: USER_FIELDS });
+  }
+
+  findUserCredentialsByEmail(email: string): Promise<UserCredentialsRecord | null> {
+    return this.prisma.user.findUnique({
+      where: { email },
+      select: { ...USER_PROFILE_FIELDS, passwordHash: true },
+    });
+  }
+
+  findUserProfile(userId: string): Promise<UserProfileRecord | null> {
+    return this.prisma.user.findUnique({ where: { id: userId }, select: USER_PROFILE_FIELDS });
+  }
+
+  async createSession(session: NewSession): Promise<{ id: string }> {
+    return this.prisma.session.create({
+      data: {
+        userId: session.userId,
+        tokenHash: session.tokenHash,
+        userAgent: session.userAgent,
+        createdAt: session.now,
+        lastActivityAt: session.now,
+        idleExpiresAt: session.idleExpiresAt,
+        absoluteExpiresAt: session.absoluteExpiresAt,
+      },
+      select: { id: true },
+    });
+  }
+
+  findSessionByTokenHash(tokenHash: string): Promise<SessionRecord | null> {
+    return this.prisma.session.findUnique({
+      where: { tokenHash },
+      select: {
+        id: true,
+        userId: true,
+        lastActivityAt: true,
+        idleExpiresAt: true,
+        absoluteExpiresAt: true,
+        revokedAt: true,
+      },
+    });
+  }
+
+  /**
+   * Mencatat aktivitas session (IB-04). Hanya menulis bila `last_activity_at` masih sama dengan
+   * nilai yang dibaca, sehingga request bersamaan tidak menulis berulang.
+   */
+  async touchSession(
+    sessionId: string,
+    previousActivityAt: Date,
+    now: Date,
+    idleExpiresAt: Date,
+  ): Promise<void> {
+    await this.prisma.session.updateMany({
+      where: { id: sessionId, lastActivityAt: previousActivityAt, revokedAt: null },
+      data: { lastActivityAt: now, idleExpiresAt },
+    });
+  }
+
+  async revokeSessionByTokenHash(tokenHash: string, now: Date): Promise<void> {
+    await this.prisma.session.updateMany({
+      where: { tokenHash, revokedAt: null },
+      data: { revokedAt: now },
+    });
+  }
+
+  listActiveSessions(userId: string, now: Date): Promise<SessionSummaryRecord[]> {
+    return this.prisma.session.findMany({
+      where: { userId, ...activeSessionWhere(now) },
+      select: { id: true, userAgent: true, createdAt: true, lastActivityAt: true },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    });
+  }
+
+  /** Mencabut session aktif milik `userId`. `false` bila tidak ada, bukan miliknya, atau tidak aktif. */
+  async revokeSession(sessionId: string, userId: string, now: Date): Promise<boolean> {
+    const { count } = await this.prisma.session.updateMany({
+      where: { id: sessionId, userId, ...activeSessionWhere(now) },
+      data: { revokedAt: now },
+    });
+    return count === 1;
   }
 
   /**

@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { argon2id, hash, verify } from 'argon2';
 
 // Kebijakan password (IB-10, DEC-047): panjang saja, tanpa aturan komposisi.
@@ -19,6 +20,18 @@ export function hashPassword(password: string): Promise<string> {
 
 export function verifyPassword(passwordHash: string, password: string): Promise<boolean> {
   return verify(passwordHash, password);
+}
+
+let dummyHash: Promise<string> | undefined;
+
+/**
+ * Menjalankan verifikasi Argon2 terhadap hash dummy untuk email yang tidak dikenal, agar lama
+ * respons login tidak membedakan email terdaftar dan tidak (DEC-050). Selalu `false`.
+ */
+export async function verifyAgainstDummy(password: string): Promise<false> {
+  dummyHash ??= hashPassword(randomBytes(32).toString('base64url'));
+  await verify(await dummyHash, password);
+  return false;
 }
 
 /**

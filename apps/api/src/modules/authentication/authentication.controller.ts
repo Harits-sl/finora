@@ -1,18 +1,46 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { ApiNoContentResponse, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
+import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { isUUID } from 'class-validator';
+import type { Request, Response } from 'express';
+import { APP_CONFIG, type AppConfig } from '../../common/config/app-config.js';
+import { ApiException } from '../../common/errors/api.exception.js';
 import {
   ConfirmEmailVerificationRequest,
   ResendEmailVerificationRequest,
 } from './dto/email-verification.request.js';
+import { LoginRequest } from './dto/login.request.js';
 import { RegisterRequest } from './dto/register.request.js';
+import { SessionListEnvelope, SessionResponse } from './dto/session.response.js';
+import { UserEnvelope, UserResponse } from './dto/user.response.js';
 import { RegistrationService } from './registration.service.js';
+import { type AuthContext, CurrentAuth, Public } from './session-auth.js';
+import { clearSessionCookie, readSessionToken, setSessionCookie } from './session-cookie.js';
+import { SessionService } from './session.service.js';
 
 /** HTTP concerns saja; aturan bisnis berada di service (IB-20). */
 @ApiTags('Authentication')
 @Controller('auth')
 export class AuthenticationController {
-  constructor(private readonly registration: RegistrationService) {}
+  constructor(
+    private readonly registration: RegistrationService,
+    private readonly sessions: SessionService,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+  ) {}
 
+  @Public()
   @Post('register')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Selalu 204, terdaftar atau tidak (DEC-049)' })
@@ -20,6 +48,7 @@ export class AuthenticationController {
     return this.registration.register(body);
   }
 
+  @Public()
   @Post('email-verification/confirm')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Email terverifikasi; tidak membuat session (DEC-035)' })
@@ -27,10 +56,69 @@ export class AuthenticationController {
     return this.registration.confirmEmail(body.token);
   }
 
+  @Public()
   @Post('email-verification/resend')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Respons generik, terdaftar atau tidak (DEC-035)' })
   resendEmailVerification(@Body() body: ResendEmailVerificationRequest): Promise<void> {
     return this.registration.resendVerification(body.email);
+  }
+
+  @Public()
+  @Post('login')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: UserEnvelope, description: 'Session baru dibuat; cookie session diset' })
+  async login(
+    @Body() body: LoginRequest,
+    @Headers('user-agent') userAgent: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<UserEnvelope> {
+    const result = await this.sessions.login(body.email, body.password, userAgent);
+    setSessionCookie(response, this.config, result.token, result.expiresAt);
+    return { data: UserResponse.from(result.user) };
+  }
+
+  /** Publik agar idempoten: tanpa session yang valid tetap `204` dan cookie dihapus. */
+  @Public()
+  @Post('logout')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse({ description: 'Session perangkat ini dicabut; idempoten' })
+  async logout(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    await this.sessions.logout(readSessionToken(request, this.config));
+    clearSessionCookie(response, this.config);
+  }
+
+  @Get('me')
+  @ApiOkResponse({ type: UserEnvelope })
+  async me(@CurrentAuth() auth: AuthContext): Promise<UserEnvelope> {
+    return { data: UserResponse.from(await this.sessions.currentUser(auth)) };
+  }
+
+  @Get('sessions')
+  @ApiOkResponse({ type: SessionListEnvelope })
+  async listSessions(@CurrentAuth() auth: AuthContext): Promise<SessionListEnvelope> {
+    const sessions = await this.sessions.listSessions(auth);
+    return { data: sessions.map((session) => SessionResponse.from(session)) };
+  }
+
+  @Delete('sessions/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse({ description: 'Session dicabut; milik pengguna lain → 404' })
+  async revokeSession(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id') id: string,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    // ID yang bukan UUID tidak mungkin ada; dijawab sama seperti session yang tidak ditemukan.
+    if (!isUUID(id)) {
+      throw new ApiException('NOT_FOUND', 'Session not found');
+    }
+    const { wasCurrent } = await this.sessions.revokeSession(auth, id);
+    if (wasCurrent) {
+      clearSessionCookie(response, this.config);
+    }
   }
 }

@@ -5,6 +5,11 @@ const TOKEN_BYTES = 32;
 // Masa berlaku token (IB-12).
 export const EMAIL_VERIFICATION_TOKEN_TTL_HOURS = 24;
 
+// Session (DEC-009, CLAUDE.md §6, IB-04).
+export const SESSION_IDLE_TIMEOUT_HOURS = 7 * 24;
+export const SESSION_ABSOLUTE_TIMEOUT_HOURS = 30 * 24;
+export const SESSION_ACTIVITY_INTERVAL_MS = 5 * 60 * 1000;
+
 export interface GeneratedToken {
   /** Nilai mentah: hanya dikirim ke pengguna, tidak pernah disimpan atau dicatat di log. */
   readonly token: string;

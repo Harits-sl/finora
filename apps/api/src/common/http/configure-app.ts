@@ -1,6 +1,7 @@
 import { ValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import cookieParser from 'cookie-parser';
 import type { AppConfig } from '../config/app-config.js';
 import { ProblemDetailsFilter } from '../errors/problem-details.filter.js';
 import { toValidationException } from '../errors/validation-errors.js';
@@ -16,6 +17,9 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): vo
   // Hanya mempercayai header IP dari reverse proxy yang dikonfigurasi (IB-15).
   app.set('trust proxy', config.trustProxy);
   app.disable('x-powered-by');
+  // Membaca cookie session (IB-03) dan CSRF (IB-07). Cookie tidak ditandatangani: token session
+  // sendiri sudah acak 32 byte dan hanya dicocokkan lewat hash-nya.
+  app.use(cookieParser());
 
   app.useGlobalPipes(
     new ValidationPipe({

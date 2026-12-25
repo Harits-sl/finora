@@ -88,14 +88,20 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 - **Request:** `email`, `password`.
 - **Response 200:** objek user (`id`, `email`, `displayName`, `isEmailVerified`, `timezone`, `createdAt`; DEC-050); session cookie diset. Setiap login membuat session baru untuk perangkat tersebut.
 - **Error:** `401 UNAUTHENTICATED` dengan pesan generik, `400`, `429`. `403 EMAIL_NOT_VERIFIED` bila email belum terverifikasi, hanya setelah password terbukti benar; tidak ada session yang dibuat (DEC-035).
+- **Implementasi:** respons dibungkus `{ data: user }` (IB-27). Email tidak dikenal tetap diverifikasi terhadap hash dummy, sehingga password salah dan email tidak dikenal dijawab identik (DEC-050). Header `User-Agent` disimpan maksimal 512 karakter.
 
 ### POST `/api/v1/auth/logout`
 
-- Mencabut session perangkat saat ini dan menghapus cookie. **Response:** `204`. Idempoten.
+- Mencabut session perangkat saat ini dan menghapus cookie. **Response:** `204`. Idempoten: tanpa session yang valid tetap `204` dan cookie dihapus.
 
 ### GET `/api/v1/auth/me`
 
 - **Response 200:** objek user aktif dengan bentuk yang sama seperti respons login, termasuk `timezone` (DEC-037, DEC-050).
+
+### Guard session
+
+- Semua endpoint wajib session aktif kecuali yang ditandai publik: register, verifikasi email (confirm dan resend), login, logout, serta lupa dan reset password. Session tidak ada, dicabut, atau melewati idle maupun absolute timeout → `401 UNAUTHENTICATED`.
+- Request yang terautentikasi memperpanjang idle timeout paling sering sekali per 5 menit, tidak melewati absolute timeout (IB-04).
 
 ### POST `/api/v1/auth/password/forgot`
 
@@ -115,10 +121,12 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 ### GET `/api/v1/auth/sessions`
 
 - **Response 200:** daftar session aktif milik pengguna: `id`, `userAgent`, `createdAt`, `lastActivityAt`, `isCurrent` (boolean, DEC-028). Token tidak pernah dikembalikan.
+- **Implementasi:** `{ data: [...] }` tanpa pagination dan tanpa `meta`, karena jumlah session aktif terbatas oleh absolute timeout 30 hari. Urutan `createdAt DESC`, lalu `id DESC`.
 
 ### DELETE `/api/v1/auth/sessions/{id}`
 
 - Mencabut session milik pengguna. **Response:** `204`. Session milik pengguna lain → `404`.
+- **Implementasi:** ID yang bukan UUID, tidak ada, atau session yang sudah tidak aktif juga → `404`. Mencabut session saat ini ikut menghapus cookie-nya.
 
 ---
 

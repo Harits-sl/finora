@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { hashPassword, passwordPolicyViolation, verifyPassword } from './password.js';
+import {
+  hashPassword,
+  passwordPolicyViolation,
+  verifyAgainstDummy,
+  verifyPassword,
+} from './password.js';
+
+describe('verifyAgainstDummy (DEC-050)', () => {
+  it('always fails, so an unknown email can never log in', async () => {
+    await expect(verifyAgainstDummy('kata sandi apa pun')).resolves.toBe(false);
+    await expect(verifyAgainstDummy('')).resolves.toBe(false);
+  });
+});
 
 describe('hashPassword (IB-11)', () => {
   it('produces an Argon2id hash with the OWASP minimum parameters', async () => {
