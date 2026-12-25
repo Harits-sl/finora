@@ -114,17 +114,20 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 ### POST `/api/v1/auth/password/forgot`
 
 - **Request:** `email`. **Response:** `204` tanpa mengungkap apakah email terdaftar.
+- **Implementasi:** akun terdaftar, terverifikasi maupun belum (DEC-035), menerima tautan `{WEB_ORIGIN}/reset-password#token=…` yang berlaku 1 jam (IB-12). Token reset aktif sebelumnya dinonaktifkan dengan dibuat kedaluwarsa. Email dikirim setelah commit tanpa ditunggu, seperti kirim ulang verifikasi.
 
 ### POST `/api/v1/auth/password/reset`
 
 - **Request:** `token`, `newPassword`.
 - **Perilaku:** mengganti password dan mencabut **seluruh** session aktif pengguna secara atomik. Bila email belum terverifikasi, `email_verified_at` ikut diisi (DEC-035).
 - **Response:** `204`. **Error:** `400`, `429`.
+- **Implementasi:** token tidak valid, sudah dipakai, atau kedaluwarsa → `400` dengan `errors.token` generik. Password baru yang melanggar kebijakan → `400` dengan `errors.newPassword`, dan token **tidak** terpakai sehingga pengguna dapat mencoba lagi. Reset bersamaan dengan token yang sama hanya berhasil sekali.
 
 ### POST `/api/v1/auth/password/change`
 
 - **Request:** `currentPassword`, `newPassword`. **Response:** `204`.
 - Mencabut seluruh session lain pengguna dan mempertahankan session saat ini (DEC-047). Password baru mengikuti kebijakan yang sama dengan registrasi.
+- **Error:** `400 VALIDATION_ERROR` dengan `errors.currentPassword` bila password saat ini salah (bukan `401`, karena session tetap valid), atau `errors.newPassword` bila melanggar kebijakan; `401` tanpa session; `403 CSRF_INVALID`.
 
 ### GET `/api/v1/auth/sessions`
 

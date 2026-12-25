@@ -4,6 +4,7 @@ const TOKEN_BYTES = 32;
 
 // Masa berlaku token (IB-12).
 export const EMAIL_VERIFICATION_TOKEN_TTL_HOURS = 24;
+export const PASSWORD_RESET_TOKEN_TTL_HOURS = 1;
 
 // Session (DEC-009, CLAUDE.md §6, IB-04).
 export const SESSION_IDLE_TIMEOUT_HOURS = 7 * 24;

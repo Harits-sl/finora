@@ -23,6 +23,12 @@ import {
   ResendEmailVerificationRequest,
 } from './dto/email-verification.request.js';
 import { LoginRequest } from './dto/login.request.js';
+import {
+  ChangePasswordRequest,
+  ForgotPasswordRequest,
+  ResetPasswordRequest,
+} from './dto/password.request.js';
+import { PasswordService } from './password.service.js';
 import { RegisterRequest } from './dto/register.request.js';
 import { SessionListEnvelope, SessionResponse } from './dto/session.response.js';
 import { UserEnvelope, UserResponse } from './dto/user.response.js';
@@ -38,6 +44,7 @@ export class AuthenticationController {
   constructor(
     private readonly registration: RegistrationService,
     private readonly sessions: SessionService,
+    private readonly passwords: PasswordService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -92,6 +99,32 @@ export class AuthenticationController {
     await this.sessions.logout(readSessionToken(request, this.config));
     clearSessionCookie(response, this.config);
     clearCsrfCookie(response, this.config);
+  }
+
+  @Public()
+  @Post('password/forgot')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse({ description: 'Respons generik, terdaftar atau tidak' })
+  forgotPassword(@Body() body: ForgotPasswordRequest): Promise<void> {
+    return this.passwords.forgotPassword(body.email);
+  }
+
+  @Public()
+  @Post('password/reset')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse({ description: 'Password diganti; seluruh session dicabut' })
+  resetPassword(@Body() body: ResetPasswordRequest): Promise<void> {
+    return this.passwords.resetPassword(body.token, body.newPassword);
+  }
+
+  @Post('password/change')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse({ description: 'Password diganti; session lain dicabut (IB-05)' })
+  changePassword(
+    @CurrentAuth() auth: AuthContext,
+    @Body() body: ChangePasswordRequest,
+  ): Promise<void> {
+    return this.passwords.changePassword(auth, body.currentPassword, body.newPassword);
   }
 
   @Get('me')

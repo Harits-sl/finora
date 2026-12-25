@@ -86,6 +86,75 @@ export class AuthenticationRepository {
     return this.prisma.user.findUnique({ where: { id: userId }, select: USER_PROFILE_FIELDS });
   }
 
+  findUserCredentialsById(userId: string): Promise<UserCredentialsRecord | null> {
+    return this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { ...USER_PROFILE_FIELDS, passwordHash: true },
+    });
+  }
+
+  /** Pemilik token yang masih dapat dipakai (cocok, belum dipakai, belum kedaluwarsa). */
+  async findActiveTokenOwner(
+    tokenHash: string,
+    purpose: AuthTokenPurpose,
+    now: Date,
+  ): Promise<UserRecord | null> {
+    const token = await this.prisma.authToken.findFirst({
+      where: { tokenHash, purpose, usedAt: null, expiresAt: { gt: now } },
+      select: { user: { select: USER_FIELDS } },
+    });
+    return token?.user ?? null;
+  }
+
+  /**
+   * Reset password dalam satu transaction (api-endpoints.md, DEC-035): memakai token, mengganti
+   * password hash, mengisi `email_verified_at` bila kosong, dan mencabut seluruh session aktif.
+   * Token dipakai dengan satu UPDATE bersyarat, sehingga hanya satu reset yang berhasil per token.
+   * Mengembalikan `false` bila token tidak dapat dipakai; tidak ada yang berubah.
+   */
+  resetPassword(tokenHash: string, passwordHash: string, now: Date): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const consumed = await tx.authToken.updateManyAndReturn({
+        where: { tokenHash, purpose: 'PASSWORD_RESET', usedAt: null, expiresAt: { gt: now } },
+        data: { usedAt: now },
+        select: { userId: true },
+      });
+      const token = consumed[0];
+      if (!token) {
+        return false;
+      }
+      await tx.user.update({ where: { id: token.userId }, data: { passwordHash } });
+      await tx.user.updateMany({
+        where: { id: token.userId, emailVerifiedAt: null },
+        data: { emailVerifiedAt: now },
+      });
+      await tx.session.updateMany({
+        where: { userId: token.userId, revokedAt: null },
+        data: { revokedAt: now },
+      });
+      return true;
+    });
+  }
+
+  /**
+   * Ganti password dalam satu transaction: mengganti hash dan mencabut seluruh session lain,
+   * mempertahankan session saat ini (IB-05).
+   */
+  async changePassword(
+    userId: string,
+    currentSessionId: string,
+    passwordHash: string,
+    now: Date,
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: userId }, data: { passwordHash } });
+      await tx.session.updateMany({
+        where: { userId, id: { not: currentSessionId }, revokedAt: null },
+        data: { revokedAt: now },
+      });
+    });
+  }
+
   async createSession(session: NewSession): Promise<{ id: string }> {
     return this.prisma.session.create({
       data: {

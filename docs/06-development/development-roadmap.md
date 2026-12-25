@@ -47,7 +47,7 @@ Backend lebih dulu dengan tahap 2.1–2.7 (DEC-050); UI auth menyusul setelah ke
 | 2.2 Registrasi dan verifikasi email | Selesai 25 Desember 2026 |
 | 2.3 Session | Selesai 25 Desember 2026 |
 | 2.4 CSRF | Selesai 25 Desember 2026 |
-| 2.5 Forgot, reset, dan change password | Belum |
+| 2.5 Forgot, reset, dan change password | Selesai 25 Desember 2026 |
 | 2.6 Rate limiting | Belum |
 | 2.7 CLI pembersihan, kontrak, OpenAPI, dokumen | Belum |
 
