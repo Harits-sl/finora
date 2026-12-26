@@ -1,5 +1,5 @@
 import type { TransformFnParams } from 'class-transformer';
-import { SINGLE_LINE_TEXT_PATTERN } from '@finora/contracts';
+import { NAME_PATTERN } from '@finora/contracts';
 import { buildMessage, ValidateBy } from 'class-validator';
 
 // Nilai non-string dibiarkan apa adanya agar ditolak oleh validator tipe, bukan diubah diam-diam.
@@ -17,18 +17,34 @@ export function trimString({ value }: TransformFnParams): unknown {
   return typeof value === 'string' ? value.trim() : value;
 }
 
-const singleLine = new RegExp(SINGLE_LINE_TEXT_PATTERN, 'u');
+const namePattern = new RegExp(NAME_PATTERN, 'u');
+const controlCharacter = /\p{Cc}|\p{Zl}|\p{Zp}/u;
 
-/**
- * Menolak karakter kontrol dan pemisah baris (PostgreSQL bahkan tidak dapat menyimpan NUL).
- * Nilai non-string diloloskan: itu urusan validator tipe, agar pesannya tidak menyesatkan.
- */
-export function HasNoControlCharacters(): PropertyDecorator {
+// Nilai non-string diloloskan: itu urusan validator tipe, agar pesannya tidak menyesatkan.
+function stringRule(name: string, isValid: (value: string) => boolean, message: string) {
   return ValidateBy({
-    name: 'hasNoControlCharacters',
+    name,
     validator: {
-      validate: (value) => typeof value !== 'string' || singleLine.test(value),
-      defaultMessage: buildMessage(() => '$property must not contain control characters'),
+      validate: (value) => typeof value !== 'string' || isValid(value),
+      defaultMessage: buildMessage(() => `$property ${message}`),
     },
   });
+}
+
+/** Untuk email login: PostgreSQL tidak dapat menyimpan NUL, sehingga query akan gagal `500`. */
+export function HasNoControlCharacters(): PropertyDecorator {
+  return stringRule(
+    'hasNoControlCharacters',
+    (value) => !controlCharacter.test(value),
+    'must not contain control characters',
+  );
+}
+
+/** Aturan nama (`NAME_PATTERN`). */
+export function IsPlainName(): PropertyDecorator {
+  return stringRule(
+    'isPlainName',
+    (value) => namePattern.test(value),
+    'must not contain emoji, invisible, or control characters',
+  );
 }

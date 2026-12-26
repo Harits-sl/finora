@@ -1,5 +1,6 @@
 /**
- * Teks satu baris (DEC-050): tanpa karakter kontrol maupun pemisah baris U+2028/U+2029.
- * Dipakai untuk `name` rekening dan `displayName`; bangun dengan flag `u`.
+ * Nama yang diketik pengguna: `displayName` serta `name` rekening dan kategori (DEC-050). Satu
+ * baris, tanpa karakter kontrol, karakter tak terlihat (format), maupun emoji. `©`, `®`, dan `™`
+ * tetap boleh. Bangun dengan flag `u`.
  */
-export const SINGLE_LINE_TEXT_PATTERN = String.raw`^[^\u0000-\u001F\u007F-\u009F\u2028\u2029]*$`;
+export const NAME_PATTERN = String.raw`^(?:(?![\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\u20E3\uFE0F])[\s\S]|[©®™])*$`;

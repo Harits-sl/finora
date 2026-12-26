@@ -13,7 +13,7 @@ export const SERVER_FIELD_MESSAGES: Readonly<Record<string, string>> = {
   email: `Masukkan alamat email yang valid, maksimal ${EMAIL_MAX_LENGTH} karakter.`,
   password: `Password harus ${PASSWORD_MIN_LENGTH}–${PASSWORD_MAX_LENGTH} karakter dan tidak sama dengan email.`,
   newPassword: `Password harus ${PASSWORD_MIN_LENGTH}–${PASSWORD_MAX_LENGTH} karakter dan tidak sama dengan email.`,
-  displayName: `Nama tampilan wajib diisi, maksimal ${DISPLAY_NAME_MAX_LENGTH} karakter, tanpa tab atau baris baru.`,
+  displayName: `Nama tampilan wajib diisi, maksimal ${DISPLAY_NAME_MAX_LENGTH} karakter, tanpa emoji, tab, atau baris baru.`,
   token: 'Tautan tidak valid atau sudah kedaluwarsa.',
   /** `POST /auth/password/change`: password saat ini salah dijawab sebagai error field. */
   currentPassword: 'Password saat ini salah.',

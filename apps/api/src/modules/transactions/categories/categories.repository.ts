@@ -1,0 +1,101 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../../../database/prisma.service.js';
+import { Prisma } from '../../../generated/prisma/client.js';
+import type { Category, TransactionType } from '../../../generated/prisma/client.js';
+
+export type CategoryRecord = Pick<
+  Category,
+  'id' | 'userId' | 'name' | 'type' | 'systemKey' | 'createdAt'
+> & { hiddenBy: { userId: string }[] };
+
+function categorySelect(userId: string) {
+  return {
+    id: true,
+    userId: true,
+    name: true,
+    type: true,
+    systemKey: true,
+    createdAt: true,
+    hiddenBy: { where: { userId }, select: { userId: true } },
+  } satisfies Prisma.CategorySelect;
+}
+
+/** System category atau milik pengguna, dan belum di-soft delete (DEC-014). */
+function visibleTo(userId: string): Prisma.CategoryWhereInput {
+  return { OR: [{ userId: null }, { userId }], deletedAt: null };
+}
+
+@Injectable()
+export class CategoriesRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  list(
+    userId: string,
+    filter: { type?: TransactionType; includeHidden: boolean },
+  ): Promise<CategoryRecord[]> {
+    return this.prisma.category.findMany({
+      where: {
+        ...visibleTo(userId),
+        type: filter.type,
+        ...(filter.includeHidden ? {} : { hiddenBy: { none: { userId } } }),
+      },
+      select: categorySelect(userId),
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    });
+  }
+
+  find(userId: string, id: string): Promise<CategoryRecord | null> {
+    return this.prisma.category.findFirst({
+      where: { id, ...visibleTo(userId) },
+      select: categorySelect(userId),
+    });
+  }
+
+  /**
+   * Memakai `lower()` seperti unique index (P-11). Bukan `mode: 'insensitive'`, yang memakai
+   * `ILIKE` sehingga `_` dan `%` di nama akan dibaca sebagai wildcard.
+   */
+  async isSystemName(type: TransactionType, name: string): Promise<boolean> {
+    const rows = await this.prisma.$queryRaw<unknown[]>(Prisma.sql`
+      SELECT 1 FROM categories
+      WHERE user_id IS NULL AND type = ${type}::transaction_type AND lower(name) = lower(${name})
+      LIMIT 1
+    `);
+    return rows.length > 0;
+  }
+
+  create(userId: string, data: { name: string; type: TransactionType }): Promise<CategoryRecord> {
+    return this.prisma.category.create({
+      data: { ...data, userId },
+      select: categorySelect(userId),
+    });
+  }
+
+  /** `false` bila tidak ada, bukan milik pengguna, atau sudah dihapus. */
+  async rename(userId: string, id: string, name: string): Promise<boolean> {
+    const result = await this.prisma.category.updateMany({
+      where: { id, userId, deletedAt: null },
+      data: { name },
+    });
+    return result.count === 1;
+  }
+
+  async softDelete(userId: string, id: string): Promise<boolean> {
+    const result = await this.prisma.category.updateMany({
+      where: { id, userId, deletedAt: null },
+      data: { deletedAt: new Date() },
+    });
+    return result.count === 1;
+  }
+
+  async hide(userId: string, categoryId: string): Promise<void> {
+    await this.prisma.hiddenCategory.createMany({
+      data: [{ userId, categoryId }],
+      skipDuplicates: true,
+    });
+  }
+
+  async unhide(userId: string, categoryId: string): Promise<void> {
+    await this.prisma.hiddenCategory.deleteMany({ where: { userId, categoryId } });
+  }
+}

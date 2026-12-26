@@ -18,10 +18,9 @@ import {
   ApiSecurity,
   ApiTags,
 } from '@nestjs/swagger';
-import { isUUID } from 'class-validator';
 import { ApiProblemResponses } from '../../common/errors/api-problem-responses.js';
-import { ApiException } from '../../common/errors/api.exception.js';
 import { CSRF_SECURITY, SESSION_SECURITY } from '../../common/http/configure-app.js';
+import { requireUuid } from '../../common/http/require-uuid.js';
 import {
   IDEMPOTENCY_KEY_HEADER,
   IdempotencyKey,
@@ -34,6 +33,8 @@ import { AccountBalanceEnvelope, AccountBalanceQuery } from './dto/balance.respo
 import { CreateAccountRequest } from './dto/create-account.request.js';
 import { LedgerEntryListEnvelope } from './dto/ledger-entry.response.js';
 import { UpdateAccountRequest } from './dto/update-account.request.js';
+
+const NOT_FOUND_DETAIL = 'Account not found';
 
 /** HTTP concerns saja; aturan bisnis berada di `AccountsService` (IB-20). */
 @ApiTags('Accounts')
@@ -74,7 +75,7 @@ export class AccountsController {
   @ApiProblemResponses('UNAUTHENTICATED', 'NOT_FOUND', 'RATE_LIMITED')
   @ApiOkResponse({ type: AccountEnvelope })
   get(@CurrentAuth() auth: AuthContext, @Param('id') id: string) {
-    return this.accounts.get(auth.userId, requireUuid(id));
+    return this.accounts.get(auth.userId, requireUuid(id, NOT_FOUND_DETAIL));
   }
 
   @Patch(':id')
@@ -92,7 +93,7 @@ export class AccountsController {
     @Param('id') id: string,
     @Body() body: UpdateAccountRequest,
   ) {
-    return this.accounts.update(auth.userId, requireUuid(id), body);
+    return this.accounts.update(auth.userId, requireUuid(id, NOT_FOUND_DETAIL), body);
   }
 
   @Delete(':id')
@@ -107,7 +108,7 @@ export class AccountsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Soft delete; hanya bila saldo nol (DEC-032)' })
   async softDelete(@CurrentAuth() auth: AuthContext, @Param('id') id: string): Promise<void> {
-    await this.accounts.softDelete(auth.userId, requireUuid(id));
+    await this.accounts.softDelete(auth.userId, requireUuid(id, NOT_FOUND_DETAIL));
   }
 
   @Get(':id/ledger-entries')
@@ -119,7 +120,7 @@ export class AccountsController {
     @Param('id') id: string,
     @Query() query: PaginationQuery,
   ) {
-    return this.accounts.listLedgerEntries(auth.userId, requireUuid(id), query);
+    return this.accounts.listLedgerEntries(auth.userId, requireUuid(id, NOT_FOUND_DETAIL), query);
   }
 
   @Get(':id/balance')
@@ -131,14 +132,6 @@ export class AccountsController {
     @Param('id') id: string,
     @Query() query: AccountBalanceQuery,
   ) {
-    return this.accounts.balance(auth.userId, requireUuid(id), query.asOf);
+    return this.accounts.balance(auth.userId, requireUuid(id, NOT_FOUND_DETAIL), query.asOf);
   }
-}
-
-/** ID yang bukan UUID tidak mungkin ada; dijawab sama seperti rekening yang tidak ditemukan. */
-function requireUuid(id: string): string {
-  if (!isUUID(id)) {
-    throw new ApiException('NOT_FOUND', 'Account not found');
-  }
-  return id;
 }

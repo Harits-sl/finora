@@ -4,7 +4,7 @@
 
 Rancangan endpoint FINORA: method, path, tujuan, autentikasi, otorisasi, request/response, validasi, dan error.
 
-**Status: rancangan (PROPOSED), kecuali endpoint Authentication (Phase 2, 25 Desember 2026) dan Accounts (Phase 3 tahap 3.2, 26 Desember 2026) yang sudah IMPLEMENTED; lihat catatan "Implementasi" per endpoint.** Tipe request dan response Authentication dan Accounts tersedia di `packages/contracts` (IB-25). Konvensi mengikuti `api-overview.md`. Setelah implementasi, OpenAPI/Swagger menjadi API contract resmi. Contoh JSON memakai `camelCase` untuk nama field (DEC-028), UUID v7, nilai uang sebagai string empat desimal (DEC-030), dan nilai enum UPPER_SNAKE_CASE tanpa mapping (DEC-042).
+**Status: rancangan (PROPOSED), kecuali endpoint Authentication (Phase 2, 25 Desember 2026), Accounts (tahap 3.2), dan Categories (tahap 3.3, 26 Desember 2026) yang sudah IMPLEMENTED; lihat catatan "Implementasi" per endpoint.** Tipe request dan response Authentication, Accounts, dan Categories tersedia di `packages/contracts` (IB-25). Konvensi mengikuti `api-overview.md`. Setelah implementasi, OpenAPI/Swagger menjadi API contract resmi. Contoh JSON memakai `camelCase` untuk nama field (DEC-028), UUID v7, nilai uang sebagai string empat desimal (DEC-030), dan nilai enum UPPER_SNAKE_CASE tanpa mapping (DEC-042).
 
 **Format nominal (APPROVED, DEC-030):**
 - Request dan response mengirim nominal sebagai JSON string, bukan number.
@@ -63,7 +63,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 ### POST `/api/v1/auth/register`
 
 - **Request:** `email`, `password`, `displayName`.
-- **Validasi:** format email, maksimal 254 karakter; `displayName` 1–100 karakter setelah `trim`, tanpa karakter kontrol maupun pemisah baris (DEC-050); password 12–128 karakter, tanpa aturan komposisi, tidak sama dengan email (DEC-047).
+- **Validasi:** format email, maksimal 254 karakter; `displayName` 1–100 karakter setelah `trim`, tanpa emoji, karakter tak terlihat, maupun karakter kontrol (DEC-050); password 12–128 karakter, tanpa aturan komposisi, tidak sama dengan email (DEC-047).
 - **Tautan email:** token dibawa di fragment URL, misalnya `{WEB_ORIGIN}/verify-email#token=…` dan `{WEB_ORIGIN}/reset-password#token=…` (DEC-050).
 - **Perilaku (DEC-049):** respons tidak mengungkap apakah email sudah terdaftar.
   - Email belum terdaftar: membuat user dengan password hash Argon2id dan mengirim email verifikasi. Tidak membuat session; pengguna baru dapat login setelah email terverifikasi (DEC-035).
@@ -156,7 +156,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 
 - Query pagination `page` (1 sampai `floor((2^53 − 1) / 100)`, default 1) dan `pageSize` (1–100, default 25); di luar batas → `400 VALIDATION_ERROR`.
 - Rekening yang sudah di-soft delete diperlakukan sebagai tidak ada: `404 NOT_FOUND` pada detail, `PATCH`, `DELETE`, `ledger-entries`, dan `balance`, sama dengan rekening milik pengguna lain atau ID yang bukan UUID.
-- Batas `name`: 1–100 karakter setelah `trim` (nilai 100: PROPOSED, mengikuti `displayName`), tanpa karakter kontrol maupun pemisah baris (DEC-050). `name` atau `type` bernilai `null` pada `PATCH` → `400 VALIDATION_ERROR`.
+- Batas `name`: 1–100 karakter setelah `trim` (nilai 100: PROPOSED, mengikuti `displayName`), tanpa emoji, karakter tak terlihat, maupun karakter kontrol (DEC-050). `name` atau `type` bernilai `null` pada `PATCH` → `400 VALIDATION_ERROR`.
 - Field yang tidak didefinisikan (`balance`, `userId`, `currencyCode` pada `PATCH`, dan sebagainya) ditolak `400 VALIDATION_ERROR`.
 
 ### GET `/api/v1/accounts`
@@ -226,20 +226,23 @@ Nilai `type`: `CASH`, `BANK`, `E_WALLET`, `OTHER` (DEC-038). Format string nomin
 
 Kategori adalah bagian dari domain Transactions.
 
+**Implementasi (tahap 3.3, 26 Desember 2026):** seluruh endpoint di bagian ini sudah ada (`apps/api/src/modules/transactions/categories/`, tipe di `packages/contracts/src/categories.ts`). Kategori milik pengguna lain, yang sudah di-soft delete, atau ID yang bukan UUID → `404 NOT_FOUND`. Operasi yang tidak berlaku untuk jenis kategorinya (mengubah atau menghapus system category, menyembunyikan kategori pengguna) juga `404` (DEC-054). Kolom `icon` belum dipakai API (ditunda ke tahap 3.8).
+
 ### GET `/api/v1/categories`
 
 - Mengembalikan system categories dan user categories milik pengguna yang belum dihapus. **Filter:** `type=INCOME|EXPENSE`, `includeHidden=true|false` (default `false`).
-- Setiap item memuat `isSystem`, `isHidden`, dan penanda "Lainnya" (nama field PROPOSED: `systemKey`). Kategori "Lainnya" income dan expense selalu ada dan tidak pernah tersembunyi (DEC-040).
+- **Response 200:** `{ "data": [...] }` tanpa pagination dan tanpa `meta` (DEC-054); urutan `createdAt DESC, id DESC`.
+- Item: `id`, `name`, `type`, `isSystem`, `isHidden`, `systemKey` (`null` untuk kategori pengguna), `createdAt`. Kategori "Lainnya" income dan expense selalu ada dan tidak pernah tersembunyi (DEC-040).
 
 ### POST / PATCH / DELETE `/api/v1/categories[/{id}]`
 
-- Hanya untuk user-created category. `name` wajib (di-`trim`), unik per pengguna per `type` tanpa membedakan huruf besar-kecil di antara kategori yang belum dihapus, dan tidak boleh sama dengan nama system category bertipe sama. Pelanggaran → `CATEGORY_NAME_TAKEN` (DEC-046).
-- PATCH/DELETE pada system category ditolak.
-- DELETE = soft delete; transaksi lama tetap mereferensikan kategori tersebut.
+- Hanya untuk user-created category. `POST`: `name` dan `type` → `201`. `PATCH`: hanya `name`; `type` tidak dapat diubah (`400`), dan body `{}` tidak mengubah apa pun.
+- `name` di-`trim`, 1–100 karakter, tanpa emoji, karakter tak terlihat, maupun karakter kontrol (DEC-050); unik per pengguna per `type` tanpa membedakan huruf besar-kecil di antara kategori yang belum dihapus, dan tidak boleh sama dengan nama system category bertipe sama. Pelanggaran → `409 CATEGORY_NAME_TAKEN` (DEC-046).
+- `DELETE` = soft delete, `204`; transaksi lama tetap mereferensikan kategori tersebut dan namanya dapat dipakai lagi.
 
 ### PUT / DELETE `/api/v1/categories/{id}/hidden`
 
-- Menyembunyikan atau menampilkan kembali system category untuk pengguna aktif. **Response:** `204`.
+- Menyembunyikan atau menampilkan kembali system category untuk pengguna aktif. Idempoten. **Response:** `204`.
 - Menyembunyikan "Lainnya" ditolak (DEC-040; `422 CATEGORY_NOT_HIDEABLE`, DEC-027).
 
 ---

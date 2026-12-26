@@ -3,6 +3,7 @@ import { APP_CONFIG, type AppConfig } from './common/config/app-config.js';
 import { DatabaseModule } from './database/database.module.js';
 import { AccountsModule } from './modules/accounts/accounts.module.js';
 import { AuthenticationModule } from './modules/authentication/authentication.module.js';
+import { TransactionsModule } from './modules/transactions/transactions.module.js';
 
 @Global()
 @Module({})
@@ -27,6 +28,7 @@ export class AppModule {
         DatabaseModule,
         AuthenticationModule,
         AccountsModule,
+        TransactionsModule,
       ],
     };
   }

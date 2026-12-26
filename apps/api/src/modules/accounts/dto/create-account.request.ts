@@ -5,26 +5,26 @@ import {
   type CreateAccountRequest as CreateAccountRequestContract,
   DEFAULT_CURRENCY_CODE,
   SUPPORTED_CURRENCY_CODES,
-  SINGLE_LINE_TEXT_PATTERN,
+  NAME_PATTERN,
 } from '@finora/contracts';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString, Length } from 'class-validator';
 import { IsMoneyString } from '../../../common/money/money.js';
-import { HasNoControlCharacters, trimString } from '../../authentication/dto/normalize.js';
+import { IsPlainName, trimString } from '../../authentication/dto/normalize.js';
 
 /** `POST /accounts` (api-endpoints.md, DEC-026, DEC-038). */
 export class CreateAccountRequest implements CreateAccountRequestContract {
   @ApiProperty({
     minLength: 1,
     maxLength: ACCOUNT_NAME_MAX_LENGTH,
-    pattern: SINGLE_LINE_TEXT_PATTERN,
+    pattern: NAME_PATTERN,
     example: 'Rekening Utama',
   })
   @Transform(trimString)
   @IsString()
   @Length(1, ACCOUNT_NAME_MAX_LENGTH)
-  @HasNoControlCharacters()
+  @IsPlainName()
   name!: string;
 
   @ApiProperty({ enum: ACCOUNT_TYPES })

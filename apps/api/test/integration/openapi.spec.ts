@@ -133,3 +133,26 @@ describe('OpenAPI: Accounts', () => {
     );
   });
 });
+
+describe('OpenAPI: Categories', () => {
+  it.each([
+    ['get', '/categories', [{ session: [] }]],
+    ['post', '/categories', [{ session: [], csrf: [] }]],
+    ['patch', '/categories/{id}', [{ session: [], csrf: [] }]],
+    ['delete', '/categories/{id}', [{ session: [], csrf: [] }]],
+    ['put', '/categories/{id}/hidden', [{ session: [], csrf: [] }]],
+    ['delete', '/categories/{id}/hidden', [{ session: [], csrf: [] }]],
+  ])('documents security and 429 on %s %s', (method, path, security) => {
+    expect(operation(method, path).security).toEqual(security);
+    expect(operation(method, path).responses).toHaveProperty('429');
+  });
+
+  it('documents the business errors', () => {
+    expect(operation('post', '/categories').responses['409']?.description).toBe(
+      'CATEGORY_NAME_TAKEN',
+    );
+    expect(operation('put', '/categories/{id}/hidden').responses['422']?.description).toBe(
+      'CATEGORY_NOT_HIDEABLE',
+    );
+  });
+});

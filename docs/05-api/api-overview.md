@@ -4,7 +4,7 @@
 
 Dokumen ini menetapkan konvensi lintas endpoint untuk kontrak antara `apps/web` dan `apps/api`: autentikasi, otorisasi, format error, pagination, dan semantik pembatalan. Daftar endpoint ada di `api-endpoints.md`.
 
-**Status:** konvensi bertanda APPROVED bersumber dari DEC-018. Endpoint Authentication sudah IMPLEMENTED (Phase 2, 25 Desember 2026) dan endpoint Accounts sudah IMPLEMENTED (Phase 3 tahap 3.2, 26 Desember 2026); endpoint domain lain belum. Fondasi HTTP sudah IMPLEMENTED (25 Desember 2026): format error, validasi DTO, dan penyajian OpenAPI (lihat bagian "Perilaku yang sudah diimplementasikan").
+**Status:** konvensi bertanda APPROVED bersumber dari DEC-018. Endpoint Authentication sudah IMPLEMENTED (Phase 2, 25 Desember 2026) serta endpoint Accounts dan Categories sudah IMPLEMENTED (Phase 3 tahap 3.2–3.3, 26 Desember 2026); endpoint domain lain belum. Fondasi HTTP sudah IMPLEMENTED (25 Desember 2026): format error, validasi DTO, dan penyajian OpenAPI (lihat bagian "Perilaku yang sudah diimplementasikan").
 
 **API contract resmi adalah OpenAPI/Swagger** yang dihasilkan dari `apps/api`. Dokumen markdown di folder ini adalah rancangan sebelum implementasi; setelah implementasi dimulai, OpenAPI menjadi rujukan dan dokumen ini wajib diselaraskan dengannya.
 
@@ -18,7 +18,7 @@ Dokumen ini menetapkan konvensi lintas endpoint untuk kontrak antara `apps/web` 
 | Autentikasi | Cookie-based session (DEC-009) |
 | Validasi | NestJS DTO dengan class-validator dan class-transformer |
 | DTO | Request DTO dan Response DTO terpisah; database entity tidak diekspos |
-| Pagination | Page-based |
+| Pagination | Page-based. Pengecualian tanpa pagination: `GET /auth/sessions` dan `GET /categories` (DEC-054) |
 | Ordering | Stable ordering `createdAt DESC`, lalu `id DESC`. Pengecualian (DEC-029): transaksi, transfer, dan `recentTransactions` memakai `occurredAt DESC, createdAt DESC, id DESC`; ledger per rekening memakai `effectiveAt DESC, createdAt DESC, id DESC`. Tidak ada parameter `sort` di MVP |
 | Error | RFC 9457 Problem Details + `code` internal yang stabil + `errors` untuk validasi field |
 | Format tanggal | ISO 8601. Timestamp dikirim sebagai instant dengan offset atau `Z`; server membandingkan berdasarkan instant, bukan string tanggal lokal (DEC-044). Parameter periode `dateFrom`/`dateTo` berupa tanggal lokal `YYYY-MM-DD` menurut `users.timezone`, rentang `[dateFrom 00:00, (dateTo + 1 hari) 00:00)` (DEC-037) |

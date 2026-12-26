@@ -4,12 +4,12 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   type RegisterRequest as RegisterRequestContract,
-  SINGLE_LINE_TEXT_PATTERN,
+  NAME_PATTERN,
 } from '@finora/contracts';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsString, Length, MaxLength } from 'class-validator';
-import { HasNoControlCharacters, normalizeEmail, trimString } from './normalize.js';
+import { IsPlainName, normalizeEmail, trimString } from './normalize.js';
 
 /** `POST /auth/register` (api-endpoints.md, DEC-049, DEC-050). */
 export class RegisterRequest implements RegisterRequestContract {
@@ -27,12 +27,12 @@ export class RegisterRequest implements RegisterRequestContract {
   @ApiProperty({
     minLength: 1,
     maxLength: DISPLAY_NAME_MAX_LENGTH,
-    pattern: SINGLE_LINE_TEXT_PATTERN,
+    pattern: NAME_PATTERN,
     example: 'Budi',
   })
   @Transform(trimString)
   @IsString()
   @Length(1, DISPLAY_NAME_MAX_LENGTH)
-  @HasNoControlCharacters()
+  @IsPlainName()
   displayName!: string;
 }

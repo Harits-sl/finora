@@ -479,7 +479,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 20 Desember 2026
-- **Implementasi:** sudah: seluruh enum PostgreSQL dan Prisma memakai UPPER_SNAKE_CASE. Belum: konstanta enum di API dan `packages/contracts` (bersama endpoint yang memakainya).
+- **Implementasi:** sudah: seluruh enum PostgreSQL dan Prisma memakai UPPER_SNAKE_CASE. Konstanta enum di API dan `packages/contracts` ditambahkan bersama endpoint yang memakainya: tipe rekening dan ledger (tahap 3.2), tipe transaksi (tahap 3.3).
 - **Konteks:** Final Pre-Migration Audit (blocker B7) menemukan penulisan nilai enum yang tidak konsisten: sebagian lowercase (`income`, `debit`, `email_verification`), sebagian UPPER_SNAKE_CASE (`OPENING_BALANCE`, `ACCOUNT_OPENING` dari DEC-026).
 - **Keputusan:** Semua nilai enum memakai **UPPER_SNAKE_CASE** di tiga lapisan:
 
@@ -729,7 +729,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 23 Desember 2026
-- **Implementasi:** sudah: seluruh constraint, index, trigger append-only, dan seed system categories di migration, dengan constraint test. sudah (tahap 3.1): P-17 (invariant query di `AccountsReconciliationService`) dan P-19 (`ACCOUNT_NOT_ACTIVE` di posting service). Belum: P-11, P-12, P-18 (tahap 3.3–3.4).
+- **Implementasi:** sudah: seluruh constraint, index, trigger append-only, dan seed system categories di migration, dengan constraint test. sudah (tahap 3.1): P-17 (invariant query di `AccountsReconciliationService`) dan P-19 (`ACCOUNT_NOT_ACTIVE` di posting service). sudah (tahap 3.3): P-11 (termasuk penolakan nama system category) dan P-12 di `CategoriesService`. Belum: P-18 (tahap 3.4).
 - **Konteks:** Final Pre-Migration Audit menyisakan temuan sedang M1–M5 dan M8–M10. Usulan penyelesaiannya dikumpulkan di `04-database/schema-constraint-catalog.md` sebagai P-01 sampai P-19 dan disetujui sebagai satu paket. P-13 dicatat sebagai amandemen DEC-045.
 - **Keputusan:**
   - **P-01:** FK non-finansial juga `ON DELETE RESTRICT`; penghapusan akun pengguna tidak ada di MVP.
@@ -832,7 +832,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 24 Desember 2026
-- **Implementasi:** sudah: katalog error code di `packages/contracts` dan filter Problem Details; code autentikasi (`VALIDATION_ERROR`, `UNAUTHENTICATED`, `CSRF_INVALID`, `EMAIL_NOT_VERIFIED`, `NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`) dipakai dan teruji. Belum: code domain finansial.
+- **Implementasi:** sudah: katalog error code di `packages/contracts` dan filter Problem Details; code autentikasi (`VALIDATION_ERROR`, `UNAUTHENTICATED`, `CSRF_INVALID`, `EMAIL_NOT_VERIFIED`, `NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`) dipakai dan teruji. Code domain finansial dipakai sejak `ACCOUNT_BALANCE_NOT_ZERO` (tahap 3.2) serta `CATEGORY_NAME_TAKEN` dan `CATEGORY_NOT_HIDEABLE` (tahap 3.3). Belum: code transaksi, transfer, dan reversal (3.4–3.6).
 - **Konteks:** Katalog error code menandai banyak status sebagai "400/422, OPEN". Frontend dan OpenAPI membutuhkan status yang pasti.
 - **Keputusan:** status HTTP mengikuti jenis kesalahan; frontend menentukan perilaku dari `code`, bukan dari status. Nama error code di tabel berikut APPROVED.
 
@@ -1006,7 +1006,8 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
   | Login email tidak terdaftar | Tetap menjalankan verifikasi Argon2 terhadap hash palsu agar waktu respons tidak membocorkan keberadaan email |
 
 - **Konsekuensi:** halaman web `verify-email` dan `reset-password` membaca token dari fragment lalu mengirimnya di body request `confirm`/`reset`.
-- **Amandemen (APPROVED, 26 Desember 2026):** `displayName`, dan `name` rekening, adalah teks satu baris: karakter kontrol (Unicode Cc, termasuk NUL, tab, dan baris baru) serta U+2028/U+2029 ditolak dengan `400 VALIDATION_ERROR`, bukan dibersihkan diam-diam. Pengguna yang menempel teks berisi tab harus menghapusnya sendiri. Email login berisi karakter tersebut juga ditolak `400`. Pola bersama: `SINGLE_LINE_TEXT_PATTERN` di `packages/contracts`.
+- **Amandemen (APPROVED, 26 Desember 2026):** `displayName`, `name` rekening, dan `name` kategori (sejak tahap 3.3) adalah teks satu baris: karakter kontrol (Unicode Cc, termasuk NUL, tab, dan baris baru) serta U+2028/U+2029 ditolak dengan `400 VALIDATION_ERROR`, bukan dibersihkan diam-diam. Pengguna yang menempel teks berisi tab harus menghapusnya sendiri. Email login berisi karakter tersebut juga ditolak `400`. Aturan untuk nama ini diperluas oleh amandemen berikutnya.
+- **Amandemen (APPROVED, 26 Desember 2026, tahap 3.3):** ketiga nama tersebut juga menolak emoji dan karakter tak terlihat (Unicode Cf, termasuk zero-width space), agar tidak ada nama yang tampak kosong atau kembar karenanya. `©`, `®`, dan `™` tetap boleh. Huruf yang hanya mirip (misalnya Latin dan Sirilik) tidak diperiksa. Email login tetap hanya menolak karakter kontrol. Pola bersama: `NAME_PATTERN` di `packages/contracts`.
 
 ### DEC-051 — Library styling dan komponen frontend
 
@@ -1106,6 +1107,12 @@ Entri berikut belum diputuskan. Dokumen lain wajib merujuk nomor DEC terkait dan
   1. Backend (3.1–3.7) dikerjakan lebih dulu, UI sesudahnya.
   2. CI GitHub Actions dikerjakan sebelum tahap 3.1 sebagai tahap 3.0 (menyelesaikan baris "CI GitHub Actions" Phase 1).
   3. Library form: belum diputuskan; tetap form native (DEC-052) dan ditinjau di tahap 3.8.
+- **Keputusan tahap 3.3 (APPROVED, 26 Desember 2026):**
+  1. `GET /categories` tanpa pagination: pemilih kategori membutuhkan semua data. Pengecualian dari aturan page-based pagination; jumlah kategori pengguna tidak dibatasi.
+  2. Operasi yang tidak berlaku untuk jenis kategorinya (mengubah atau menghapus system category, menyembunyikan kategori pengguna) → `404 NOT_FOUND`; tidak ada error code baru.
+  3. `type` kategori tidak dapat diubah setelah dibuat.
+  4. `name` kategori mengikuti aturan nama rekening: 1–100 karakter setelah `trim`, tanpa karakter kontrol (amandemen DEC-050).
+  5. `icon` ditunda ke tahap 3.8. Ikon dipilih dari daftar yang disediakan aplikasi (ikon `lucide-react`); API hanya menerima nama ikon dari daftar tersebut, tanpa upload gambar.
 - **Konsekuensi:** roadmap Phase 3 memuat tabel tahap seperti Phase 2.
 
 ---
