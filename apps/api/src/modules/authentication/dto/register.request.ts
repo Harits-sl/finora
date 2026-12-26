@@ -4,6 +4,7 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   type RegisterRequest as RegisterRequestContract,
+  SINGLE_LINE_TEXT_PATTERN,
 } from '@finora/contracts';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
@@ -23,7 +24,12 @@ export class RegisterRequest implements RegisterRequestContract {
   @Length(PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH)
   password!: string;
 
-  @ApiProperty({ minLength: 1, maxLength: DISPLAY_NAME_MAX_LENGTH, example: 'Budi' })
+  @ApiProperty({
+    minLength: 1,
+    maxLength: DISPLAY_NAME_MAX_LENGTH,
+    pattern: SINGLE_LINE_TEXT_PATTERN,
+    example: 'Budi',
+  })
   @Transform(trimString)
   @IsString()
   @Length(1, DISPLAY_NAME_MAX_LENGTH)

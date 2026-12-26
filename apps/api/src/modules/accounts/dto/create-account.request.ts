@@ -5,6 +5,7 @@ import {
   type CreateAccountRequest as CreateAccountRequestContract,
   DEFAULT_CURRENCY_CODE,
   SUPPORTED_CURRENCY_CODES,
+  SINGLE_LINE_TEXT_PATTERN,
 } from '@finora/contracts';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
@@ -14,7 +15,12 @@ import { HasNoControlCharacters, trimString } from '../../authentication/dto/nor
 
 /** `POST /accounts` (api-endpoints.md, DEC-026, DEC-038). */
 export class CreateAccountRequest implements CreateAccountRequestContract {
-  @ApiProperty({ minLength: 1, maxLength: ACCOUNT_NAME_MAX_LENGTH, example: 'Rekening Utama' })
+  @ApiProperty({
+    minLength: 1,
+    maxLength: ACCOUNT_NAME_MAX_LENGTH,
+    pattern: SINGLE_LINE_TEXT_PATTERN,
+    example: 'Rekening Utama',
+  })
   @Transform(trimString)
   @IsString()
   @Length(1, ACCOUNT_NAME_MAX_LENGTH)

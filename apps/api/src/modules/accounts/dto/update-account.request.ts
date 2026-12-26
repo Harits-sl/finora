@@ -3,6 +3,7 @@ import {
   ACCOUNT_TYPES,
   type AccountType,
   type UpdateAccountRequest as UpdateAccountRequestContract,
+  SINGLE_LINE_TEXT_PATTERN,
 } from '@finora/contracts';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
@@ -17,7 +18,11 @@ const isPresent = (_: object, value: unknown) => value !== undefined;
  * tidak didefinisikan sehingga ditolak oleh validasi global (`forbidNonWhitelisted`).
  */
 export class UpdateAccountRequest implements UpdateAccountRequestContract {
-  @ApiPropertyOptional({ minLength: 1, maxLength: ACCOUNT_NAME_MAX_LENGTH })
+  @ApiPropertyOptional({
+    minLength: 1,
+    maxLength: ACCOUNT_NAME_MAX_LENGTH,
+    pattern: SINGLE_LINE_TEXT_PATTERN,
+  })
   @ValidateIf(isPresent)
   @Transform(trimString)
   @IsString()

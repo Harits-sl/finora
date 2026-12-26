@@ -1006,6 +1006,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
   | Login email tidak terdaftar | Tetap menjalankan verifikasi Argon2 terhadap hash palsu agar waktu respons tidak membocorkan keberadaan email |
 
 - **Konsekuensi:** halaman web `verify-email` dan `reset-password` membaca token dari fragment lalu mengirimnya di body request `confirm`/`reset`.
+- **Amandemen (APPROVED, 26 Desember 2026):** `displayName`, dan `name` rekening, adalah teks satu baris: karakter kontrol (Unicode Cc, termasuk NUL, tab, dan baris baru) serta U+2028/U+2029 ditolak dengan `400 VALIDATION_ERROR`, bukan dibersihkan diam-diam. Pengguna yang menempel teks berisi tab harus menghapusnya sendiri. Email login berisi karakter tersebut juga ditolak `400`. Pola bersama: `SINGLE_LINE_TEXT_PATTERN` di `packages/contracts`.
 
 ### DEC-051 — Library styling dan komponen frontend
 

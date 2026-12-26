@@ -5,6 +5,7 @@ import {
   EMAIL_MAX_LENGTH,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
+  SINGLE_LINE_TEXT_PATTERN,
 } from '@finora/contracts';
 
 // Pemeriksaan bentuk saja; server (class-validator `IsEmail`) yang menentukan.
@@ -33,11 +34,16 @@ export function validateNewPassword(password: string, email: string): string | u
   return undefined;
 }
 
+const SINGLE_LINE = new RegExp(SINGLE_LINE_TEXT_PATTERN, 'u');
+
 export function validateDisplayName(displayName: string): string | undefined {
   const value = displayName.trim();
   if (value === '') return 'Nama tampilan wajib diisi.';
   if (value.length > DISPLAY_NAME_MAX_LENGTH) {
     return `Nama tampilan maksimal ${DISPLAY_NAME_MAX_LENGTH} karakter.`;
+  }
+  if (!SINGLE_LINE.test(value)) {
+    return 'Nama tampilan tidak boleh berisi tab, baris baru, atau karakter kontrol lain.';
   }
   return undefined;
 }

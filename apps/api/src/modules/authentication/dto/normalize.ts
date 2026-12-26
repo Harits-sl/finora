@@ -1,5 +1,6 @@
 import type { TransformFnParams } from 'class-transformer';
-import { Matches } from 'class-validator';
+import { SINGLE_LINE_TEXT_PATTERN } from '@finora/contracts';
+import { buildMessage, ValidateBy } from 'class-validator';
 
 // Nilai non-string dibiarkan apa adanya agar ditolak oleh validator tipe, bukan diubah diam-diam.
 
@@ -16,7 +17,18 @@ export function trimString({ value }: TransformFnParams): unknown {
   return typeof value === 'string' ? value.trim() : value;
 }
 
-/** Teks satu baris: karakter kontrol ditolak; PostgreSQL bahkan tidak dapat menyimpan NUL. */
+const singleLine = new RegExp(SINGLE_LINE_TEXT_PATTERN, 'u');
+
+/**
+ * Menolak karakter kontrol dan pemisah baris (PostgreSQL bahkan tidak dapat menyimpan NUL).
+ * Nilai non-string diloloskan: itu urusan validator tipe, agar pesannya tidak menyesatkan.
+ */
 export function HasNoControlCharacters(): PropertyDecorator {
-  return Matches(/^\P{Cc}*$/u, { message: '$property must not contain control characters' });
+  return ValidateBy({
+    name: 'hasNoControlCharacters',
+    validator: {
+      validate: (value) => typeof value !== 'string' || singleLine.test(value),
+      defaultMessage: buildMessage(() => '$property must not contain control characters'),
+    },
+  });
 }

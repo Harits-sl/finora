@@ -63,7 +63,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 ### POST `/api/v1/auth/register`
 
 - **Request:** `email`, `password`, `displayName`.
-- **Validasi:** format email, maksimal 254 karakter; `displayName` 1–100 karakter setelah `trim` (DEC-050), tanpa karakter kontrol; password 12–128 karakter, tanpa aturan komposisi, tidak sama dengan email (DEC-047).
+- **Validasi:** format email, maksimal 254 karakter; `displayName` 1–100 karakter setelah `trim`, tanpa karakter kontrol maupun pemisah baris (DEC-050); password 12–128 karakter, tanpa aturan komposisi, tidak sama dengan email (DEC-047).
 - **Tautan email:** token dibawa di fragment URL, misalnya `{WEB_ORIGIN}/verify-email#token=…` dan `{WEB_ORIGIN}/reset-password#token=…` (DEC-050).
 - **Perilaku (DEC-049):** respons tidak mengungkap apakah email sudah terdaftar.
   - Email belum terdaftar: membuat user dengan password hash Argon2id dan mengirim email verifikasi. Tidak membuat session; pengguna baru dapat login setelah email terverifikasi (DEC-035).
@@ -85,7 +85,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 
 ### POST `/api/v1/auth/login`
 
-- **Request:** `email`, `password`.
+- **Request:** `email`, `password`. `email` berisi karakter kontrol → `400 VALIDATION_ERROR`.
 - **Response 200:** objek user (`id`, `email`, `displayName`, `isEmailVerified`, `timezone`, `createdAt`; DEC-050); session cookie diset. Setiap login membuat session baru untuk perangkat tersebut.
 - **Error:** `401 UNAUTHENTICATED` dengan pesan generik, `400`, `429` (5 per 15 menit per email + IP, dan 50 per 15 menit per IP). `403 EMAIL_NOT_VERIFIED` bila email belum terverifikasi, hanya setelah password terbukti benar; tidak ada session yang dibuat (DEC-035).
 - **Implementasi:** respons dibungkus `{ data: user }` (IB-27). Email tidak dikenal tetap diverifikasi terhadap hash dummy, sehingga password salah dan email tidak dikenal dijawab identik (DEC-050). Header `User-Agent` disimpan maksimal 512 karakter.
@@ -156,7 +156,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 
 - Query pagination `page` (1 sampai `floor((2^53 − 1) / 100)`, default 1) dan `pageSize` (1–100, default 25); di luar batas → `400 VALIDATION_ERROR`.
 - Rekening yang sudah di-soft delete diperlakukan sebagai tidak ada: `404 NOT_FOUND` pada detail, `PATCH`, `DELETE`, `ledger-entries`, dan `balance`, sama dengan rekening milik pengguna lain atau ID yang bukan UUID.
-- Batas `name`: 1–100 karakter setelah `trim` (nilai 100: PROPOSED, mengikuti `displayName`), tanpa karakter kontrol. `name` atau `type` bernilai `null` pada `PATCH` → `400 VALIDATION_ERROR`.
+- Batas `name`: 1–100 karakter setelah `trim` (nilai 100: PROPOSED, mengikuti `displayName`), tanpa karakter kontrol maupun pemisah baris (DEC-050). `name` atau `type` bernilai `null` pada `PATCH` → `400 VALIDATION_ERROR`.
 - Field yang tidak didefinisikan (`balance`, `userId`, `currencyCode` pada `PATCH`, dan sebagainya) ditolak `400 VALIDATION_ERROR`.
 
 ### GET `/api/v1/accounts`

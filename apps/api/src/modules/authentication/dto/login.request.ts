@@ -6,7 +6,7 @@ import {
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
-import { normalizeEmail } from './normalize.js';
+import { HasNoControlCharacters, normalizeEmail } from './normalize.js';
 
 /**
  * `POST /auth/login`. Hanya batas atas yang diperiksa: kebijakan panjang minimum berlaku saat
@@ -18,6 +18,7 @@ export class LoginRequest implements LoginRequestContract {
   @IsString()
   @IsNotEmpty()
   @MaxLength(EMAIL_MAX_LENGTH)
+  @HasNoControlCharacters()
   email!: string;
 
   @ApiProperty({ maxLength: PASSWORD_MAX_LENGTH })

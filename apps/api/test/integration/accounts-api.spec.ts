@@ -705,4 +705,27 @@ describe('input yang tidak boleh berakhir sebagai 500', () => {
     expect(response.status).toBe(400);
     expect(response.body.errors).toHaveProperty('displayName');
   });
+
+  it('menolak karakter kontrol pada email login, bukan 500', async () => {
+    const response = await call(null, 'POST', '/auth/login', { email: 'a\u0000b', password: 'x' });
+
+    expect(response.status).toBe(400);
+    expect(response.body.errors).toHaveProperty('email');
+  });
+
+  it.each(['a\tb', 'a\nb', 'a\u2028b', 'a\u2029b'])('menolak name %j', async (name) => {
+    const response = await createAccount(await createUser(), { name });
+
+    expect(response.status).toBe(400);
+    expect(response.body.errors).toHaveProperty('name');
+  });
+
+  it('tidak menyebut karakter kontrol saat name bernilai null', async () => {
+    const user = await createUser();
+    const id = await openAccountWith(user, '0');
+
+    const response = await call(user, 'PATCH', `/accounts/${id}`, { name: null });
+
+    expect(response.body.errors?.name?.join()).not.toContain('control');
+  });
 });
