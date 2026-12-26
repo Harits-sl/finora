@@ -174,3 +174,20 @@ describe('OpenAPI: Transactions', () => {
     );
   });
 });
+
+describe('OpenAPI: Transfers', () => {
+  it.each([
+    ['get', '/transfers', [{ session: [] }]],
+    ['get', '/transfers/{id}', [{ session: [] }]],
+    ['post', '/transfers', [{ session: [], csrf: [] }]],
+  ])('documents security and 429 on %s %s', (method, path, security) => {
+    expect(operation(method, path).security).toEqual(security);
+    expect(operation(method, path).responses).toHaveProperty('429');
+  });
+
+  it('documents the business errors', () => {
+    expect(operation('post', '/transfers').responses['422']?.description).toBe(
+      'INSUFFICIENT_BALANCE, ACCOUNT_NOT_ACTIVE, CURRENCY_MISMATCH',
+    );
+  });
+});

@@ -72,7 +72,7 @@ Rincian tahap mengikuti DEC-054 (APPROVED 26 Desember 2026): CI lebih dulu, back
 | 3.2 | Accounts API (opening balance, soft delete) | Selesai 26 Desember 2026 |
 | 3.3 | Categories API | Selesai 26 Desember 2026 |
 | 3.4 | Transactions API | Selesai 26 Desember 2026 |
-| 3.5 | Transfer API | Belum |
+| 3.5 | Transfer API | Selesai 27 Desember 2026 |
 | 3.6 | Reversal transaksi dan transfer | Belum |
 | 3.7 | Integration test integritas, dokumen, OpenAPI | Belum |
 | 3.8 | UI: sidebar, Accounts, Categories | Belum |

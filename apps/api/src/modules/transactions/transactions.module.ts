@@ -4,6 +4,9 @@ import { AccountsModule } from '../accounts/accounts.module.js';
 import { TransactionsController } from './transactions.controller.js';
 import { TransactionsRepository } from './transactions.repository.js';
 import { TransactionsService } from './transactions.service.js';
+import { TransfersController } from './transfers.controller.js';
+import { TransfersRepository } from './transfers.repository.js';
+import { TransfersService } from './transfers.service.js';
 import { CategoriesController } from './categories/categories.controller.js';
 import { CategoriesRepository } from './categories/categories.repository.js';
 import { CategoriesService } from './categories/categories.service.js';
@@ -14,7 +17,14 @@ import { CategoriesService } from './categories/categories.service.js';
  */
 @Module({
   imports: [AccountsModule, IdempotencyModule],
-  controllers: [CategoriesController, TransactionsController],
-  providers: [CategoriesRepository, CategoriesService, TransactionsRepository, TransactionsService],
+  controllers: [CategoriesController, TransactionsController, TransfersController],
+  providers: [
+    CategoriesRepository,
+    CategoriesService,
+    TransactionsRepository,
+    TransactionsService,
+    TransfersRepository,
+    TransfersService,
+  ],
 })
 export class TransactionsModule {}

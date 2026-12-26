@@ -1,8 +1,6 @@
 import {
   type DataEnvelope,
   type PaginatedEnvelope,
-  type ResourceReference,
-  type ReversalSummary,
   TRANSACTION_TYPES,
   type TransactionResponse as TransactionResponseContract,
   type TransactionType,
@@ -11,28 +9,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { formatMoney } from '../../../common/money/money.js';
 import { PageMetaResponse } from '../../../common/pagination/pagination.js';
 import type { TransactionRecord } from '../transactions.repository.js';
-
-class ResourceReferenceResponse implements ResourceReference {
-  @ApiProperty({ format: 'uuid' })
-  id!: string;
-
-  @ApiProperty()
-  name!: string;
-
-  @ApiProperty()
-  isDeleted!: boolean;
-}
-
-class ReversalSummaryResponse implements ReversalSummary {
-  @ApiProperty({ format: 'uuid' })
-  id!: string;
-
-  @ApiProperty()
-  reason!: string;
-
-  @ApiProperty({ format: 'date-time' })
-  createdAt!: string;
-}
+import { ResourceReferenceResponse, ReversalSummaryResponse } from './references.response.js';
 
 export class TransactionResponse implements TransactionResponseContract {
   @ApiProperty({ format: 'uuid' })
@@ -69,16 +46,10 @@ export class TransactionResponse implements TransactionResponseContract {
   reversal!: ReversalSummaryResponse | null;
 
   static from(record: TransactionRecord): TransactionResponse {
-    const reversal = record.reversals[0];
-    const reference = (item: { id: string; name: string; deletedAt: Date | null }) => ({
-      id: item.id,
-      name: item.name,
-      isDeleted: item.deletedAt !== null,
-    });
     return {
       id: record.id,
-      account: reference(record.account),
-      category: reference(record.category),
+      account: ResourceReferenceResponse.from(record.account),
+      category: ResourceReferenceResponse.from(record.category),
       type: record.type,
       amount: formatMoney(record.amount),
       currencyCode: record.currencyCode,
@@ -86,13 +57,7 @@ export class TransactionResponse implements TransactionResponseContract {
       occurredAt: record.occurredAt.toISOString(),
       createdAt: record.createdAt.toISOString(),
       updatedAt: record.updatedAt.toISOString(),
-      reversal: reversal
-        ? {
-            id: reversal.id,
-            reason: reversal.reason,
-            createdAt: reversal.createdAt.toISOString(),
-          }
-        : null,
+      reversal: ReversalSummaryResponse.from(record.reversals[0]),
     };
   }
 }

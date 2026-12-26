@@ -15,6 +15,7 @@ import { AccountsService } from '../accounts/accounts.service.js';
 import { CategoriesService } from './categories/categories.service.js';
 import type { CreateTransactionRequest } from './dto/create-transaction.request.js';
 import type { ListTransactionsQuery } from './dto/list-transactions.query.js';
+import { invalidField, parseMovement } from './money-movement.js';
 import { TransactionResponse } from './dto/transaction.response.js';
 import type { UpdateTransactionRequest } from './dto/update-transaction.request.js';
 import { TransactionsRepository } from './transactions.repository.js';
@@ -46,14 +47,7 @@ export class TransactionsService {
     const outcome = await this.idempotency.execute<Envelope>(
       { userId, operation: 'CREATE_TRANSACTION', key: idempotencyKey, body },
       async (tx) => {
-        const amount = new Prisma.Decimal(body.amount);
-        if (!amount.greaterThan(0)) {
-          throw invalid('amount', 'amount must be greater than zero');
-        }
-        const occurredAt = body.occurredAt ? new Date(body.occurredAt) : now;
-        if (occurredAt > now) {
-          throw invalid('occurredAt', 'occurredAt must not be in the future');
-        }
+        const { amount, occurredAt } = parseMovement(body, now);
         const { currencyCode } = await this.accounts.requireActiveForPosting(
           tx,
           userId,
@@ -101,7 +95,7 @@ export class TransactionsService {
   ): Promise<PaginatedEnvelope<TransactionResponseContract>> {
     const { dateFrom, dateTo, accountId, categoryId } = query;
     if (dateFrom && dateTo && dateFrom > dateTo) {
-      throw invalid('dateTo', 'dateTo must not be before dateFrom');
+      throw invalidField('dateTo', 'dateTo must not be before dateFrom');
     }
     // Rekening atau kategori yang sudah dihapus tetap boleh dipakai memfilter riwayat (DEC-054).
     if (accountId) {
@@ -171,10 +165,6 @@ export class TransactionsService {
     }
     return { data: TransactionResponse.from(transaction) };
   }
-}
-
-function invalid(field: string, message: string): ApiException {
-  return new ApiException('VALIDATION_ERROR', 'Request validation failed', { [field]: [message] });
 }
 
 function notFound(): ApiException {

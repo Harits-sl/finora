@@ -7,3 +7,4 @@ export * from './pagination.js';
 export * from './accounts.js';
 export * from './categories.js';
 export * from './transactions.js';
+export * from './transfers.js';

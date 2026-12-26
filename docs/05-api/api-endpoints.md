@@ -4,7 +4,7 @@
 
 Rancangan endpoint FINORA: method, path, tujuan, autentikasi, otorisasi, request/response, validasi, dan error.
 
-**Status: rancangan (PROPOSED), kecuali endpoint Authentication (Phase 2, 25 Desember 2026), Accounts (tahap 3.2), Categories (tahap 3.3), dan Transactions tanpa reversal (tahap 3.4, 26 Desember 2026) yang sudah IMPLEMENTED; lihat catatan "Implementasi" per endpoint.** Tipe request dan response Authentication, Accounts, Categories, dan Transactions tersedia di `packages/contracts` (IB-25). Konvensi mengikuti `api-overview.md`. Setelah implementasi, OpenAPI/Swagger menjadi API contract resmi. Contoh JSON memakai `camelCase` untuk nama field (DEC-028), UUID v7, nilai uang sebagai string empat desimal (DEC-030), dan nilai enum UPPER_SNAKE_CASE tanpa mapping (DEC-042).
+**Status: rancangan (PROPOSED), kecuali endpoint Authentication (Phase 2, 25 Desember 2026), Accounts (tahap 3.2), Categories (tahap 3.3), serta Transactions (tahap 3.4) dan Transfers (tahap 3.5, 27 Desember 2026) tanpa reversal yang sudah IMPLEMENTED; lihat catatan "Implementasi" per endpoint.** Tipe request dan response Authentication, Accounts, Categories, Transactions, dan Transfers tersedia di `packages/contracts` (IB-25). Konvensi mengikuti `api-overview.md`. Setelah implementasi, OpenAPI/Swagger menjadi API contract resmi. Contoh JSON memakai `camelCase` untuk nama field (DEC-028), UUID v7, nilai uang sebagai string empat desimal (DEC-030), dan nilai enum UPPER_SNAKE_CASE tanpa mapping (DEC-042).
 
 **Format nominal (APPROVED, DEC-030):**
 - Request dan response mengirim nominal sebagai JSON string, bukan number.
@@ -323,11 +323,13 @@ Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakuk
 
 Dilayani modul Transactions, bukan modul tersendiri; path `/api/v1/transfers` tetap (DEC-023). Debit dan credit dikirim ke Accounts posting service sebagai satu batch atomik.
 
+**Implementasi (tahap 3.5, 27 Desember 2026):** `POST`, `GET`, dan `GET /{id}` sudah ada (tipe di `packages/contracts/src/transfers.ts`). Reversal belum (tahap 3.6), sehingga `reversal` selalu `null` sampai tahap itu. Item berisi `id`, `fromAccount`, `toAccount`, `amount`, `currencyCode`, `note`, `occurredAt`, `createdAt`, `reversal`. Transfer tidak dapat diedit, termasuk `note`-nya, dan daftarnya tidak memiliki filter (DEC-054). `note` mengikuti aturan `note` transaksi.
+
 ### POST `/api/v1/transfers`
 
 - **Header:** `Idempotency-Key` (wajib, DEC-010, DEC-033).
 - **Request:** `fromAccountId`, `toAccountId`, `amount`, `occurredAt` (opsional; aturan sama dengan transaksi, DEC-044), `note`. Transfer tidak memiliki kategori; `categoryId` tidak diterima (DEC-040).
-- **Validasi:** kedua rekening milik pengguna, aktif (rekening yang sudah dihapus → `ACCOUNT_NOT_ACTIVE`, DEC-046), berbeda, dan ber-currency sama; `amount` > 0; saldo aktual saat ini di rekening sumber mencukupi, berapa pun `occurredAt`-nya (DEC-041).
+- **Validasi:** kedua rekening milik pengguna, aktif (rekening yang sudah dihapus → `ACCOUNT_NOT_ACTIVE`, DEC-046), berbeda (rekening yang sama → `400 VALIDATION_ERROR` pada `toAccountId`, DEC-054), dan ber-currency sama; `amount` > 0; saldo aktual saat ini di rekening sumber mencukupi, berapa pun `occurredAt`-nya (DEC-041).
 - **Perilaku:** transfer + dua ledger entries (keduanya `effectiveAt` = `occurredAt` transfer, DEC-041) + pembaruan dua saldo dalam satu database transaction.
 - **Response 201:** objek transfer. Retry dengan key dan payload sama me-replay respons pertama (status dan body); payload berbeda → `409 IDEMPOTENCY_KEY_REUSED` (DEC-033).
 - **Error:** `400`, `404`, `INSUFFICIENT_BALANCE`, `CURRENCY_MISMATCH`, `ACCOUNT_NOT_ACTIVE`, `409 IDEMPOTENCY_KEY_REUSED`.
