@@ -1,6 +1,7 @@
 import { type DynamicModule, Global, Module } from '@nestjs/common';
 import { APP_CONFIG, type AppConfig } from './common/config/app-config.js';
 import { DatabaseModule } from './database/database.module.js';
+import { AccountsModule } from './modules/accounts/accounts.module.js';
 import { AuthenticationModule } from './modules/authentication/authentication.module.js';
 
 @Global()
@@ -21,7 +22,12 @@ export class AppModule {
   static register(config: AppConfig): DynamicModule {
     return {
       module: AppModule,
-      imports: [ConfigModule.register(config), DatabaseModule, AuthenticationModule],
+      imports: [
+        ConfigModule.register(config),
+        DatabaseModule,
+        AuthenticationModule,
+        AccountsModule,
+      ],
     };
   }
 }

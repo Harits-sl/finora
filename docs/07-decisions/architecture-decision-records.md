@@ -329,7 +329,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 20 Desember 2026
-- **Implementasi:** sudah: PostgreSQL 18, `DEFAULT uuidv7()` di semua primary key utama tanpa generator aplikasi, dan test lokal yang memeriksa UUID versi 7. Belum: verifikasi di CI (CI ditunda), environment staging dan produksi.
+- **Implementasi:** sudah: PostgreSQL 18, `DEFAULT uuidv7()` di semua primary key utama tanpa generator aplikasi, dan test lokal yang memeriksa UUID versi 7. CI GitHub Actions (tahap 3.0) menjalankan test UUID v7 pada PostgreSQL 18. Belum: environment staging dan produksi.
 - **Konteks:** DEC-019 menetapkan UUID v7 tetapi belum menetapkan versi PostgreSQL dan generator UUID-nya.
 - **Keputusan:**
 
@@ -369,6 +369,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED
 - **Tanggal:** 20 Desember 2026
+- **Implementasi:** sudah (tahap 3.1, 26 Desember 2026): `AccountsPostingService` dan `AccountsReconciliationService` di `apps/api/src/modules/accounts/`, dengan integration test atomicity, concurrency, deadlock, dan test tooling `balance-write-path.spec.ts` yang menjaga aturan 8. Belum: pemanggil (Accounts API tahap 3.2, Transactions 3.4–3.6) dan reconciliation terjadwal.
 - **Konteks:** Perubahan saldo harus melalui satu jalur agar aturan saldo tidak negatif, locking, dan rekonsiliasi hanya ditegakkan di satu tempat.
 - **Keputusan:**
 
@@ -672,7 +673,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 20 Desember 2026
-- **Implementasi:** sudah: seluruh composite unique dan composite FK di database, dengan constraint test. Belum: pemeriksaan kecocokan sumber di posting service dan integration test ownership finansial (Phase 3).
+- **Implementasi:** sudah: seluruh composite unique dan composite FK di database, dengan constraint test. sudah (tahap 3.1): pemeriksaan kecocokan sumber di posting service. Belum: integration test ownership finansial pada endpoint (tahap 3.2–3.7).
 - **Konteks:** Ownership (Project Final Rules §7) dan larangan mencampur currency (DEC-013) sebelumnya hanya PROPOSED untuk ditegakkan database (Final Pre-Migration Audit, blocker B5).
 - **Keputusan — composite unique pada tabel induk:**
 
@@ -725,7 +726,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 23 Desember 2026
-- **Implementasi:** sudah: seluruh constraint, index, trigger append-only, dan seed system categories di migration, dengan constraint test. Belum: aturan yang ditegakkan service (P-11, P-12, P-17, P-18, P-19; Phase 3).
+- **Implementasi:** sudah: seluruh constraint, index, trigger append-only, dan seed system categories di migration, dengan constraint test. sudah (tahap 3.1): P-17 (invariant query di `AccountsReconciliationService`) dan P-19 (`ACCOUNT_NOT_ACTIVE` di posting service). Belum: P-11, P-12, P-18 (tahap 3.3–3.4).
 - **Konteks:** Final Pre-Migration Audit menyisakan temuan sedang M1–M5 dan M8–M10. Usulan penyelesaiannya dikumpulkan di `04-database/schema-constraint-catalog.md` sebagai P-01 sampai P-19 dan disetujui sebagai satu paket. P-13 dicatat sebagai amandemen DEC-045.
 - **Keputusan:**
   - **P-01:** FK non-finansial juga `ON DELETE RESTRICT`; penghapusan akun pengguna tidak ada di MVP.
@@ -905,7 +906,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 24 Desember 2026
-- **Implementasi:** sudah: IB-01–15 (topologi, session, CSRF, password, token, rate limiting), IB-16–19 (infrastruktur idempotency), IB-20 (struktur), IB-25 (kontrak), IB-29–30 (konfigurasi). Belum: IB-21–24 (posting service, locking, financial-calculations, batas periode), IB-26 untuk daftar ber-pagination, IB-27–28.
+- **Implementasi:** sudah: IB-01–15 (topologi, session, CSRF, password, token, rate limiting), IB-16–19 (infrastruktur idempotency), IB-20 (struktur), IB-25 (kontrak), IB-29–30 (konfigurasi). IB-21–22 (posting service dan locking, tahap 3.1; amandemen mode lock APPROVED). Belum: IB-23–24 (financial-calculations, batas periode), IB-26 untuk daftar ber-pagination, IB-27–28.
 - **Konteks:** Detail implementasi yang ditunda ke Implementation Blueprint dikumpulkan di `06-development/implementation-blueprint.md` sebagai IB-01 sampai IB-30 dan disetujui sebagai satu paket (Project Final Rules §18 langkah 3).
 - **Keputusan (ringkasan; rincian di dokumen blueprint):**
   - **Topologi (IB-01):** same-origin; reverse proxy VPS meneruskan `/api/*` ke `apps/api`; Next.js `rewrites` di development.
@@ -914,7 +915,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
   - **Password dan token (IB-10–12):** password 12–128 karakter tanpa aturan komposisi dan tidak sama dengan email; Argon2id memori 19 MiB, iterasi 2, paralelisme 1; token verifikasi 24 jam, token reset 1 jam, sekali pakai, disimpan sebagai SHA-256.
   - **Rate limiting (IB-13–15):** `@nestjs/throttler` in-memory untuk satu proses API; batas awal per endpoint di blueprint; `trust proxy` hanya untuk reverse proxy.
   - **Idempotency (IB-16–19):** `operation` = `CREATE_ACCOUNT`, `CREATE_TRANSACTION`, `CREATE_TRANSFER`; implementasi di `apps/api/src/common/idempotency/`; key 1–255 karakter ASCII terlihat; `request_hash` = SHA-256 canonical JSON dari body tervalidasi; **hanya respons `201` yang disimpan dan di-replay** (menyelesaikan sub-keputusan DEC-033).
-  - **Backend (IB-20–24):** struktur folder dan pola modul disetujui; `AccountsPostingService.post(tx, request)`; locking `SELECT ... FOR UPDATE` dalam urutan `id`; modul baca `financial-calculations` untuk Dashboard dan Reports; fungsi batas periode di `common/time`.
+  - **Backend (IB-20–24):** struktur folder dan pola modul disetujui; `AccountsPostingService.post(tx, request)`; locking `SELECT ... FOR UPDATE` dalam urutan `id` (mode lock: lihat amandemen APPROVED IB-22 di implementation-blueprint.md); modul baca `financial-calculations` untuk Dashboard dan Reports; fungsi batas periode di `common/time`.
   - **Kontrak (IB-25–28):** `packages/contracts` berisi tipe TypeScript, konstanta enum, dan error code tanpa library validasi runtime; OpenAPI dari `@nestjs/swagger`; format response `{ data }`/`{ data, meta }`, `pageSize` default 25 maksimum 100; respons transaksi memuat `updatedAt`; `GET /accounts/{id}/balance` dipertahankan dengan `type` `CURRENT`/`HISTORICAL`.
   - **Konfigurasi (IB-29–30):** daftar environment variable final; validasi saat startup.
   - **Dependency:** daftar dependency runtime di bagian 10 blueprint.
@@ -1085,7 +1086,7 @@ Entri berikut belum diputuskan. Dokumen lain wajib merujuk nomor DEC terkait dan
 
   | Tahap | Cakupan |
   |---|---|
-  | 3.1 | Accounts posting service (`AccountsPostingService.post`, DEC-047): ledger entry, update saldo atomik, locking `FOR UPDATE` berurutan `id`, validasi ownership, rekening aktif (`ACCOUNT_NOT_ACTIVE`, P-19), currency, dan saldo tidak negatif, kecocokan sumber (DEC-043), rekonsiliasi dan invariant query (P-17). Belum ada endpoint. Test: atomicity, concurrency, tidak ada jalur tulis saldo lain |
+  | 3.1 | Accounts posting service (`AccountsPostingService.post`, DEC-047): ledger entry, update saldo atomik, locking berurutan `id` (`FOR NO KEY UPDATE`, amandemen APPROVED IB-22), validasi ownership, rekening aktif (`ACCOUNT_NOT_ACTIVE`, P-19), currency, dan saldo tidak negatif, kecocokan sumber (DEC-043), rekonsiliasi dan invariant query (P-17). Belum ada endpoint. Test: atomicity, concurrency, tidak ada jalur tulis saldo lain |
   | 3.2 | Accounts API: buat rekening dengan opening balance (idempotency, DEC-033), daftar (pagination pertama, DEC-029), detail, ubah nama, soft delete bersaldo nol (`ACCOUNT_BALANCE_NOT_ZERO`, DEC-032). Kontrak dan OpenAPI |
   | 3.3 | Categories API: daftar system + user, buat, ubah, soft delete, sembunyikan system category kecuali "Lainnya" (P-11, P-12, DEC-040) |
   | 3.4 | Transactions API: income dan expense dengan kategori wajib, idempotency, ringkasan referensi (P-18), daftar dengan filter dan pagination, detail |

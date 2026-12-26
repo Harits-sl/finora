@@ -80,7 +80,7 @@ Satu public service milik Accounts adalah satu-satunya jalur yang menulis `ledge
 | Reversal | Pembatalan transaksi menghasilkan satu entry `REVERSAL`; pembatalan transfer menghasilkan dua entry `REVERSAL` dalam satu batch. Semua entry satu operasi merujuk `reversal_id` yang sama. Transactions membuat baris `reversals` lalu memanggil posting service (DEC-023, DEC-043) |
 | Rekonsiliasi | Dimiliki Accounts; menghitung ulang saldo dari ledger, termasuk opening balance |
 
-Modul lain dilarang menulis `accounts.balance` atau `ledger_entries` secara langsung, termasuk lewat Prisma client atau raw SQL. Interface: `AccountsPostingService.post(tx: Prisma.TransactionClient, request: PostingRequest)` dengan locking `SELECT ... FOR UPDATE` dalam urutan `id` (DEC-047).
+Modul lain dilarang menulis `accounts.balance` atau `ledger_entries` secara langsung, termasuk lewat Prisma client atau raw SQL. Interface: `AccountsPostingService.post(tx: Prisma.TransactionClient, request: PostingRequest)` dengan locking `SELECT ... FOR UPDATE` dalam urutan `id` (DEC-047; Amandemen APPROVED (26 Desember 2026): mode lock `FOR NO KEY UPDATE`, lihat IB-22).
 
 ## Canonical business calculations (single source of truth)
 

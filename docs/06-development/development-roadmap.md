@@ -29,7 +29,7 @@ Coding fitur tidak dimulai sebelum keputusan dan dokumen yang menjadi dependensi
 | Prisma schema, migration awal (termasuk SQL manual), seed system categories, test constraint | Selesai 25 Desember 2026 |
 | Error handling RFC 9457, validasi DTO, OpenAPI, konfigurasi startup | Selesai 25 Desember 2026 (DEC-048 untuk penyajian OpenAPI) |
 | Mekanisme idempotency umum | Selesai 25 Desember 2026; dipakai endpoint pembuatan rekening, transaksi, dan transfer di Phase 3 |
-| CI GitHub Actions | Dikerjakan sebagai tahap 3.0 (DEC-054) |
+| CI GitHub Actions | Selesai 26 Desember 2026 sebagai tahap 3.0 (DEC-054) |
 
 - Setup monorepo: `apps/web`, `apps/api`, `packages/contracts`, `packages/shared`.
 - Setup PostgreSQL 18, Prisma 7, dan migration awal dengan primary key `DEFAULT uuidv7()` (DEC-031).
@@ -67,8 +67,8 @@ Rincian tahap mengikuti DEC-054 (APPROVED 26 Desember 2026): CI lebih dulu, back
 
 | Tahap | Cakupan | Status |
 |---|---|---|
-| 3.0 | CI GitHub Actions | Workflow ditulis 26 Desember 2026 (`.github/workflows/ci.yml`); langkahnya lulus lokal, belum dijalankan di GitHub |
-| 3.1 | Accounts posting service dan rekonsiliasi | Belum |
+| 3.0 | CI GitHub Actions | Selesai 26 Desember 2026 (`.github/workflows/ci.yml`; job verify dan e2e hijau) |
+| 3.1 | Accounts posting service dan rekonsiliasi | Selesai 26 Desember 2026 (amandemen IB-22 disetujui) |
 | 3.2 | Accounts API (opening balance, soft delete) | Belum |
 | 3.3 | Categories API | Belum |
 | 3.4 | Transactions API | Belum |
