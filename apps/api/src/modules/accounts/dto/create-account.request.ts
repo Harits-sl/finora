@@ -10,7 +10,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString, Length } from 'class-validator';
 import { IsMoneyString } from '../../../common/money/money.js';
-import { trimString } from '../../authentication/dto/normalize.js';
+import { HasNoControlCharacters, trimString } from '../../authentication/dto/normalize.js';
 
 /** `POST /accounts` (api-endpoints.md, DEC-026, DEC-038). */
 export class CreateAccountRequest implements CreateAccountRequestContract {
@@ -18,6 +18,7 @@ export class CreateAccountRequest implements CreateAccountRequestContract {
   @Transform(trimString)
   @IsString()
   @Length(1, ACCOUNT_NAME_MAX_LENGTH)
+  @HasNoControlCharacters()
   name!: string;
 
   @ApiProperty({ enum: ACCOUNT_TYPES })

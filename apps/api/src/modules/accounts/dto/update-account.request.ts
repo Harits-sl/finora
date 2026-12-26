@@ -6,8 +6,11 @@ import {
 } from '@finora/contracts';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsIn, IsOptional, IsString, Length } from 'class-validator';
-import { trimString } from '../../authentication/dto/normalize.js';
+import { IsIn, IsString, Length, ValidateIf } from 'class-validator';
+import { HasNoControlCharacters, trimString } from '../../authentication/dto/normalize.js';
+
+/** `null` bukan "tidak dikirim": `@IsOptional()` akan meloloskannya ke kolom wajib. */
+const isPresent = (_: object, value: unknown) => value !== undefined;
 
 /**
  * `PATCH /accounts/{id}`: hanya atribut non-finansial (DEC-038). `balance` dan `currencyCode`
@@ -15,14 +18,15 @@ import { trimString } from '../../authentication/dto/normalize.js';
  */
 export class UpdateAccountRequest implements UpdateAccountRequestContract {
   @ApiPropertyOptional({ minLength: 1, maxLength: ACCOUNT_NAME_MAX_LENGTH })
-  @IsOptional()
+  @ValidateIf(isPresent)
   @Transform(trimString)
   @IsString()
   @Length(1, ACCOUNT_NAME_MAX_LENGTH)
+  @HasNoControlCharacters()
   name?: string;
 
   @ApiPropertyOptional({ enum: ACCOUNT_TYPES })
-  @IsOptional()
+  @ValidateIf(isPresent)
   @IsIn(ACCOUNT_TYPES)
   type?: AccountType;
 }

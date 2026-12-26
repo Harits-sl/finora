@@ -17,6 +17,7 @@ import {
 // service karena modul Transactions baru dibuat di tahap 3.4.
 
 const PASSWORD = 'kata sandi yang panjang';
+const MAX_PAGE = Math.floor(Number.MAX_SAFE_INTEGER / 100);
 
 let testApp: TestApp;
 let posting: AccountsPostingService;
@@ -647,5 +648,61 @@ describe('GET /accounts/{id}/balance (IB-28, DEC-041)', () => {
       expect(response.status, asOf).toBe(400);
       expect(Object.keys(response.body.errors ?? {}), asOf).toContain('asOf');
     }
+  });
+});
+
+describe('input yang tidak boleh berakhir sebagai 500', () => {
+  it.each([{ name: null }, { type: null }])('PATCH menolak %o dengan 400', async (payload) => {
+    const user = await createUser();
+    const id = await openAccountWith(user, '0');
+
+    const response = await call(user, 'PATCH', `/accounts/${id}`, payload);
+
+    expect(response.status).toBe(400);
+    expect(response.body.errors).toHaveProperty(Object.keys(payload));
+  });
+
+  it('menolak page di luar rentang aman pada daftar rekening dan ledger', async () => {
+    const user = await createUser();
+    const id = await openAccountWith(user, '0');
+
+    for (const path of ['/accounts', `/accounts/${id}/ledger-entries`]) {
+      const response = await call(user, 'GET', `${path}?page=1e20`);
+      expect(response.status).toBe(400);
+      expect(response.body.errors).toHaveProperty('page');
+    }
+  });
+
+  it('menerima page terbesar yang diizinkan sebagai halaman kosong', async () => {
+    const user = await createUser();
+
+    const response = await call(user, 'GET', `/accounts?page=${MAX_PAGE}&pageSize=100`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual([]);
+  });
+
+  it('menolak karakter kontrol pada name saat create dan update', async () => {
+    const user = await createUser();
+    const id = await openAccountWith(user, '0');
+
+    for (const response of [
+      await createAccount(user, { name: 'a\u0000b' }),
+      await call(user, 'PATCH', `/accounts/${id}`, { name: 'a\u0000b' }),
+    ]) {
+      expect(response.status).toBe(400);
+      expect(response.body.errors).toHaveProperty('name');
+    }
+  });
+
+  it('menolak karakter kontrol pada displayName saat registrasi', async () => {
+    const response = await call(null, 'POST', '/auth/register', {
+      email: `acct-${randomUUID()}@example.test`,
+      password: PASSWORD,
+      displayName: 'a\u0000b',
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body.errors).toHaveProperty('displayName');
   });
 });

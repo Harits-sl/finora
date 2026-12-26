@@ -19,7 +19,32 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-const WRITE_PATTERNS: { name: string; pattern: RegExp }[] = [
+/** Teks dari kurung buka di `open` sampai pasangannya. */
+function enclosed(source: string, open: number): string {
+  let depth = 0;
+  for (let i = open; i < source.length; i++) {
+    if ('({['.includes(source.charAt(i))) depth++;
+    else if (')}]'.includes(source.charAt(i)) && --depth === 0) return source.slice(open, i + 1);
+  }
+  return source.slice(open);
+}
+
+/**
+ * Panggilan tulis `account.*` yang menyebut `balance` di dalam `data`, `create`, atau `update`,
+ * termasuk bentuk array dan objek bersarang. `select`, `where`, dan pembacaan tidak terkena.
+ */
+function writesAccountBalance(source: string): boolean {
+  const calls =
+    /\baccount\s*\.\s*(?:create|createMany|createManyAndReturn|update|updateMany|updateManyAndReturn|upsert)\s*\(/g;
+  return [...source.matchAll(calls)].some((call) => {
+    const args = enclosed(source, call.index + call[0].length - 1);
+    return [...args.matchAll(/\b(?:data|create|update)\s*:\s*(?=[{[])/g)].some((key) =>
+      /\bbalance\b/.test(enclosed(args, key.index + key[0].length)),
+    );
+  });
+}
+
+const WRITE_PATTERNS: { name: string; pattern: Pick<RegExp, 'test'> }[] = [
   {
     name: 'Prisma write pada ledgerEntry',
     pattern:
@@ -35,9 +60,7 @@ const WRITE_PATTERNS: { name: string; pattern: RegExp }[] = [
   },
   {
     name: 'Prisma write pada account yang menyebut balance',
-    // `balance` di dalam objek `data: { ... }` pada panggilan tulis; `select` dan pembacaan tidak terkena.
-    pattern:
-      /\baccount\s*\.\s*(create|createMany|update|updateMany|upsert)\s*\(\s*\{(?:[^{}]|\{[^{}]*\})*?\b(data|create)\s*:\s*\{[^{}]*\bbalance\b/,
+    pattern: { test: writesAccountBalance },
   },
 ];
 
@@ -59,5 +82,23 @@ describe('jalur penulisan saldo dan ledger (DEC-023)', () => {
     const content = readFileSync(join(SRC, POSTING_SERVICE), 'utf8');
     expect(WRITE_PATTERNS[0]?.pattern.test(content)).toBe(true);
     expect(/\baccount\s*\.\s*update\b/.test(content)).toBe(true);
+  });
+
+  it.each([
+    'account.update({ where: { id }, data: { balance } })',
+    'account.create({ data: { name, balance: 0 } })',
+    'account.upsert({ where: { id }, create: { name }, update: { balance: x } })',
+    'account.createMany({ data: [{ name }, { balance: x }] })',
+    'account.update({ where: { id }, data: { user: { connect: { id } }, balance: x } })',
+  ])('pemindai menangkap %s', (source) => {
+    expect(writesAccountBalance(source)).toBe(true);
+  });
+
+  it.each([
+    'account.update({ where: { id }, data: { name }, select: { balance: true } })',
+    'account.findFirst({ where: { balance: 0 } })',
+    'account.updateMany({ where: { balance: 0 }, data: { deletedAt } })',
+  ])('pemindai mengabaikan %s', (source) => {
+    expect(writesAccountBalance(source)).toBe(false);
   });
 });

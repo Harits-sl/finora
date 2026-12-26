@@ -3,6 +3,9 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
 
+/** Batas agar `skip` tetap integer yang aman. */
+const MAX_PAGE = Math.floor(Number.MAX_SAFE_INTEGER / MAX_PAGE_SIZE);
+
 /** Query pagination page-based (IB-26): `page` mulai dari 1, `pageSize` 1–100 (default 25). */
 export class PaginationQuery {
   @ApiPropertyOptional({ minimum: 1, default: 1 })
@@ -10,6 +13,7 @@ export class PaginationQuery {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(MAX_PAGE)
   page: number = 1;
 
   @ApiPropertyOptional({ minimum: 1, maximum: MAX_PAGE_SIZE, default: DEFAULT_PAGE_SIZE })

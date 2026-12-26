@@ -8,7 +8,7 @@ import {
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsString, Length, MaxLength } from 'class-validator';
-import { normalizeEmail, trimString } from './normalize.js';
+import { HasNoControlCharacters, normalizeEmail, trimString } from './normalize.js';
 
 /** `POST /auth/register` (api-endpoints.md, DEC-049, DEC-050). */
 export class RegisterRequest implements RegisterRequestContract {
@@ -27,5 +27,6 @@ export class RegisterRequest implements RegisterRequestContract {
   @Transform(trimString)
   @IsString()
   @Length(1, DISPLAY_NAME_MAX_LENGTH)
+  @HasNoControlCharacters()
   displayName!: string;
 }
