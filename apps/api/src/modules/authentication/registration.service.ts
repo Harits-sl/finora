@@ -1,13 +1,9 @@
+import { EmailVerificationService } from '@nestjs/authentication';
 import { Injectable } from '@nestjs/common';
-import { ApiException } from '../../common/errors/api.exception.js';
 import { EmailService } from '../../common/email/email.service.js';
-import {
-  EMAIL_VERIFICATION_TOKEN_TTL_HOURS,
-  generateToken,
-  hashToken,
-  hoursFrom,
-} from './auth-token.js';
+import { ApiException } from '../../common/errors/api.exception.js';
 import { AuthenticationRepository, EmailTakenError } from './authentication.repository.js';
+import { EmailVerificationLinks } from './email-link.handlers.js';
 import { hashPassword, passwordPolicyViolation } from './password.js';
 
 export interface RegisterInput {
@@ -17,18 +13,19 @@ export interface RegisterInput {
   readonly displayName: string;
 }
 
-/** Registrasi dan verifikasi email (DEC-035, DEC-049, IB-10 sampai IB-12). */
+/** Registrasi dan verifikasi email (DEC-035, DEC-049, DEC-055). */
 @Injectable()
 export class RegistrationService {
   constructor(
     private readonly repository: AuthenticationRepository,
     private readonly email: EmailService,
+    private readonly verification: EmailVerificationService,
+    private readonly links: EmailVerificationLinks,
   ) {}
 
   /**
    * Hasil selalu sama bagi klien, baik email baru maupun sudah terdaftar (DEC-049). Kedua jalur
    * melakukan hash Argon2id dan mengirim tepat satu email, agar lama respons tidak membedakannya.
-   * Email dikirim setelah database transaction commit (DEC-034).
    */
   async register(input: RegisterInput): Promise<void> {
     const violation = passwordPolicyViolation(input.password, input.email);
@@ -46,14 +43,13 @@ export class RegistrationService {
       return;
     }
 
-    const { token, tokenHash } = generateToken();
-    const expiresAt = hoursFrom(new Date(), EMAIL_VERIFICATION_TOKEN_TTL_HOURS);
+    let user;
     try {
-      await this.repository.createUserWithToken(
-        { email: input.email, displayName: input.displayName, passwordHash },
-        'EMAIL_VERIFICATION',
-        { tokenHash, expiresAt },
-      );
+      user = await this.repository.createUser({
+        email: input.email,
+        displayName: input.displayName,
+        passwordHash,
+      });
     } catch (error) {
       // Registrasi bersamaan dengan email yang sama: diperlakukan sebagai email terdaftar (DEC-049).
       if (error instanceof EmailTakenError) {
@@ -64,20 +60,14 @@ export class RegistrationService {
       throw error;
     }
 
-    await this.email.sendVerification(input.email, {
-      displayName: input.displayName,
-      token,
-      validHours: EMAIL_VERIFICATION_TOKEN_TTL_HOURS,
-    });
+    // Bila langkah ini gagal, pengguna memulihkannya dengan kirim ulang verifikasi.
+    await this.verification.send({ id: user.id, email: user.email });
+    await this.links.delivered(user.id);
   }
 
   /** Mengisi `email_verified_at`; tidak membuat session (DEC-035). */
   async confirmEmail(token: string): Promise<void> {
-    const confirmed = await this.repository.consumeEmailVerificationToken(
-      hashToken(token),
-      new Date(),
-    );
-    if (!confirmed) {
+    if (!(await this.verification.verify(token))) {
       // Pesan generik: tidak membedakan token salah, sudah dipakai, atau kedaluwarsa.
       throw new ApiException('VALIDATION_ERROR', 'Request validation failed', {
         token: ['Token is invalid or expired'],
@@ -87,31 +77,15 @@ export class RegistrationService {
 
   /**
    * Kirim ulang verifikasi hanya untuk akun yang ada dan belum terverifikasi; selain itu tidak
-   * melakukan apa pun, dengan respons yang sama bagi klien (DEC-035). Email dikirim tanpa ditunggu
-   * agar lama respons tidak mengungkap apakah email terdaftar.
+   * melakukan apa pun, dengan respons yang sama bagi klien (DEC-035). Pengiriman email tidak
+   * ditunggu agar lama respons tidak mengungkap apakah email terdaftar.
    */
   async resendVerification(email: string): Promise<void> {
     const user = await this.repository.findUserByEmail(email);
     if (!user || user.emailVerifiedAt) {
       return;
     }
-
-    const now = new Date();
-    const { token, tokenHash } = generateToken();
-    const expiresAt = hoursFrom(now, EMAIL_VERIFICATION_TOKEN_TTL_HOURS);
-    await this.repository.replaceToken(
-      user.id,
-      'EMAIL_VERIFICATION',
-      { tokenHash, expiresAt },
-      now,
-    );
-
-    // EmailService tidak pernah melempar; kegagalan dicatat di log (DEC-034).
-    void this.email.sendVerification(user.email, {
-      displayName: user.displayName,
-      token,
-      validHours: EMAIL_VERIFICATION_TOKEN_TTL_HOURS,
-    });
+    await this.verification.send({ id: user.id, email: user.email });
   }
 
   private async notifyAccountExists(email: string, displayName: string): Promise<void> {

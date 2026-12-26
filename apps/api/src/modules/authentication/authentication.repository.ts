@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service.js';
-import { type AuthTokenPurpose, Prisma } from '../../generated/prisma/client.js';
+import { Prisma } from '../../generated/prisma/client.js';
+import type { AuthContext } from './session-auth.js';
 
 export interface UserRecord {
   readonly id: string;
@@ -15,11 +16,6 @@ export interface NewUser {
   readonly passwordHash: string;
 }
 
-export interface NewToken {
-  readonly tokenHash: string;
-  readonly expiresAt: Date;
-}
-
 export interface UserProfileRecord extends UserRecord {
   readonly timezone: string;
   readonly createdAt: Date;
@@ -27,24 +23,6 @@ export interface UserProfileRecord extends UserRecord {
 
 export interface UserCredentialsRecord extends UserProfileRecord {
   readonly passwordHash: string;
-}
-
-export interface NewSession {
-  readonly userId: string;
-  readonly tokenHash: string;
-  readonly userAgent: string | null;
-  readonly now: Date;
-  readonly idleExpiresAt: Date;
-  readonly absoluteExpiresAt: Date;
-}
-
-export interface SessionRecord {
-  readonly id: string;
-  readonly userId: string;
-  readonly lastActivityAt: Date;
-  readonly idleExpiresAt: Date;
-  readonly absoluteExpiresAt: Date;
-  readonly revokedAt: Date | null;
 }
 
 export interface SessionSummaryRecord {
@@ -66,7 +44,7 @@ function activeSessionWhere(now: Date) {
   } satisfies Prisma.SessionWhereInput;
 }
 
-/** Persistence untuk `users`, `sessions`, dan `auth_tokens` milik modul Authentication. */
+/** Persistence untuk `users` dan `sessions` milik modul Authentication. */
 @Injectable()
 export class AuthenticationRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -93,118 +71,71 @@ export class AuthenticationRepository {
     });
   }
 
-  /** Pemilik token yang masih dapat dipakai (cocok, belum dipakai, belum kedaluwarsa). */
-  async findActiveTokenOwner(
-    tokenHash: string,
-    purpose: AuthTokenPurpose,
-    now: Date,
-  ): Promise<UserRecord | null> {
-    const token = await this.prisma.authToken.findFirst({
-      where: { tokenHash, purpose, usedAt: null, expiresAt: { gt: now } },
-      select: { user: { select: USER_FIELDS } },
-    });
-    return token?.user ?? null;
-  }
-
   /**
-   * Reset password dalam satu transaction (api-endpoints.md, DEC-035): memakai token, mengganti
-   * password hash, mengisi `email_verified_at` bila kosong, dan mencabut seluruh session aktif.
-   * Token dipakai dengan satu UPDATE bersyarat, sehingga hanya satu reset yang berhasil per token.
-   * Mengembalikan `false` bila token tidak dapat dipakai; tidak ada yang berubah.
+   * Menyimpan password hasil reset dalam satu transaction: mengganti hash, mengisi
+   * `email_verified_at` bila kosong, dan mencabut seluruh session (DEC-035, DEC-055). Baris user
+   * diubah lebih dulu, sehingga login bersamaan yang membacanya menunggu commit.
    */
-  resetPassword(tokenHash: string, passwordHash: string, now: Date): Promise<boolean> {
-    return this.prisma.$transaction(async (tx) => {
-      const consumed = await tx.authToken.updateManyAndReturn({
-        where: { tokenHash, purpose: 'PASSWORD_RESET', usedAt: null, expiresAt: { gt: now } },
-        data: { usedAt: now },
-        select: { userId: true },
-      });
-      const token = consumed[0];
-      if (!token) {
-        return false;
-      }
-      await tx.user.update({ where: { id: token.userId }, data: { passwordHash } });
+  async setPasswordFromReset(userId: string, passwordHash: string, now: Date): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: userId }, data: { passwordHash } });
       await tx.user.updateMany({
-        where: { id: token.userId, emailVerifiedAt: null },
+        where: { id: userId, emailVerifiedAt: null },
         data: { emailVerifiedAt: now },
       });
       await tx.session.updateMany({
-        where: { userId: token.userId, revokedAt: null },
+        where: { userId, revokedAt: null },
         data: { revokedAt: now },
       });
-      return true;
     });
   }
 
   /**
    * Ganti password dalam satu transaction: mengganti hash dan mencabut seluruh session lain,
-   * mempertahankan session saat ini (IB-05).
+   * mempertahankan session saat ini (IB-05). Baris user dikunci, lalu hash lama dan session saat
+   * ini diperiksa ulang, sehingga reset atau pencabutan yang terjadi di sela tidak tertimpa.
    */
-  async changePassword(
-    userId: string,
-    currentSessionId: string,
+  changePassword(
+    auth: AuthContext,
+    expectedHash: string,
     passwordHash: string,
     now: Date,
-  ): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
+  ): Promise<'CHANGED' | 'PASSWORD_CHANGED' | 'SESSION_ENDED'> {
+    const { userId, sessionId } = auth;
+    return this.prisma.$transaction(async (tx) => {
+      const [locked] = await tx.$queryRaw<{ password_hash: string }[]>`
+        SELECT password_hash FROM users WHERE id = ${userId}::uuid FOR NO KEY UPDATE`;
+      const current = await tx.session.count({
+        where: { id: sessionId, userId, ...activeSessionWhere(now) },
+      });
+      if (current === 0) {
+        return 'SESSION_ENDED';
+      }
+      if (locked?.password_hash !== expectedHash) {
+        return 'PASSWORD_CHANGED';
+      }
       await tx.user.update({ where: { id: userId }, data: { passwordHash } });
       await tx.session.updateMany({
-        where: { userId, id: { not: currentSessionId }, revokedAt: null },
+        where: { userId, id: { not: sessionId }, revokedAt: null },
         data: { revokedAt: now },
       });
+      return 'CHANGED';
     });
   }
 
-  async createSession(session: NewSession): Promise<{ id: string }> {
-    return this.prisma.session.create({
-      data: {
-        userId: session.userId,
-        tokenHash: session.tokenHash,
-        userAgent: session.userAgent,
-        createdAt: session.now,
-        lastActivityAt: session.now,
-        idleExpiresAt: session.idleExpiresAt,
-        absoluteExpiresAt: session.absoluteExpiresAt,
-      },
+  /** Hash password terbaru; menunggu transaction yang sedang mengganti password user ini. */
+  async readPasswordHashForShare(userId: string): Promise<string | undefined> {
+    const [row] = await this.prisma.$queryRaw<{ password_hash: string }[]>`
+      SELECT password_hash FROM users WHERE id = ${userId}::uuid FOR SHARE`;
+    return row?.password_hash;
+  }
+
+  async findSessionId(tokenHash: string): Promise<string> {
+    const session = await this.prisma.session.findUniqueOrThrow({
+      where: { tokenHash },
       select: { id: true },
     });
-  }
-
-  findSessionByTokenHash(tokenHash: string): Promise<SessionRecord | null> {
-    return this.prisma.session.findUnique({
-      where: { tokenHash },
-      select: {
-        id: true,
-        userId: true,
-        lastActivityAt: true,
-        idleExpiresAt: true,
-        absoluteExpiresAt: true,
-        revokedAt: true,
-      },
-    });
-  }
-
-  /**
-   * Mencatat aktivitas session (IB-04). Hanya menulis bila `last_activity_at` masih sama dengan
-   * nilai yang dibaca, sehingga request bersamaan tidak menulis berulang.
-   */
-  async touchSession(
-    sessionId: string,
-    previousActivityAt: Date,
-    now: Date,
-    idleExpiresAt: Date,
-  ): Promise<void> {
-    await this.prisma.session.updateMany({
-      where: { id: sessionId, lastActivityAt: previousActivityAt, revokedAt: null },
-      data: { lastActivityAt: now, idleExpiresAt },
-    });
-  }
-
-  async revokeSessionByTokenHash(tokenHash: string, now: Date): Promise<void> {
-    await this.prisma.session.updateMany({
-      where: { tokenHash, revokedAt: null },
-      data: { revokedAt: now },
-    });
+    return session.id;
   }
 
   listActiveSessions(userId: string, now: Date): Promise<SessionSummaryRecord[]> {
@@ -225,20 +156,12 @@ export class AuthenticationRepository {
   }
 
   /**
-   * Membuat user beserta token verifikasi pertamanya dalam satu database transaction.
-   * Melempar `EmailTakenError` bila email sudah dipakai, termasuk oleh registrasi bersamaan.
+   * Membuat user. Melempar `EmailTakenError` bila email sudah dipakai, termasuk oleh registrasi
+   * bersamaan.
    */
-  async createUserWithToken(
-    user: NewUser,
-    purpose: AuthTokenPurpose,
-    token: NewToken,
-  ): Promise<UserRecord> {
+  async createUser(user: NewUser): Promise<UserRecord> {
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        const created = await tx.user.create({ data: user, select: USER_FIELDS });
-        await tx.authToken.create({ data: { userId: created.id, purpose, ...token } });
-        return created;
-      });
+      return await this.prisma.user.create({ data: user, select: USER_FIELDS });
     } catch (error) {
       if (isUniqueViolation(error, 'email')) {
         throw new EmailTakenError();
@@ -248,56 +171,15 @@ export class AuthenticationRepository {
   }
 
   /**
-   * Menerbitkan token baru dan menonaktifkan token aktif lain dengan `purpose` yang sama (IB-12).
-   * Token lama dibuat kedaluwarsa, bukan dihapus: hanya token kedaluwarsa yang boleh hard delete,
-   * dan penghapusannya dilakukan CLI pembersihan. Baris user dikunci agar dua permintaan bersamaan
-   * tidak meninggalkan dua token aktif.
+   * Mengisi `email_verified_at` bila `email` masih milik user tersebut; waktu verifikasi pertama
+   * dipertahankan. `false` bila user tidak ada atau emailnya sudah berubah.
    */
-  async replaceToken(
-    userId: string,
-    purpose: AuthTokenPurpose,
-    token: NewToken,
-    now: Date,
-  ): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
-      await tx.authToken.updateMany({
-        where: { userId, purpose, usedAt: null, expiresAt: { gt: now } },
-        data: { expiresAt: now },
-      });
-      await tx.authToken.create({ data: { userId, purpose, ...token } });
+  async markEmailVerified(userId: string, email: string, now: Date): Promise<boolean> {
+    await this.prisma.user.updateMany({
+      where: { id: userId, email, emailVerifiedAt: null },
+      data: { emailVerifiedAt: now },
     });
-  }
-
-  /**
-   * Memakai token verifikasi email dan mengisi `email_verified_at` dalam satu transaction.
-   * Token hanya terpakai bila cocok, belum dipakai, dan belum kedaluwarsa; pemeriksaan dan
-   * penandaan dilakukan dalam satu UPDATE sehingga token tidak dapat dipakai dua kali bersamaan.
-   * Mengembalikan `false` bila token tidak dapat dipakai.
-   */
-  consumeEmailVerificationToken(tokenHash: string, now: Date): Promise<boolean> {
-    return this.prisma.$transaction(async (tx) => {
-      const consumed = await tx.authToken.updateManyAndReturn({
-        where: {
-          tokenHash,
-          purpose: 'EMAIL_VERIFICATION',
-          usedAt: null,
-          expiresAt: { gt: now },
-        },
-        data: { usedAt: now },
-        select: { userId: true },
-      });
-      const token = consumed[0];
-      if (!token) {
-        return false;
-      }
-      // Waktu verifikasi pertama dipertahankan bila email sudah terverifikasi lewat jalur lain.
-      await tx.user.updateMany({
-        where: { id: token.userId, emailVerifiedAt: null },
-        data: { emailVerifiedAt: now },
-      });
-      return true;
-    });
+    return (await this.prisma.user.count({ where: { id: userId, email } })) === 1;
   }
 }
 

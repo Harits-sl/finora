@@ -8,13 +8,9 @@ import { type AuthenticatedRequest, IS_PUBLIC } from './session-auth.js';
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
- * Perlindungan CSRF untuk request yang mengubah state (IB-07, IB-08). Berjalan setelah
- * `SessionGuard`, sehingga request non-publik tanpa session sudah ditolak `401` lebih dulu.
- *
- * - Semua endpoint, termasuk publik: header `Origin` wajib sama persis dengan `WEB_ORIGIN`.
- * - Endpoint dengan session: header `X-CSRF-Token` wajib sama dengan HMAC dari ID session aktif.
- *
- * Gagal → `403 CSRF_INVALID`.
+ * Signed double-submit token (IB-07) untuk request dengan session yang mengubah state: header
+ * `X-CSRF-Token` wajib sama dengan HMAC dari ID session aktif. Berjalan setelah guard session;
+ * `Origin` sudah diperiksa `OriginGuard`. Gagal → `403 CSRF_INVALID`.
  */
 @Injectable()
 export class CsrfGuard implements CanActivate {
@@ -25,27 +21,19 @@ export class CsrfGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    if (SAFE_METHODS.has(request.method)) {
-      return true;
-    }
-
-    if (request.headers.origin !== this.config.webOrigin) {
-      throw new ApiException('CSRF_INVALID', 'Request origin is not allowed');
-    }
-
     const isPublic = this.reflector.getAllAndOverride<boolean | undefined>(IS_PUBLIC, [
       context.getHandler(),
       context.getClass(),
     ]);
-    if (isPublic) {
+    if (SAFE_METHODS.has(request.method) || isPublic) {
       return true;
     }
 
     const header = request.headers[CSRF_HEADER];
     const provided = typeof header === 'string' ? header : undefined;
     if (
-      !request.auth ||
-      !isValidCsrfToken(provided, request.auth.sessionId, this.config.csrfSecret)
+      !request.user ||
+      !isValidCsrfToken(provided, request.user.sessionId, this.config.csrfSecret)
     ) {
       throw new ApiException('CSRF_INVALID', 'CSRF token is missing or invalid');
     }

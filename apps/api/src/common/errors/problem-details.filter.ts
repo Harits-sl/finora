@@ -40,7 +40,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       return problem('NOT_FOUND', 'Resource not found');
     }
     if (status === HttpStatus.UNAUTHORIZED) {
-      return problem('UNAUTHENTICATED');
+      return problem('UNAUTHENTICATED', 'Authentication required');
     }
     if (status === HttpStatus.TOO_MANY_REQUESTS) {
       return problem('RATE_LIMITED');

@@ -832,7 +832,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 24 Desember 2026
-- **Implementasi:** sudah: katalog error code di `packages/contracts` dan filter Problem Details; code autentikasi (`VALIDATION_ERROR`, `UNAUTHENTICATED`, `CSRF_INVALID`, `EMAIL_NOT_VERIFIED`, `NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`) dipakai dan teruji. Code domain finansial dipakai sejak `ACCOUNT_BALANCE_NOT_ZERO` (tahap 3.2) serta `CATEGORY_NAME_TAKEN` dan `CATEGORY_NOT_HIDEABLE` (tahap 3.3). Code transaksi dipakai sejak tahap 3.4. Code transfer dipakai sejak tahap 3.5. Belum: alur reversal (3.6).
+- **Implementasi:** sudah: katalog error code di `packages/contracts` dan filter Problem Details; code autentikasi (`VALIDATION_ERROR`, `UNAUTHENTICATED`, `CSRF_INVALID`, `NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`) dipakai dan teruji. Code domain finansial dipakai sejak `ACCOUNT_BALANCE_NOT_ZERO` (tahap 3.2) serta `CATEGORY_NAME_TAKEN` dan `CATEGORY_NOT_HIDEABLE` (tahap 3.3). Code transaksi dipakai sejak tahap 3.4. Code transfer dipakai sejak tahap 3.5. Belum: alur reversal (3.6).
 - **Konteks:** Katalog error code menandai banyak status sebagai "400/422, OPEN". Frontend dan OpenAPI membutuhkan status yang pasti.
 - **Keputusan:** status HTTP mengikuti jenis kesalahan; frontend menentukan perilaku dari `code`, bukan dari status. Nama error code di tabel berikut APPROVED.
 
@@ -848,7 +848,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
   | 500 | Kesalahan tak terduga | `INTERNAL_ERROR` |
 
   - Semua respons error memakai RFC 9457 Problem Details dengan `code` stabil; `errors` hanya untuk validasi field (400).
-  - `EMAIL_NOT_VERIFIED` (403) untuk login akun yang belum terverifikasi (APPROVED lewat DEC-035).
+  - ~~`EMAIL_NOT_VERIFIED` (403)~~ DEPRECATED: dihapus oleh DEC-055.
 - **Konsekuensi:**
   - Respons 422 tidak disimpan untuk replay idempotency (DEC-047, IB-19).
   - Error code baru wajib ditambahkan ke katalog `05-api/api-overview.md` dengan status HTTP sesuai tabel ini.
@@ -863,7 +863,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
   | Aspek | Keputusan |
   |---|---|
   | Registrasi | Membuat user dan mengirim email verifikasi; tidak membuat session. Perilaku untuk email yang sudah terdaftar ditetapkan DEC-049 |
-  | Login sebelum terverifikasi | `403 EMAIL_NOT_VERIFIED`, hanya bila password benar; password salah tetap `401 UNAUTHENTICATED` generik |
+  | Login sebelum terverifikasi | `401 UNAUTHENTICATED` yang sama dengan password salah (diubah DEC-055; sebelumnya `403 EMAIL_NOT_VERIFIED`) |
   | Konfirmasi token | Mengisi `email_verified_at`; tidak auto-login |
   | Kirim ulang | Respons generik dan dibatasi rate limit; token verifikasi lama dinonaktifkan saat token baru dibuat |
   | Password reset akun belum terverifikasi | Diizinkan; menyelesaikan reset juga mengisi `email_verified_at` karena membuktikan kepemilikan email |
@@ -1070,6 +1070,31 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
   - Error field yang tidak dikenal form tidak dibuang diam-diam, tetapi ditampilkan sebagai pesan umum.
 - **Alternatif:** pesan bahasa Indonesia di DTO dan service API, lalu ditampilkan apa adanya. Ditolak karena teks UI bercampur di API dan menyulitkan bahasa lain atau klien mobile Post-MVP.
 - **Konsekuensi:** menambah aturan pada DEC-052 ("error field diambil dari `errors` server"): yang diambil adalah nama field-nya, bukan teksnya. Pesan API tidak perlu diterjemahkan.
+
+### DEC-055 — Authentication memakai `@nestjs/authentication`
+
+- **Status:** IMPLEMENTED (27 Desember 2026)
+- **Tanggal:** 27 Desember 2026
+- **Konteks:** Modul Authentication ditulis sendiri, sehingga setiap celah pada session dan token harus ditemukan dan ditutup sendiri. Security review 27 Desember 2026 menemukan, antara lain: email terdaftar dapat ditebak lewat registrasi lalu login; login bersamaan dengan penggantian password dapat menyisakan session; tautan reset tetap berlaku setelah ganti password; dan request dari situs lain menghabiskan kuota rate limit.
+- **Keputusan:**
+
+  | Aspek | Keputusan |
+  |---|---|
+  | Library | `@nestjs/authentication` versi terkunci 1.1.0 |
+  | Dipegang library | Pembuatan, validasi, dan pencabutan session; guard global; token verifikasi email dan reset password |
+  | Tetap kode FINORA | Registrasi, login, ganti password, rate limit, token CSRF dan pemeriksaan `Origin`, store PostgreSQL, hash Argon2id, pengiriman email, daftar session |
+  | Login belum terverifikasi | `401 UNAUTHENTICATED` yang sama dengan password salah (mengubah DEC-035); error code `EMAIL_NOT_VERIFIED` dihapus; halaman login menawarkan kirim ulang verifikasi setelah login gagal |
+  | Reset password | Token dipakai di langkah terpisah. Hash baru, `email_verified_at`, dan pencabutan session tetap satu database transaction. Bila penyimpanan gagal, session sudah tercabut dengan password lama tetap berlaku, dan tautan dapat dicoba lagi |
+  | Registrasi | User dan token verifikasi dibuat di langkah terpisah; bila pembuatan token gagal, pengguna memakai kirim ulang verifikasi |
+  | Tabel `auth_tokens` | Ditambah `email` dan `fingerprint`, `used_at` dihapus. Token yang dipakai atau digantikan token baru langsung dihapus. Migration membuang token yang ada |
+  | Tabel `sessions` | Tidak berubah. ID session di library (SHA-256 token) disimpan di `token_hash`; API tetap memakai UUID v7 |
+  | Perbaikan temuan | Login membaca ulang hash password dengan lock setelah membuat session; ganti password mengunci baris user dan memeriksa ulang; login mencabut session lama browser yang sama; urutan guard: `Origin`, session, CSRF, rate limit |
+
+- **Alternatif:** memperbaiki kode sendiri tanpa library (rekomendasi awal; ditolak pengguna karena setiap celah harus ditutup sendiri); Better Auth (membawa tabel, endpoint, dan konvensi sendiri, integrasi NestJS dari komunitas).
+- **Konsekuensi:**
+  - Celah di bagian library ditambal pembuatnya, tetapi celah di kode sambungan dan konfigurasi tetap tanggung jawab FINORA.
+  - Library masih baru (terbit pertama September 2026). Setiap update perlu dibaca changelog-nya dan seluruh test authentication dijalankan ulang.
+  - Contract test store bawaan library dijalankan lewat adapter test, karena FINORA memakai ID pengguna UUID dan tidak menyimpan `mfa` maupun metadata selain user agent. MFA kelak membutuhkan kolom tambahan.
 
 ---
 

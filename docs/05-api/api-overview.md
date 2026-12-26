@@ -97,7 +97,6 @@ Kontrak TypeScript di `packages/contracts` (IB-25): katalog error, tipe request 
 | 400 | `VALIDATION_ERROR` | Validasi DTO gagal, termasuk `occurredAt` masa depan dan header `Idempotency-Key` yang hilang | APPROVED (DEC-027) |
 | 401 | `UNAUTHENTICATED` | Session tidak ada, kedaluwarsa, atau dicabut | APPROVED (DEC-027) |
 | 403 | `CSRF_INVALID` | Token CSRF tidak valid | APPROVED (DEC-027) |
-| 403 | `EMAIL_NOT_VERIFIED` | Login dengan password benar pada akun yang emailnya belum terverifikasi | APPROVED (DEC-035, DEC-027) |
 | 404 | `NOT_FOUND` | Resource tidak ada atau bukan milik pengguna | APPROVED (DEC-027) |
 | 409 | `CONFLICT` | Pelanggaran keunikan yang tidak memiliki code khusus. Tidak dipakai registrasi: email terdaftar tetap dijawab `204` (DEC-049) | APPROVED (DEC-027, DEC-049) |
 | 409 | `ALREADY_REVERSED` | Transaksi atau transfer sudah direversal | APPROVED (DEC-027) |

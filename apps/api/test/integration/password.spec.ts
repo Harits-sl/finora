@@ -210,6 +210,7 @@ describe('POST /auth/password/reset', () => {
         userId: user.id,
         purpose: 'EMAIL_VERIFICATION',
         tokenHash: hashToken(token),
+        email: user.email,
         expiresAt: new Date(Date.now() + HOUR),
       },
     });

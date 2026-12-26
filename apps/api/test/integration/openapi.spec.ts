@@ -79,7 +79,7 @@ describe('OpenAPI: Authentication', () => {
     const login = operation('post', '/auth/login');
 
     expect(Object.keys(login.responses).sort()).toEqual(['200', '400', '401', '403', '429']);
-    expect(login.responses['403']?.description).toBe('CSRF_INVALID, EMAIL_NOT_VERIFIED');
+    expect(login.responses['403']?.description).toBe('CSRF_INVALID');
     expect(login.responses['429']?.content).toEqual({
       'application/problem+json': { schema: { $ref: '#/components/schemas/ProblemDetailsSchema' } },
     });

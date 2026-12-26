@@ -88,22 +88,22 @@ export class AuthenticationController {
 
   @Public()
   @Post('login')
-  @ApiProblemResponses(
-    'VALIDATION_ERROR',
-    'UNAUTHENTICATED',
-    'CSRF_INVALID',
-    'EMAIL_NOT_VERIFIED',
-    'RATE_LIMITED',
-  )
+  @ApiProblemResponses('VALIDATION_ERROR', 'UNAUTHENTICATED', 'CSRF_INVALID', 'RATE_LIMITED')
   @RateLimit(RATE_LIMITS.login)
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: UserEnvelope, description: 'Session baru dibuat; cookie session diset' })
   async login(
     @Body() body: LoginRequest,
     @Headers('user-agent') userAgent: string | undefined,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<UserEnvelope> {
-    const result = await this.sessions.login(body.email, body.password, userAgent);
+    const result = await this.sessions.login(
+      body.email,
+      body.password,
+      userAgent,
+      readSessionToken(request, this.config),
+    );
     setSessionCookie(response, this.config, result.token, result.expiresAt);
     setCsrfCookie(response, this.config, result.sessionId, result.expiresAt);
     return { data: UserResponse.from(result.user) };
@@ -130,8 +130,8 @@ export class AuthenticationController {
   @RateLimit(RATE_LIMITS.forgotPassword)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Respons generik, terdaftar atau tidak' })
-  forgotPassword(@Body() body: ForgotPasswordRequest): Promise<void> {
-    return this.passwords.forgotPassword(body.email);
+  forgotPassword(@Body() body: ForgotPasswordRequest): void {
+    this.passwords.forgotPassword(body.email);
   }
 
   @Public()

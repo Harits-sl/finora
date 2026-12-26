@@ -19,12 +19,13 @@ test('registrasi, verifikasi email, login, dan logout', async ({ page }) => {
   await page.getByRole('button', { name: 'Daftar' }).click();
   await expect(page.getByRole('heading', { name: 'Cek email Anda' })).toBeVisible();
 
-  // Login sebelum verifikasi ditolak dengan penjelasan (DEC-035).
+  // Login sebelum verifikasi ditolak seperti password salah, dengan tawaran kirim ulang (DEC-055).
   await page.goto('/login');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Masuk' }).click();
-  await expect(page.getByText('Email Anda belum diverifikasi.')).toBeVisible();
+  await expect(page.getByText('Email atau password salah.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Kirim ulang email verifikasi' })).toBeVisible();
   await expect(page).toHaveURL('/login');
 
   // Verifikasi lewat tautan di email; token ada di fragment (DEC-050).

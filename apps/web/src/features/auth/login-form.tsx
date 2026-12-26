@@ -16,8 +16,8 @@ export function LoginForm({ notice }: { notice?: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({ fields: {} });
-  /** Email akun yang password-nya benar tetapi belum terverifikasi (DEC-035). */
-  const [unverifiedEmail, setUnverifiedEmail] = useState<string>();
+  /** Email dari login yang gagal; akun belum terverifikasi tidak dibedakan (DEC-055). */
+  const [failedEmail, setFailedEmail] = useState<string>();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -25,7 +25,7 @@ export function LoginForm({ notice }: { notice?: string }) {
     const email = formText(data, 'email').trim();
     const password = formText(data, 'password');
 
-    setUnverifiedEmail(undefined);
+    setFailedEmail(undefined);
     // Login hanya memeriksa isian wajib: kebijakan password berlaku saat password dibuat.
     const fields = compactErrors({
       email: email === '' ? 'Email wajib diisi.' : undefined,
@@ -41,10 +41,8 @@ export function LoginForm({ notice }: { notice?: string }) {
       router.refresh();
     } catch (error) {
       setPending(false);
-      if (error instanceof ApiError && error.code === 'EMAIL_NOT_VERIFIED') {
-        setUnverifiedEmail(email);
-        setErrors({ fields: {} });
-      } else if (error instanceof ApiError && error.code === 'UNAUTHENTICATED') {
+      if (error instanceof ApiError && error.code === 'UNAUTHENTICATED') {
+        setFailedEmail(email);
         setErrors({ form: MESSAGES.invalidCredentials, fields: {} });
       } else {
         setErrors(formErrorsFromApi(error, ['email', 'password']));
@@ -54,17 +52,14 @@ export function LoginForm({ notice }: { notice?: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      {notice && !errors.form && !unverifiedEmail && (
-        <FormAlert variant="success">{notice}</FormAlert>
-      )}
+      {notice && !errors.form && <FormAlert variant="success">{notice}</FormAlert>}
       {errors.form && <FormAlert variant="error">{errors.form}</FormAlert>}
-      {unverifiedEmail && (
+      {failedEmail && (
         <div className="flex flex-col gap-2">
-          <FormAlert variant="error">
-            Email Anda belum diverifikasi. Buka tautan verifikasi yang kami kirim ke{' '}
-            <strong>{unverifiedEmail}</strong>, lalu masuk kembali.
-          </FormAlert>
-          <ResendVerificationButton email={unverifiedEmail} />
+          <p className="text-sm text-muted-foreground">
+            Baru mendaftar? Email harus diverifikasi sebelum bisa masuk.
+          </p>
+          <ResendVerificationButton key={failedEmail} email={failedEmail} />
         </div>
       )}
       <form noValidate onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-4">

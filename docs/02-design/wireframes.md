@@ -25,7 +25,7 @@ Halaman autentikasi tidak memakai sidebar.
 - Konfirmasi reset password: password baru; informasi bahwa seluruh session aktif akan dicabut.
 - Pesan error autentikasi bersifat generik agar tidak mengungkap keberadaan akun.
 
-Login pada akun yang belum terverifikasi menampilkan penjelasan bahwa email harus diverifikasi lebih dulu, beserta aksi kirim ulang email verifikasi (DEC-035). Setelah verifikasi berhasil, pengguna diarahkan ke halaman login.
+Login pada akun yang belum terverifikasi dijawab sama dengan password salah (DEC-055). Setelah login gagal, halaman menampilkan pengingat bahwa email harus diverifikasi beserta aksi kirim ulang email verifikasi. Setelah verifikasi berhasil, pengguna diarahkan ke halaman login.
 
 ## Dashboard — Core MVP
 

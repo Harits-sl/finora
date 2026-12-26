@@ -197,17 +197,17 @@ describe('POST /auth/login', () => {
     expect(await prisma.session.count({ where: { userId: user.id } })).toBe(0);
   });
 
-  it('reports EMAIL_NOT_VERIFIED only after the password is proven correct (DEC-035)', async () => {
+  it('answers an unverified account exactly like a wrong password (DEC-055)', async () => {
     const user = await createUser({ verified: false });
 
     const wrong = await login(user.email, 'kata sandi yang salah');
-    expect(wrong.status).toBe(401);
-    expect((await problem(wrong)).code).toBe('UNAUTHENTICATED');
-
     const right = await login(user.email);
-    expect(right.status).toBe(403);
-    expect((await problem(right)).code).toBe('EMAIL_NOT_VERIFIED');
-    expect(sessionCookie(right)).toBeUndefined();
+
+    for (const response of [wrong, right]) {
+      expect(response.status).toBe(401);
+      expect(sessionCookie(response)).toBeUndefined();
+    }
+    expect(await problem(right)).toEqual(await problem(wrong));
     expect(await prisma.session.count({ where: { userId: user.id } })).toBe(0);
   });
 

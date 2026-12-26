@@ -74,7 +74,8 @@ CHECK: `idle_expires_at <= absolute_expires_at` (DEC-046).
 | `purpose` | enum `EMAIL_VERIFICATION` \| `PASSWORD_RESET` | ya | — |
 | `token_hash` | string | ya | Unik |
 | `expires_at` | timestamptz | ya | Verifikasi email 24 jam, password reset 1 jam (DEC-047) |
-| `used_at` | timestamptz | tidak | Token sekali pakai |
+| `email` | string | ya | Alamat tujuan tautan; tautan hanya berlaku untuk alamat ini (DEC-055) |
+| `fingerprint` | string | tidak | Token reset: hash dari password hash saat tautan dibuat, sehingga tautan batal bila password berubah (DEC-055) |
 | `created_at` | timestamptz | ya | — |
 
 ### accounts

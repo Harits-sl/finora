@@ -81,13 +81,13 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 ### POST `/api/v1/auth/email-verification/resend`
 
 - **Request:** `email`. **Response:** `204` tanpa mengungkap apakah email terdaftar. **Error:** `400`, `429` (3 per jam per email dan 10 per jam per IP). Token verifikasi lama dinonaktifkan saat token baru dibuat (DEC-035).
-- **Implementasi:** hanya akun yang ada dan belum terverifikasi yang dikirimi email; selain itu tidak melakukan apa pun. Token verifikasi lama yang masih aktif dinonaktifkan dengan mengisi `expires_at` = waktu saat ini, lalu dihapus oleh CLI pembersihan bersama token kedaluwarsa lain. Email dikirim setelah commit tanpa ditunggu, agar lama respons tidak mengungkap apakah email terdaftar.
+- **Implementasi:** hanya akun yang ada dan belum terverifikasi yang dikirimi email; selain itu tidak melakukan apa pun. Token verifikasi lama dihapus saat token baru dibuat (DEC-055). Email dikirim setelah commit tanpa ditunggu, agar lama respons tidak mengungkap apakah email terdaftar.
 
 ### POST `/api/v1/auth/login`
 
 - **Request:** `email`, `password`. `email` berisi karakter kontrol → `400 VALIDATION_ERROR`.
 - **Response 200:** objek user (`id`, `email`, `displayName`, `isEmailVerified`, `timezone`, `createdAt`; DEC-050); session cookie diset. Setiap login membuat session baru untuk perangkat tersebut.
-- **Error:** `401 UNAUTHENTICATED` dengan pesan generik, `400`, `429` (5 per 15 menit per email + IP, dan 50 per 15 menit per IP). `403 EMAIL_NOT_VERIFIED` bila email belum terverifikasi, hanya setelah password terbukti benar; tidak ada session yang dibuat (DEC-035).
+- **Error:** `401 UNAUTHENTICATED` dengan pesan generik, `400`, `429` (5 per 15 menit per email + IP, dan 50 per 15 menit per IP). Email yang belum terverifikasi dijawab `401` yang sama dengan password salah, tanpa session (DEC-055). Login berhasil mencabut session lama di browser yang sama.
 - **Implementasi:** respons dibungkus `{ data: user }` (IB-27). Email tidak dikenal tetap diverifikasi terhadap hash dummy, sehingga password salah dan email tidak dikenal dijawab identik (DEC-050). Header `User-Agent` disimpan maksimal 512 karakter.
 
 ### POST `/api/v1/auth/logout`
@@ -123,7 +123,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 ### POST `/api/v1/auth/password/forgot`
 
 - **Request:** `email`. **Response:** `204` tanpa mengungkap apakah email terdaftar. **Error:** `400`, `429` (3 per jam per email dan 10 per jam per IP; hitungannya terpisah dari kirim ulang verifikasi).
-- **Implementasi:** akun terdaftar, terverifikasi maupun belum (DEC-035), menerima tautan `{WEB_ORIGIN}/reset-password#token=…` yang berlaku 1 jam (IB-12). Token reset aktif sebelumnya dinonaktifkan dengan dibuat kedaluwarsa. Email dikirim setelah commit tanpa ditunggu, seperti kirim ulang verifikasi.
+- **Implementasi:** akun terdaftar, terverifikasi maupun belum (DEC-035), menerima tautan `{WEB_ORIGIN}/reset-password#token=…` yang berlaku 1 jam (IB-12). Token reset sebelumnya dihapus, dan tautan juga batal bila password sudah berubah (DEC-055). Email dikirim setelah commit tanpa ditunggu, seperti kirim ulang verifikasi.
 
 ### POST `/api/v1/auth/password/reset`
 

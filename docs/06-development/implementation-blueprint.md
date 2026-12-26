@@ -22,18 +22,18 @@ Alasan: cookie session bisa host-only dan `SameSite=Lax` tanpa konfigurasi CORS 
 
 | Kode | Keputusan |
 |---|---|
-| IB-02 | Token session = 32 byte acak (`crypto.randomBytes`), dikirim sebagai base64url di cookie. Database menyimpan SHA-256 dari token (`sessions.token_hash`); pencarian session memakai hash tersebut |
+| IB-02 | Token session = 32 byte acak (`crypto.randomBytes`), dikirim sebagai base64url di cookie. Database menyimpan SHA-256 dari token (`sessions.token_hash`); pencarian session memakai hash tersebut **DEC-055:** token dibuat dan di-hash oleh `@nestjs/authentication`. |
 | IB-03 | Cookie: nama `__Host-finora_session` di produksi (`Secure`, `Path=/`, tanpa `Domain`); `finora_session` di development. Atribut `HttpOnly`, `SameSite=Lax`, `Path=/`. Masa berlaku cookie = `absolute_expires_at` |
 | IB-04 | `last_activity_at` dan `idle_expires_at` diperbarui paling sering sekali per 5 menit per session, untuk mengurangi penulisan database. `idle_expires_at` = `min(last_activity_at + 7 hari, absolute_expires_at)` |
 | IB-05 | Change password mencabut **seluruh session lain** pengguna dan mempertahankan session saat ini (menjawab pertanyaan terbuka di `api-endpoints.md`) |
-| IB-06 | Pembersihan session dan token yang kedaluwarsa, dicabut, atau sudah dipakai: script CLI `apps/api` yang dijalankan cron VPS harian. Tanpa scheduler di dalam proses aplikasi |
+| IB-06 | Pembersihan session dan token yang kedaluwarsa, dicabut, atau sudah dipakai: script CLI `apps/api` yang dijalankan cron VPS harian. Tanpa scheduler di dalam proses aplikasi Sejak DEC-055, token yang sudah dipakai atau digantikan langsung dihapus saat itu juga. |
 
 ## 3. CSRF
 
 | Kode | Keputusan |
 |---|---|
 | IB-07 | **Signed double-submit token** untuk request yang mengubah state (`POST`, `PUT`, `PATCH`, `DELETE`) dari pengguna yang sudah login. Saat login, server mengirim cookie `finora_csrf` (tanpa `HttpOnly`) berisi HMAC-SHA256 dari ID session dengan kunci `CSRF_SECRET`. Klien mengirim nilai yang sama di header `X-CSRF-Token`. Server menghitung ulang HMAC dari session aktif dan membandingkan dengan perbandingan waktu-konstan. Gagal → `403 CSRF_INVALID` |
-| IB-08 | **Pemeriksaan `Origin`** untuk semua request yang mengubah state, termasuk endpoint tanpa session (register, login, verifikasi email, lupa dan reset password). `Origin` harus sama dengan `WEB_ORIGIN`; bila tidak ada atau berbeda → `403 CSRF_INVALID` |
+| IB-08 | **Pemeriksaan `Origin`** untuk semua request yang mengubah state, termasuk endpoint tanpa session (register, login, verifikasi email, lupa dan reset password). `Origin` harus sama dengan `WEB_ORIGIN`; bila tidak ada atau berbeda → `403 CSRF_INVALID` Pemeriksaan ini berjalan sebelum session dan rate limit (DEC-055). |
 | IB-09 | Tidak ada endpoint khusus untuk mengambil token CSRF: token tersedia di cookie `finora_csrf` sejak login (menjawab catatan di `api-endpoints.md`) |
 
 Tanpa dependency tambahan; memakai `crypto` bawaan Node.js.
@@ -44,7 +44,7 @@ Tanpa dependency tambahan; memakai `crypto` bawaan Node.js.
 |---|---|
 | IB-10 | Kebijakan password: panjang 12–128 karakter, tanpa aturan komposisi (huruf besar, angka, simbol), dan tidak boleh sama dengan email. Panjang lebih efektif daripada aturan komposisi |
 | IB-11 | Argon2id dengan parameter minimum OWASP: memori 19 MiB (19456 KiB), iterasi 2, paralelisme 1. Parameter dicatat di kode dan diukur ulang di VPS; hash lama tetap dapat diverifikasi bila parameter dinaikkan |
-| IB-12 | Token verifikasi email dan password reset: 32 byte acak, disimpan sebagai SHA-256 (`auth_tokens.token_hash`), sekali pakai. Masa berlaku: verifikasi email **24 jam**, password reset **1 jam**. Membuat token baru menonaktifkan token lain dengan `purpose` yang sama (DEC-035) |
+| IB-12 | Token verifikasi email dan password reset: 32 byte acak, disimpan sebagai SHA-256 (`auth_tokens.token_hash`), sekali pakai. Masa berlaku: verifikasi email **24 jam**, password reset **1 jam**. Membuat token baru menonaktifkan token lain dengan `purpose` yang sama (DEC-035) **DEC-055:** token lain tersebut dihapus, bukan dibuat kedaluwarsa. |
 
 ## 5. Rate limiting
 
@@ -106,6 +106,7 @@ Sesuai aturan "jangan menambah dependency tanpa kebutuhan nyata", berikut daftar
 | `class-validator`, `class-transformer` | Validasi DTO | DEC-018 |
 | `@nestjs/swagger` | OpenAPI | DEC-018 |
 | `argon2` | Hash password Argon2id | DEC-009, IB-11 |
+| `@nestjs/authentication` | Session, guard, token verifikasi dan reset | DEC-055 |
 | `@nestjs/throttler` | Rate limiting | DEC-009, IB-13 |
 | `cookie-parser` | Membaca cookie session dan CSRF | IB-03, IB-07 |
 | `nodemailer` | Pengiriman email lewat SMTP | DEC-034 |

@@ -123,16 +123,16 @@ describe('Login', () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it('email belum terverifikasi menampilkan penjelasan dan kirim ulang verifikasi', async () => {
+  it('login gagal menawarkan kirim ulang verifikasi (DEC-055)', async () => {
     fetchMock
-      .mockResolvedValueOnce(problem(403, 'EMAIL_NOT_VERIFIED'))
+      .mockResolvedValueOnce(problem(401, 'UNAUTHENTICATED'))
       .mockResolvedValueOnce(noContent());
     render(<LoginForm />);
     type('Email', 'budi@example.com');
     type('Password', 'rahasia-panjang-sekali');
     submit('Masuk');
 
-    expect(await screen.findByText(/Email Anda belum diverifikasi/)).toBeDefined();
+    expect(await screen.findByText(/Email harus diverifikasi/)).toBeDefined();
     submit('Kirim ulang email verifikasi');
 
     expect(await screen.findByText(/tautan verifikasi baru telah dikirim/)).toBeDefined();

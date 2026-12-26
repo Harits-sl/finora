@@ -57,7 +57,8 @@ erDiagram
       string purpose
       string token_hash
       timestamptz expires_at
-      timestamptz used_at
+      string email
+      string fingerprint
       timestamptz created_at
     }
     ACCOUNTS {

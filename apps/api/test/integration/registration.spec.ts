@@ -104,7 +104,7 @@ describe('POST /auth/register: new email', () => {
     const [stored] = tokens;
     expect(stored?.purpose).toBe('EMAIL_VERIFICATION');
     expect(stored?.tokenHash).toBe(hashToken(token));
-    expect(stored?.usedAt).toBeNull();
+    expect(stored?.email).toBe(email);
     // Berlaku 24 jam (IB-12).
     const ttl = (stored?.expiresAt.getTime() ?? 0) - before;
     expect(ttl).toBeGreaterThan(24 * 3600_000 - 60_000);
@@ -221,10 +221,8 @@ describe('POST /auth/email-verification/confirm', () => {
     expect(response.headers.get('set-cookie')).toBeNull();
     const user = await prisma.user.findUniqueOrThrow({ where: { email } });
     expect(user.emailVerifiedAt).toBeInstanceOf(Date);
-    const stored = await prisma.authToken.findUniqueOrThrow({
-      where: { tokenHash: hashToken(token) },
-    });
-    expect(stored.usedAt).toBeInstanceOf(Date);
+    // Token terpakai langsung dihapus (DEC-055).
+    expect(await prisma.authToken.count({ where: { tokenHash: hashToken(token) } })).toBe(0);
   });
 
   it('rejects reuse of a token with the same generic error', async () => {
@@ -278,6 +276,7 @@ describe('POST /auth/email-verification/confirm', () => {
         userId: user.id,
         purpose: 'PASSWORD_RESET',
         tokenHash: hashToken(resetToken),
+        email,
         expiresAt: new Date(Date.now() + 3600_000),
       },
     });
@@ -321,13 +320,12 @@ describe('POST /auth/email-verification/resend', () => {
         where: {
           userId: user.id,
           purpose: 'EMAIL_VERIFICATION',
-          usedAt: null,
           expiresAt: { gt: new Date() },
         },
       }),
     ).toBe(1);
-    // Token lama dinonaktifkan dengan dibuat kedaluwarsa, bukan dihapus.
-    expect(await prisma.authToken.count({ where: { userId: user.id } })).toBe(4);
+    // Token lama dihapus saat token baru dibuat (DEC-055).
+    expect(await prisma.authToken.count({ where: { userId: user.id } })).toBe(1);
   });
 
   it('answers 204 and sends nothing for a verified account', async () => {

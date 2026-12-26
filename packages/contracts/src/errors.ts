@@ -4,7 +4,6 @@ export const ERROR_DEFINITIONS = {
   VALIDATION_ERROR: { status: 400, title: 'Validation Error' },
   UNAUTHENTICATED: { status: 401, title: 'Unauthenticated' },
   CSRF_INVALID: { status: 403, title: 'CSRF Token Invalid' },
-  EMAIL_NOT_VERIFIED: { status: 403, title: 'Email Not Verified' },
   NOT_FOUND: { status: 404, title: 'Not Found' },
   CONFLICT: { status: 409, title: 'Conflict' },
   ALREADY_REVERSED: { status: 409, title: 'Already Reversed' },

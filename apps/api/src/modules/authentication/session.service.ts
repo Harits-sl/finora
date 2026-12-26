@@ -1,13 +1,7 @@
+import { SessionService as LibrarySessionService } from '@nestjs/authentication';
 import { Injectable } from '@nestjs/common';
 import { ApiException } from '../../common/errors/api.exception.js';
-import {
-  generateToken,
-  hashToken,
-  hoursFrom,
-  SESSION_ABSOLUTE_TIMEOUT_HOURS,
-  SESSION_ACTIVITY_INTERVAL_MS,
-  SESSION_IDLE_TIMEOUT_HOURS,
-} from './auth-token.js';
+import { hashToken } from './auth-token.js';
 import {
   AuthenticationRepository,
   type SessionSummaryRecord,
@@ -32,42 +26,47 @@ export interface SessionSummary extends SessionSummaryRecord {
   readonly isCurrent: boolean;
 }
 
-/** Login, validasi session, logout, dan pengelolaan session (DEC-009, DEC-035, IB-02–04). */
+function invalidCredentials(): ApiException {
+  return new ApiException('UNAUTHENTICATED', 'Invalid email or password');
+}
+
+/** Login, logout, dan pengelolaan session (DEC-009, DEC-035, DEC-055). */
 @Injectable()
 export class SessionService {
-  constructor(private readonly repository: AuthenticationRepository) {}
+  constructor(
+    private readonly repository: AuthenticationRepository,
+    private readonly sessions: LibrarySessionService,
+  ) {}
 
   /**
    * Email tidak dikenal tetap menjalankan verifikasi Argon2 terhadap hash dummy (DEC-050).
-   * `EMAIL_NOT_VERIFIED` hanya setelah password terbukti benar (DEC-035).
+   * Akun belum terverifikasi dijawab sama dengan password salah, agar login tidak mengungkap
+   * apakah sebuah email sudah terdaftar sebelumnya (DEC-055).
    */
   async login(
     email: string,
     password: string,
     userAgent: string | undefined,
+    previousToken: string | undefined,
   ): Promise<LoginResult> {
     const user = await this.repository.findUserCredentialsByEmail(email);
     const valid = user
       ? await verifyPassword(user.passwordHash, password)
       : await verifyAgainstDummy(password);
-    if (!user || !valid) {
-      throw new ApiException('UNAUTHENTICATED', 'Invalid email or password');
-    }
-    if (!user.emailVerifiedAt) {
-      throw new ApiException('EMAIL_NOT_VERIFIED', 'Email address has not been verified');
+    if (!user || !valid || !user.emailVerifiedAt) {
+      throw invalidCredentials();
     }
 
-    const now = new Date();
-    const { token, tokenHash } = generateToken();
-    const absoluteExpiresAt = hoursFrom(now, SESSION_ABSOLUTE_TIMEOUT_HOURS);
-    const session = await this.repository.createSession({
-      userId: user.id,
-      tokenHash,
-      userAgent: userAgent ? userAgent.slice(0, USER_AGENT_MAX_LENGTH) : null,
-      now,
-      idleExpiresAt: hoursFrom(now, SESSION_IDLE_TIMEOUT_HOURS),
-      absoluteExpiresAt,
+    // `replacing` mencabut session lama browser ini (pertahanan session fixation).
+    const issued = await this.sessions.create(user.id, {
+      replacing: previousToken,
+      ...(userAgent ? { metadata: { userAgent: userAgent.slice(0, USER_AGENT_MAX_LENGTH) } } : {}),
     });
+    // Password bisa diganti atau direset selama verifikasi di atas, setelah session lain dicabut.
+    if ((await this.repository.readPasswordHashForShare(user.id)) !== user.passwordHash) {
+      await this.sessions.revoke(issued.session.id, { userId: user.id });
+      throw invalidCredentials();
+    }
 
     // Disalin eksplisit agar password hash tidak pernah ikut keluar dari service.
     const profile: UserProfileRecord = {
@@ -78,38 +77,19 @@ export class SessionService {
       timezone: user.timezone,
       createdAt: user.createdAt,
     };
-    return { user: profile, token, sessionId: session.id, expiresAt: absoluteExpiresAt };
-  }
-
-  /**
-   * Mengembalikan identitas untuk token session yang aktif, atau `null`. Aktivitas memperpanjang
-   * idle timeout paling sering tiap 5 menit dan tidak pernah melewati absolute timeout (IB-04).
-   */
-  async authenticate(token: string): Promise<AuthContext | null> {
-    const now = new Date();
-    const session = await this.repository.findSessionByTokenHash(hashToken(token));
-    if (
-      !session ||
-      session.revokedAt ||
-      session.idleExpiresAt <= now ||
-      session.absoluteExpiresAt <= now
-    ) {
-      return null;
-    }
-
-    if (now.getTime() - session.lastActivityAt.getTime() >= SESSION_ACTIVITY_INTERVAL_MS) {
-      const idle = hoursFrom(now, SESSION_IDLE_TIMEOUT_HOURS);
-      const idleExpiresAt = idle < session.absoluteExpiresAt ? idle : session.absoluteExpiresAt;
-      await this.repository.touchSession(session.id, session.lastActivityAt, now, idleExpiresAt);
-    }
-
-    return { userId: session.userId, sessionId: session.id };
+    return {
+      user: profile,
+      token: issued.token,
+      sessionId: await this.repository.findSessionId(hashToken(issued.token)),
+      expiresAt: issued.session.expiresAt,
+    };
   }
 
   /** Mencabut session perangkat ini bila ada; idempoten. */
   async logout(token: string | undefined): Promise<void> {
-    if (token) {
-      await this.repository.revokeSessionByTokenHash(hashToken(token), new Date());
+    const session = token ? await this.sessions.validate(token) : null;
+    if (session) {
+      await this.sessions.revoke(session.id, { userId: session.userId });
     }
   }
 

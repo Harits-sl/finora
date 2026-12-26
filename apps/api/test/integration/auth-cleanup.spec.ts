@@ -43,17 +43,14 @@ async function createSession(
   return session.id;
 }
 
-async function createToken(
-  userId: string,
-  options: { expiresAt: Date; usedAt?: Date },
-): Promise<string> {
+async function createToken(userId: string, options: { expiresAt: Date }): Promise<string> {
   const token = await prisma.authToken.create({
     data: {
       userId,
       purpose: 'PASSWORD_RESET',
       tokenHash: randomUUID(),
+      email: 'cleanup@example.test',
       expiresAt: options.expiresAt,
-      usedAt: options.usedAt ?? null,
     },
   });
   return token.id;
@@ -98,22 +95,18 @@ describe('cleanupAuthData (IB-06)', () => {
     expect(result.sessions).toBeGreaterThanOrEqual(3);
   });
 
-  it('deletes used and expired tokens and keeps active ones', async () => {
+  it('deletes expired tokens and keeps active ones', async () => {
     const now = new Date();
     const userId = await createUser();
     const active = await createToken(userId, { expiresAt: new Date(now.getTime() + 3600_000) });
-    const used = await createToken(userId, {
-      expiresAt: new Date(now.getTime() + 3600_000),
-      usedAt: new Date(now.getTime() - 1000),
-    });
     const expired = await createToken(userId, { expiresAt: new Date(now.getTime() - 1000) });
-    // Dinonaktifkan karena token baru dibuat: `expires_at` = waktu saat itu (DEC-035).
+    // Tepat di batas: library sudah menolaknya.
     const invalidated = await createToken(userId, { expiresAt: now });
 
     const result = await cleanupAuthData(prisma, now);
 
-    expect(await remainingTokens([active, used, expired, invalidated])).toEqual([active]);
-    expect(result.tokens).toBeGreaterThanOrEqual(3);
+    expect(await remainingTokens([active, expired, invalidated])).toEqual([active]);
+    expect(result.tokens).toBeGreaterThanOrEqual(2);
   });
 
   it('keeps the user and is safe to run again', async () => {

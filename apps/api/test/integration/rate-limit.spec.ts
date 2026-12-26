@@ -9,6 +9,7 @@ import {
   type TestApp,
   type TestSession,
 } from './support/auth-client.js';
+import { countEmails } from './support/mailpit.js';
 
 // Rate limit lewat HTTP nyata (IB-13–15 dan amandemen IB-14). Semua request test datang dari
 // 127.0.0.1, sehingga batas per IP dapat diuji langsung; hitungan direset sebelum setiap test.
@@ -146,9 +147,14 @@ describe.each([
     const user = await createUser({ verified });
     expect(await statuses(3, () => post(t, path, { email: user.email }))).toEqual([204, 204, 204]);
 
+    // Token baru menghapus yang lama (DEC-055), sehingga selalu tersisa satu.
+    // Permintaan reset diproses setelah respons terkirim; tunggu ketiga emailnya.
+    await expect.poll(() => countEmails(user.email)).toBe(3);
+    const before = await t.prisma.authToken.findMany({ where: { userId: user.id } });
+    expect(before).toHaveLength(1);
     await expectRateLimited(await post(t, path, { email: user.email }), HOUR_S);
-    // Setiap request yang lolos membuat satu token; request yang diblokir tidak sampai ke service.
-    expect(await t.prisma.authToken.count({ where: { userId: user.id } })).toBe(3);
+    // Request yang diblokir tidak sampai ke service: tokennya tidak diganti.
+    expect(await t.prisma.authToken.findMany({ where: { userId: user.id } })).toEqual(before);
   });
 
   it('allows 10 requests per IP per hour across different emails', async () => {

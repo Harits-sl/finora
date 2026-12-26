@@ -81,6 +81,7 @@ Agar tidak ada definisi ganda, setiap topik punya satu dokumen pemilik. Dokumen 
 | Rencana Phase 2 | Backend auth dulu (tahap 2.1–2.7); batas field; token email di fragment URL; satu bentuk objek user | DEC-050 |
 | Styling frontend | Tailwind CSS v4; komponen shadcn/ui disalin ke repository | DEC-051 |
 | Rencana UI auth | Tahap 2.8–2.12; tanpa library form; proteksi halaman di server; tema mengikuti sistem | DEC-052 |
+| Library authentication | `@nestjs/authentication` untuk session, guard, verifikasi email, dan reset password; login belum terverifikasi dijawab `401` generik | DEC-055 |
 | Teks error UI | Ditentukan frontend dari `code` dan nama field; batas field di `packages/contracts` | DEC-053 |
 | Keputusan terbuka | DEC-039 | ADR Bagian 2 |
 

@@ -9,7 +9,7 @@ import type { AuthenticatedRequest } from './session-auth.js';
 
 /**
  * Rate limit in-memory (IB-13) memakai penyimpanan `@nestjs/throttler`. Dijalankan setelah
- * `SessionGuard` agar batas per pengguna dapat memakai `request.auth`.
+ * `SessionGuard` agar batas per pengguna dapat memakai `request.user`.
  *
  * Tidak memakai `ThrottlerGuard` bawaan: guard itu menerapkan setiap throttler global ke semua
  * endpoint, sedangkan FINORA membutuhkan aturan per endpoint dengan kunci email, IP, atau
@@ -29,8 +29,7 @@ export class RateLimitGuard implements CanActivate {
         context.getHandler(),
         context.getClass(),
       ]) ?? [];
-    const rules =
-      request.auth === undefined ? routeRules : [...routeRules, AUTHENTICATED_RATE_LIMIT];
+    const rules = !request.user ? routeRules : [...routeRules, AUTHENTICATED_RATE_LIMIT];
 
     for (const rule of rules) {
       const tracker = rule.track(request);

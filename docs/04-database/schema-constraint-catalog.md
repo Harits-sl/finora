@@ -59,7 +59,7 @@ Implementasi: constraint yang dapat dinyatakan Prisma berada di `apps/api/prisma
 | PK | `id` | APPROVED |
 | FK | `user_id` → `users(id)` | APPROVED (kolom), aksi APPROVED (DEC-046, P-01) |
 | UNIQUE | `token_hash` | APPROVED (data dictionary) |
-| INDEX | `(user_id, purpose)`: menonaktifkan token lama per tujuan | APPROVED (DEC-046, P-04) |
+| INDEX | `(user_id, purpose)`: menghapus token lama per tujuan | APPROVED (DEC-046, P-04) |
 | INDEX | `(expires_at)`: pembersihan | APPROVED (DEC-046, P-04) |
 
 ### accounts

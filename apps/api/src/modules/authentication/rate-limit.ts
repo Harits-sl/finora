@@ -44,7 +44,7 @@ function byEmailAndIp(request: AuthenticatedRequest): string | undefined {
 }
 
 function byUser(request: AuthenticatedRequest): string | undefined {
-  return request.auth?.userId;
+  return request.user?.userId;
 }
 
 /** Batas per endpoint: IB-14, ditambah login per IP dan change password (amandemen IB-14). */

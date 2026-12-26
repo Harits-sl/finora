@@ -12,8 +12,8 @@ export interface AuthCleanupResult {
  * - Session: dicabut, atau melewati idle timeout. Absolute timeout tidak perlu diperiksa
  *   terpisah karena `idle_expires_at <= absolute_expires_at` dijaga CHECK constraint, dan
  *   indeks `(idle_expires_at)` dibuat untuk query ini (DEC-046 P-04).
- * - Token: sudah dipakai, atau kedaluwarsa (termasuk token yang dinonaktifkan dengan
- *   `expires_at` = waktu saat itu karena token baru dibuat, DEC-035).
+ * - Token: kedaluwarsa. Token yang dipakai atau digantikan token baru sudah langsung dihapus
+ *   (DEC-055).
  *
  * Batas waktunya sama dengan pemeriksaan saat request (`<= now` = tidak berlaku), sehingga
  * yang dihapus hanya data yang sudah ditolak aplikasi.
@@ -26,7 +26,7 @@ export async function cleanupAuthData(
     where: { OR: [{ revokedAt: { not: null } }, { idleExpiresAt: { lte: now } }] },
   });
   const tokens = await prisma.authToken.deleteMany({
-    where: { OR: [{ usedAt: { not: null } }, { expiresAt: { lte: now } }] },
+    where: { expiresAt: { lte: now } },
   });
   return { sessions: sessions.count, tokens: tokens.count };
 }
