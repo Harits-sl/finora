@@ -172,7 +172,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 20 Desember 2026 (Project Final Rules §11)
-- **Implementasi:** sudah: prefix `/api/v1`, RFC 9457 Problem Details dengan `code` dan `errors`, validasi DTO class-validator, DTO request dan response terpisah, OpenAPI dari `@nestjs/swagger`. pagination page-based (`PaginationQuery`, `page` dan `pageSize`, meta `totalItems`/`totalPages`) dipakai `GET /accounts` dan ledger rekening (tahap 3.2). Belum: daftar transaksi dan transfer (3.4–3.5).
+- **Implementasi:** sudah: prefix `/api/v1`, RFC 9457 Problem Details dengan `code` dan `errors`, validasi DTO class-validator, DTO request dan response terpisah, OpenAPI dari `@nestjs/swagger`. pagination page-based (`PaginationQuery`, `page` dan `pageSize`, meta `totalItems`/`totalPages`) dipakai `GET /accounts` dan ledger rekening (tahap 3.2). Daftar transaksi memakainya sejak tahap 3.4. Belum: daftar transfer (3.5).
 - **Keputusan:** REST, prefix `/api/v1`, JSON, cookie-based session authentication, validasi DTO NestJS dengan class-validator dan class-transformer, OpenAPI/Swagger sebagai API contract resmi, page-based pagination dengan stable ordering `createdAt DESC, id DESC`, format error RFC 9457 Problem Details dengan `code` internal yang stabil dan `errors` untuk validasi field. Request DTO dan Response DTO terpisah; database entity tidak diekspos.
 - **Ditetapkan kemudian:** status HTTP dan katalog error code: DEC-027. Penamaan field JSON: DEC-028. Urutan default daftar transaksi, transfer, dan ledger: DEC-029. Idempotency operasi finansial: DEC-033.
 
@@ -370,7 +370,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED
 - **Tanggal:** 20 Desember 2026
-- **Implementasi:** sudah (tahap 3.1, 26 Desember 2026): `AccountsPostingService` dan `AccountsReconciliationService` di `apps/api/src/modules/accounts/`, dengan integration test atomicity, concurrency, deadlock, dan test tooling `balance-write-path.spec.ts` yang menjaga aturan 8. Accounts API (tahap 3.2) sudah memakainya untuk opening balance. Belum: pemanggil Transactions (3.4–3.6) dan reconciliation terjadwal.
+- **Implementasi:** sudah (tahap 3.1, 26 Desember 2026): `AccountsPostingService` dan `AccountsReconciliationService` di `apps/api/src/modules/accounts/`, dengan integration test atomicity, concurrency, deadlock, dan test tooling `balance-write-path.spec.ts` yang menjaga aturan 8. Accounts API (tahap 3.2) sudah memakainya untuk opening balance. Transactions (tahap 3.4) memakainya untuk income dan expense. Belum: transfer dan reversal (3.5–3.6) serta reconciliation terjadwal.
 - **Konteks:** Perubahan saldo harus melalui satu jalur agar aturan saldo tidak negatif, locking, dan rekonsiliasi hanya ditegakkan di satu tempat.
 - **Keputusan:**
 
@@ -620,7 +620,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 20 Desember 2026
-- **Implementasi:** sudah: infrastruktur `apps/api/src/common/idempotency/` (canonical JSON, decorator header, service) beserta test. sudah (tahap 3.2): `POST /accounts` (`CREATE_ACCOUNT`). Belum: transaksi dan transfer (tahap 3.4–3.5).
+- **Implementasi:** sudah: infrastruktur `apps/api/src/common/idempotency/` (canonical JSON, decorator header, service) beserta test. sudah (tahap 3.2): `POST /accounts` (`CREATE_ACCOUNT`). sudah (tahap 3.4): `POST /transactions` (`CREATE_TRANSACTION`). Belum: transfer (tahap 3.5).
 - **Konteks:** Retry karena jaringan atau klik ganda dapat menggandakan operasi yang menulis ledger. Sebelumnya hanya transfer yang dilindungi idempotency key (DEC-010), dan schema transfer tidak dapat mendeteksi payload berbeda (Final Pre-Migration Audit, blocker B2 dan B4).
 - **Keputusan — operasi:**
 
@@ -729,7 +729,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 23 Desember 2026
-- **Implementasi:** sudah: seluruh constraint, index, trigger append-only, dan seed system categories di migration, dengan constraint test. sudah (tahap 3.1): P-17 (invariant query di `AccountsReconciliationService`) dan P-19 (`ACCOUNT_NOT_ACTIVE` di posting service). sudah (tahap 3.3): P-11 (termasuk penolakan nama system category) dan P-12 di `CategoriesService`. Belum: P-18 (tahap 3.4).
+- **Implementasi:** sudah: seluruh constraint, index, trigger append-only, dan seed system categories di migration, dengan constraint test. sudah (tahap 3.1): P-17 (invariant query di `AccountsReconciliationService`) dan P-19 (`ACCOUNT_NOT_ACTIVE` di posting service). sudah (tahap 3.3): P-11 (termasuk penolakan nama system category) dan P-12 di `CategoriesService`. sudah (tahap 3.4): P-18 untuk respons transaksi. Belum: P-18 untuk transfer (3.5).
 - **Konteks:** Final Pre-Migration Audit menyisakan temuan sedang M1–M5 dan M8–M10. Usulan penyelesaiannya dikumpulkan di `04-database/schema-constraint-catalog.md` sebagai P-01 sampai P-19 dan disetujui sebagai satu paket. P-13 dicatat sebagai amandemen DEC-045.
 - **Keputusan:**
   - **P-01:** FK non-finansial juga `ON DELETE RESTRICT`; penghapusan akun pengguna tidak ada di MVP.
@@ -832,7 +832,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 24 Desember 2026
-- **Implementasi:** sudah: katalog error code di `packages/contracts` dan filter Problem Details; code autentikasi (`VALIDATION_ERROR`, `UNAUTHENTICATED`, `CSRF_INVALID`, `EMAIL_NOT_VERIFIED`, `NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`) dipakai dan teruji. Code domain finansial dipakai sejak `ACCOUNT_BALANCE_NOT_ZERO` (tahap 3.2) serta `CATEGORY_NAME_TAKEN` dan `CATEGORY_NOT_HIDEABLE` (tahap 3.3). Belum: code transaksi, transfer, dan reversal (3.4–3.6).
+- **Implementasi:** sudah: katalog error code di `packages/contracts` dan filter Problem Details; code autentikasi (`VALIDATION_ERROR`, `UNAUTHENTICATED`, `CSRF_INVALID`, `EMAIL_NOT_VERIFIED`, `NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`) dipakai dan teruji. Code domain finansial dipakai sejak `ACCOUNT_BALANCE_NOT_ZERO` (tahap 3.2) serta `CATEGORY_NAME_TAKEN` dan `CATEGORY_NOT_HIDEABLE` (tahap 3.3). Code transaksi dipakai sejak tahap 3.4. Belum: code transfer dan reversal (3.5–3.6).
 - **Konteks:** Katalog error code menandai banyak status sebagai "400/422, OPEN". Frontend dan OpenAPI membutuhkan status yang pasti.
 - **Keputusan:** status HTTP mengikuti jenis kesalahan; frontend menentukan perilaku dari `code`, bukan dari status. Nama error code di tabel berikut APPROVED.
 
@@ -1113,6 +1113,11 @@ Entri berikut belum diputuskan. Dokumen lain wajib merujuk nomor DEC terkait dan
   3. `type` kategori tidak dapat diubah setelah dibuat.
   4. `name` kategori mengikuti aturan nama rekening: 1–100 karakter setelah `trim`, tanpa karakter kontrol (amandemen DEC-050).
   5. `icon` ditunda ke tahap 3.8. Ikon dipilih dari daftar yang disediakan aplikasi (ikon `lucide-react`); API hanya menerima nama ikon dari daftar tersebut, tanpa upload gambar.
+- **Keputusan tahap 3.4 (APPROVED, 26 Desember 2026):**
+  1. `PATCH /transactions/{id}` dikerjakan di tahap 3.4 (sebelumnya tidak tercantum di tahap mana pun).
+  2. `note` opsional, maksimal 500 karakter, boleh beberapa baris, tanpa emoji seperti aturan nama. Pola: `NOTE_PATTERN` di `packages/contracts`.
+  3. Filter daftar transaksi menerima rekening dan kategori yang sudah dihapus atau disembunyikan.
+  4. `note` tetap dapat diedit walau kategori transaksi sudah dihapus atau disembunyikan, selama kategorinya tidak diganti.
 - **Konsekuensi:** roadmap Phase 3 memuat tabel tahap seperti Phase 2.
 
 ---

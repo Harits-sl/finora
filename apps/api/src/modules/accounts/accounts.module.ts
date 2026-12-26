@@ -19,6 +19,6 @@ import { AccountsService } from './accounts.service.js';
     AccountsPostingService,
     AccountsReconciliationService,
   ],
-  exports: [AccountsPostingService, AccountsReconciliationService],
+  exports: [AccountsService, AccountsPostingService, AccountsReconciliationService],
 })
 export class AccountsModule {}

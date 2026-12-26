@@ -1,4 +1,9 @@
 import { Module } from '@nestjs/common';
+import { IdempotencyModule } from '../../common/idempotency/idempotency.module.js';
+import { AccountsModule } from '../accounts/accounts.module.js';
+import { TransactionsController } from './transactions.controller.js';
+import { TransactionsRepository } from './transactions.repository.js';
+import { TransactionsService } from './transactions.service.js';
 import { CategoriesController } from './categories/categories.controller.js';
 import { CategoriesRepository } from './categories/categories.repository.js';
 import { CategoriesService } from './categories/categories.service.js';
@@ -8,7 +13,8 @@ import { CategoriesService } from './categories/categories.service.js';
  * (DEC-023). Categories adalah sub-domain Transactions untuk MVP (DEC-006).
  */
 @Module({
-  controllers: [CategoriesController],
-  providers: [CategoriesRepository, CategoriesService],
+  imports: [AccountsModule, IdempotencyModule],
+  controllers: [CategoriesController, TransactionsController],
+  providers: [CategoriesRepository, CategoriesService, TransactionsRepository, TransactionsService],
 })
 export class TransactionsModule {}

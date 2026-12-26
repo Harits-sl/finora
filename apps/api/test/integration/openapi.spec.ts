@@ -156,3 +156,21 @@ describe('OpenAPI: Categories', () => {
     );
   });
 });
+
+describe('OpenAPI: Transactions', () => {
+  it.each([
+    ['get', '/transactions', [{ session: [] }]],
+    ['get', '/transactions/{id}', [{ session: [] }]],
+    ['post', '/transactions', [{ session: [], csrf: [] }]],
+    ['patch', '/transactions/{id}', [{ session: [], csrf: [] }]],
+  ])('documents security and 429 on %s %s', (method, path, security) => {
+    expect(operation(method, path).security).toEqual(security);
+    expect(operation(method, path).responses).toHaveProperty('429');
+  });
+
+  it('documents the business errors', () => {
+    expect(operation('post', '/transactions').responses['422']?.description).toBe(
+      'INSUFFICIENT_BALANCE, ACCOUNT_NOT_ACTIVE, CATEGORY_NOT_AVAILABLE, CATEGORY_TYPE_MISMATCH',
+    );
+  });
+});

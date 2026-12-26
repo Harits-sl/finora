@@ -81,6 +81,17 @@ export class AccountsRepository {
     });
   }
 
+  findOwned(
+    client: DbClient,
+    userId: string,
+    id: string,
+  ): Promise<{ currencyCode: string; deletedAt: Date | null } | null> {
+    return client.account.findFirst({
+      where: { id, userId },
+      select: { currencyCode: true, deletedAt: true },
+    });
+  }
+
   /** `balance` tidak diisi: nilainya dibentuk posting service bersama ledger (DEC-026). */
   create(
     client: DbClient,

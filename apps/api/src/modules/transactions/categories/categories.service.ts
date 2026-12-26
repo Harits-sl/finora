@@ -76,6 +76,32 @@ export class CategoriesService {
     await this.repository.unhide(userId, id);
   }
 
+  /** Untuk transaksi baru atau penggantian kategori (DEC-040), di dalam transaction pemanggil. */
+  async requireAvailable(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    id: string,
+    type: CategoryRecord['type'],
+  ): Promise<void> {
+    const category = await this.repository.lockForUse(tx, userId, id);
+    if (!category) {
+      throw notFound();
+    }
+    if (!category.isAvailable) {
+      throw new ApiException('CATEGORY_NOT_AVAILABLE', 'Category is not available');
+    }
+    if (category.type !== type) {
+      throw new ApiException('CATEGORY_TYPE_MISMATCH', 'Category type does not match');
+    }
+  }
+
+  /** Untuk filter riwayat: kategori terhapus atau tersembunyi tetap dikenali (DEC-054). */
+  async requireKnown(userId: string, id: string): Promise<void> {
+    if (!(await this.repository.isKnown(userId, id))) {
+      throw notFound();
+    }
+  }
+
   private async requireOwned(userId: string, id: string): Promise<CategoryRecord> {
     const category = await this.repository.find(userId, id);
     if (category?.userId !== userId) {

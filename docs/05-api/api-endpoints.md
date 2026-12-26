@@ -4,7 +4,7 @@
 
 Rancangan endpoint FINORA: method, path, tujuan, autentikasi, otorisasi, request/response, validasi, dan error.
 
-**Status: rancangan (PROPOSED), kecuali endpoint Authentication (Phase 2, 25 Desember 2026), Accounts (tahap 3.2), dan Categories (tahap 3.3, 26 Desember 2026) yang sudah IMPLEMENTED; lihat catatan "Implementasi" per endpoint.** Tipe request dan response Authentication, Accounts, dan Categories tersedia di `packages/contracts` (IB-25). Konvensi mengikuti `api-overview.md`. Setelah implementasi, OpenAPI/Swagger menjadi API contract resmi. Contoh JSON memakai `camelCase` untuk nama field (DEC-028), UUID v7, nilai uang sebagai string empat desimal (DEC-030), dan nilai enum UPPER_SNAKE_CASE tanpa mapping (DEC-042).
+**Status: rancangan (PROPOSED), kecuali endpoint Authentication (Phase 2, 25 Desember 2026), Accounts (tahap 3.2), Categories (tahap 3.3), dan Transactions tanpa reversal (tahap 3.4, 26 Desember 2026) yang sudah IMPLEMENTED; lihat catatan "Implementasi" per endpoint.** Tipe request dan response Authentication, Accounts, Categories, dan Transactions tersedia di `packages/contracts` (IB-25). Konvensi mengikuti `api-overview.md`. Setelah implementasi, OpenAPI/Swagger menjadi API contract resmi. Contoh JSON memakai `camelCase` untuk nama field (DEC-028), UUID v7, nilai uang sebagai string empat desimal (DEC-030), dan nilai enum UPPER_SNAKE_CASE tanpa mapping (DEC-042).
 
 **Format nominal (APPROVED, DEC-030):**
 - Request dan response mengirim nominal sebagai JSON string, bukan number.
@@ -251,11 +251,15 @@ Kategori adalah bagian dari domain Transactions.
 
 Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakukan lewat Accounts posting service dalam database transaction yang sama (DEC-023).
 
+**Implementasi (tahap 3.4, 26 Desember 2026):** `GET`, `POST`, `GET /{id}`, dan `PATCH` sudah ada (`apps/api/src/modules/transactions/`, tipe di `packages/contracts/src/transactions.ts`). Reversal belum (tahap 3.6), sehingga `reversal` selalu `null` sampai tahap itu. `note` opsional, maksimal 500 karakter setelah `trim`, boleh beberapa baris, tanpa emoji, karakter tak terlihat, atau karakter kontrol lain; string kosong disimpan sebagai `null` (DEC-054).
+
 ### GET `/api/v1/transactions`
 
 - **Filter:** `dateFrom`, `dateTo` (tanggal lokal menurut zona pengguna, terhadap `occurredAt`; DEC-037), `type`, `accountId`, `categoryId`, `search` (pada `note`).
 - **Ordering:** `occurredAt DESC, createdAt DESC, id DESC` (DEC-029).
-- **Validasi:** `dateFrom` ≤ `dateTo`; `accountId` dan `categoryId` milik/tersedia bagi pengguna.
+- **Validasi:** `dateFrom` ≤ `dateTo`; `accountId` milik pengguna, `categoryId` system category atau milik pengguna, selain itu `404`. Rekening dan kategori yang sudah dihapus atau disembunyikan tetap boleh dipakai memfilter riwayat (DEC-054).
+- `search` mencari bagian `note` tanpa membedakan huruf besar-kecil, maksimal 100 karakter; `%` dan `_` diperlakukan sebagai karakter biasa.
+- Pagination `page` dan `pageSize` seperti daftar rekening.
 
 ```json
 {
@@ -302,7 +306,7 @@ Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakuk
 ### PATCH `/api/v1/transactions/{id}`
 
 - **Request:** `note` dan/atau `categoryId` (DEC-024). Field lain ditolak dengan `400 VALIDATION_ERROR`; field finansial dikoreksi lewat reversal + transaksi pengganti.
-- **Validasi:** `categoryId` tidak boleh `null`, tersedia bagi pengguna (tidak tersembunyi, tidak soft-deleted), dan tipenya cocok dengan `type` transaksi (DEC-040).
+- **Validasi:** `categoryId` tidak boleh `null`, tersedia bagi pengguna (tidak tersembunyi, tidak soft-deleted), dan tipenya cocok dengan `type` transaksi (DEC-040). `categoryId` yang sama dengan kategori saat ini tidak diperiksa ulang, sehingga `note` tetap dapat diedit walau kategorinya sudah dihapus atau disembunyikan (DEC-054). `note: null` menghapus catatan.
 - **Perilaku:** memperbarui `updatedAt`; tidak mengubah ledger entries maupun saldo. Perubahan kategori ikut mengubah laporan historis.
 - **Error:** transaksi yang sudah direversal ditolak dengan `409 ALREADY_REVERSED`; `404` bila bukan milik pengguna.
 

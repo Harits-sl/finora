@@ -169,6 +169,32 @@ export class AccountsService {
     };
   }
 
+  /**
+   * Untuk modul pemanggil posting service, sebelum menulis entitas sumber: rekening orang lain harus
+   * `404`, bukan pelanggaran foreign key. Posting service tetap memeriksa ulang di bawah lock.
+   */
+  async requireActiveForPosting(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    id: string,
+  ): Promise<{ currencyCode: string }> {
+    const account = await this.repository.findOwned(tx, userId, id);
+    if (!account) {
+      throw notFound();
+    }
+    if (account.deletedAt !== null) {
+      throw new ApiException('ACCOUNT_NOT_ACTIVE', 'Account is not active');
+    }
+    return { currencyCode: account.currencyCode };
+  }
+
+  /** Milik pengguna, termasuk yang sudah di-soft delete (riwayat tetap dapat difilter). */
+  async requireOwned(userId: string, id: string): Promise<void> {
+    if (!(await this.repository.findOwned(this.prisma, userId, id))) {
+      throw notFound();
+    }
+  }
+
   private async requireActive(userId: string, id: string): Promise<AccountRecord> {
     const account = await this.repository.findActive(this.prisma, userId, id);
     if (!account) {

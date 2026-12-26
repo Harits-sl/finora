@@ -3,10 +3,8 @@ import type {
   DataEnvelope,
 } from '@finora/contracts';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsISO8601, IsOptional, Matches } from 'class-validator';
-
-/** Instant ISO 8601 dengan offset atau `Z` (DEC-044); tanggal atau waktu tanpa zona ditolak. */
-const INSTANT_WITH_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+import { IsOptional } from 'class-validator';
+import { IsInstant } from '../../../common/validation/date.js';
 
 /** Query `GET /accounts/{id}/balance`. */
 export class AccountBalanceQuery {
@@ -16,8 +14,7 @@ export class AccountBalanceQuery {
       'Saldo historis dari ledger dengan effectiveAt ≤ asOf; tanpa nilai ini, saldo saat ini',
   })
   @IsOptional()
-  @Matches(INSTANT_WITH_OFFSET, { message: 'asOf must be an ISO 8601 instant with offset or Z' })
-  @IsISO8601({ strict: true, strictSeparator: true })
+  @IsInstant()
   asOf?: string;
 }
 

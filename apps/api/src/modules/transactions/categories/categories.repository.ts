@@ -51,6 +51,36 @@ export class CategoriesRepository {
     });
   }
 
+  /** System category atau milik pengguna, termasuk yang sudah di-soft delete atau tersembunyi. */
+  async isKnown(userId: string, id: string): Promise<boolean> {
+    const count = await this.prisma.category.count({
+      where: { id, OR: [{ userId: null }, { userId }] },
+    });
+    return count > 0;
+  }
+
+  /**
+   * Seperti `isKnown`, dengan lock `FOR SHARE` agar kategori tidak dapat di-soft delete sampai
+   * transaction pemanggil selesai.
+   */
+  async lockForUse(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    id: string,
+  ): Promise<{ type: TransactionType; isAvailable: boolean } | null> {
+    const rows = await tx.$queryRaw<{ type: TransactionType; isAvailable: boolean }[]>(Prisma.sql`
+      SELECT c.type::text AS type,
+             c.deleted_at IS NULL AND NOT EXISTS (
+               SELECT 1 FROM hidden_categories h
+               WHERE h.category_id = c.id AND h.user_id = ${userId}::uuid
+             ) AS "isAvailable"
+      FROM categories c
+      WHERE c.id = ${id}::uuid AND (c.user_id IS NULL OR c.user_id = ${userId}::uuid)
+      FOR SHARE
+    `);
+    return rows[0] ?? null;
+  }
+
   /**
    * Memakai `lower()` seperti unique index (P-11). Bukan `mode: 'insensitive'`, yang memakai
    * `ILIKE` sehingga `_` dan `%` di nama akan dibaca sebagai wildcard.
