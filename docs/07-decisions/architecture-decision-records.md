@@ -172,7 +172,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 20 Desember 2026 (Project Final Rules §11)
-- **Implementasi:** sudah: prefix `/api/v1`, RFC 9457 Problem Details dengan `code` dan `errors`, validasi DTO class-validator, DTO request dan response terpisah, OpenAPI dari `@nestjs/swagger`. Belum: pagination (endpoint daftar pertama di Phase 3).
+- **Implementasi:** sudah: prefix `/api/v1`, RFC 9457 Problem Details dengan `code` dan `errors`, validasi DTO class-validator, DTO request dan response terpisah, OpenAPI dari `@nestjs/swagger`. pagination page-based (`PaginationQuery`, `page` dan `pageSize`, meta `totalItems`/`totalPages`) dipakai `GET /accounts` dan ledger rekening (tahap 3.2). Belum: daftar transaksi dan transfer (3.4–3.5).
 - **Keputusan:** REST, prefix `/api/v1`, JSON, cookie-based session authentication, validasi DTO NestJS dengan class-validator dan class-transformer, OpenAPI/Swagger sebagai API contract resmi, page-based pagination dengan stable ordering `createdAt DESC, id DESC`, format error RFC 9457 Problem Details dengan `code` internal yang stabil dan `errors` untuk validasi field. Request DTO dan Response DTO terpisah; database entity tidak diekspos.
 - **Ditetapkan kemudian:** status HTTP dan katalog error code: DEC-027. Penamaan field JSON: DEC-028. Urutan default daftar transaksi, transfer, dan ledger: DEC-029. Idempotency operasi finansial: DEC-033.
 
@@ -273,6 +273,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED
 - **Tanggal:** 20 Desember 2026
+- **Implementasi:** sudah (tahap 3.2): `POST /accounts` membuat rekening, ledger entry `OPENING_BALANCE` (hanya bila saldo awal > 0, `effective_at` = `accounts.created_at`), dan saldo awal dalam satu database transaction lewat posting service.
 - **Konteks:** Saldo awal rekening harus tercatat agar saldo dapat direkonsiliasi sepenuhnya dari ledger (DEC-011) tanpa dihitung sebagai pemasukan.
 - **Keputusan — pembuatan:**
   - Saat rekening dibuat, sistem membuat ledger entry khusus dengan entry type `OPENING_BALANCE` dan source `ACCOUNT_OPENING`.
@@ -369,7 +370,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED
 - **Tanggal:** 20 Desember 2026
-- **Implementasi:** sudah (tahap 3.1, 26 Desember 2026): `AccountsPostingService` dan `AccountsReconciliationService` di `apps/api/src/modules/accounts/`, dengan integration test atomicity, concurrency, deadlock, dan test tooling `balance-write-path.spec.ts` yang menjaga aturan 8. Belum: pemanggil (Accounts API tahap 3.2, Transactions 3.4–3.6) dan reconciliation terjadwal.
+- **Implementasi:** sudah (tahap 3.1, 26 Desember 2026): `AccountsPostingService` dan `AccountsReconciliationService` di `apps/api/src/modules/accounts/`, dengan integration test atomicity, concurrency, deadlock, dan test tooling `balance-write-path.spec.ts` yang menjaga aturan 8. Accounts API (tahap 3.2) sudah memakainya untuk opening balance. Belum: pemanggil Transactions (3.4–3.6) dan reconciliation terjadwal.
 - **Konteks:** Perubahan saldo harus melalui satu jalur agar aturan saldo tidak negatif, locking, dan rekonsiliasi hanya ditegakkan di satu tempat.
 - **Keputusan:**
 
@@ -415,6 +416,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED
 - **Tanggal:** 20 Desember 2026
+- **Implementasi:** sudah (tahap 3.2): `DELETE /accounts/{id}` mengunci baris (`FOR NO KEY UPDATE`), menolak saldo bukan nol dengan `ACCOUNT_BALANCE_NOT_ZERO`, lalu mengisi `deleted_at`; ledger tetap utuh dan posting ke rekening terhapus ditolak. Aman terhadap posting bersamaan (integration test).
 - **Konteks:** Total saldo hanya menjumlahkan rekening aktif. Bila rekening bersaldo boleh dihapus, saldonya hilang dari Dashboard padahal ledger masih mencatatnya.
 - **Keputusan:**
 
@@ -526,6 +528,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED
 - **Tanggal:** 20 Desember 2026
+- **Implementasi:** sudah (tahap 3.2): `type` divalidasi pada `POST` dan `PATCH /accounts`; mengubah `type` tidak menyentuh saldo atau ledger.
 - **Konteks:** `accounts.type` adalah enum; nilainya harus ditetapkan sebelum migration pertama (Final Pre-Migration Audit, blocker B1).
 - **Keputusan:** enum `accounts.type` memakai empat nilai:
 
@@ -617,7 +620,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 20 Desember 2026
-- **Implementasi:** sudah: infrastruktur `apps/api/src/common/idempotency/` (canonical JSON, decorator header, service) beserta test. Belum: dipasang ke operasi finansial (Phase 3).
+- **Implementasi:** sudah: infrastruktur `apps/api/src/common/idempotency/` (canonical JSON, decorator header, service) beserta test. sudah (tahap 3.2): `POST /accounts` (`CREATE_ACCOUNT`). Belum: transaksi dan transfer (tahap 3.4–3.5).
 - **Konteks:** Retry karena jaringan atau klik ganda dapat menggandakan operasi yang menulis ledger. Sebelumnya hanya transfer yang dilindungi idempotency key (DEC-010), dan schema transfer tidak dapat mendeteksi payload berbeda (Final Pre-Migration Audit, blocker B2 dan B4).
 - **Keputusan — operasi:**
 

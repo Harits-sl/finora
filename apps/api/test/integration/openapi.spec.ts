@@ -101,3 +101,35 @@ describe('OpenAPI: Authentication', () => {
     }
   });
 });
+
+describe('OpenAPI: Accounts', () => {
+  it.each([
+    ['get', '/accounts', [{ session: [] }]],
+    ['get', '/accounts/{id}', [{ session: [] }]],
+    ['get', '/accounts/{id}/ledger-entries', [{ session: [] }]],
+    ['get', '/accounts/{id}/balance', [{ session: [] }]],
+    ['post', '/accounts', [{ session: [], csrf: [] }]],
+    ['patch', '/accounts/{id}', [{ session: [], csrf: [] }]],
+    ['delete', '/accounts/{id}', [{ session: [], csrf: [] }]],
+  ])(
+    'requires the session (and CSRF in the same requirement for writes) on %s %s',
+    (method, path, security) => {
+      expect(operation(method, path).security).toEqual(security);
+      expect(operation(method, path).responses, `${method} ${path}`).toHaveProperty('429');
+    },
+  );
+
+  it('documents the Idempotency-Key header and the business errors of the write endpoints', () => {
+    const create = operation('post', '/accounts') as Operation & {
+      parameters?: { name: string; in: string; required?: boolean }[];
+    };
+
+    expect(create.parameters).toContainEqual(
+      expect.objectContaining({ name: 'Idempotency-Key', in: 'header', required: true }),
+    );
+    expect(create.responses['409']?.description).toBe('IDEMPOTENCY_KEY_REUSED');
+    expect(operation('delete', '/accounts/{id}').responses['422']?.description).toBe(
+      'ACCOUNT_BALANCE_NOT_ZERO',
+    );
+  });
+});

@@ -188,7 +188,7 @@ Soft delete rekening (APPROVED, DEC-032):
 - Saldo diperiksa dari `accounts.balance`. Soft delete tidak menghapus ledger entries, dan ledger rekening tersebut tetap ikut rekonsiliasi.
 - Rekening soft-deleted tidak menerima posting ledger baru, termasuk transfer masuk, reversal, dan transfer reversal. Pelanggaran dikembalikan sebagai `ACCOUNT_NOT_ACTIVE` (DEC-046).
 - CHECK `deleted_at IS NULL OR balance = 0` membuat database menolak rekening soft-deleted dengan saldo selain nol (DEC-046).
-- Aman terhadap concurrency (PROPOSED): soft delete memakai atomic conditional update `UPDATE accounts SET deleted_at = now() WHERE id = :id AND user_id = :userId AND deleted_at IS NULL AND balance = 0`; posting service memeriksa `deleted_at IS NULL` pada baris rekening yang sudah dikunci. Keduanya bertemu di row lock yang sama.
+- Aman terhadap concurrency (IMPLEMENTED, tahap 3.2, selaras IB-22): soft delete mengunci baris rekening (`SELECT ... FOR NO KEY UPDATE`), memeriksa `balance = 0` dan `deleted_at IS NULL` di bawah lock itu, lalu mengisi `deleted_at`; posting service memeriksa `deleted_at IS NULL` pada baris yang sudah dikunci dengan mode yang sama. Keduanya bertemu di row lock yang sama. Pola atomic conditional update yang sebelumnya diusulkan tidak dipakai, sesuai IB-22.
 - Saldo dikosongkan hanya lewat transaksi finansial normal (expense atau transfer), bukan dengan mengubah `accounts.balance` langsung.
 
 ## Authentication data (APPROVED, DEC-009)

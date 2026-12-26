@@ -4,7 +4,7 @@
 
 Dokumen ini menetapkan konvensi lintas endpoint untuk kontrak antara `apps/web` dan `apps/api`: autentikasi, otorisasi, format error, pagination, dan semantik pembatalan. Daftar endpoint ada di `api-endpoints.md`.
 
-**Status:** konvensi bertanda APPROVED bersumber dari DEC-018. Endpoint Authentication sudah IMPLEMENTED (Phase 2, 25 Desember 2026); endpoint domain lain belum. Fondasi HTTP sudah IMPLEMENTED (25 Desember 2026): format error, validasi DTO, dan penyajian OpenAPI (lihat bagian "Perilaku yang sudah diimplementasikan").
+**Status:** konvensi bertanda APPROVED bersumber dari DEC-018. Endpoint Authentication sudah IMPLEMENTED (Phase 2, 25 Desember 2026) dan endpoint Accounts sudah IMPLEMENTED (Phase 3 tahap 3.2, 26 Desember 2026); endpoint domain lain belum. Fondasi HTTP sudah IMPLEMENTED (25 Desember 2026): format error, validasi DTO, dan penyajian OpenAPI (lihat bagian "Perilaku yang sudah diimplementasikan").
 
 **API contract resmi adalah OpenAPI/Swagger** yang dihasilkan dari `apps/api`. Dokumen markdown di folder ini adalah rancangan sebelum implementasi; setelah implementasi dimulai, OpenAPI menjadi rujukan dan dokumen ini wajib diselaraskan dengannya.
 

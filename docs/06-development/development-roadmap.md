@@ -69,7 +69,7 @@ Rincian tahap mengikuti DEC-054 (APPROVED 26 Desember 2026): CI lebih dulu, back
 |---|---|---|
 | 3.0 | CI GitHub Actions | Selesai 26 Desember 2026 (`.github/workflows/ci.yml`; job verify dan e2e hijau) |
 | 3.1 | Accounts posting service dan rekonsiliasi | Selesai 26 Desember 2026 (amandemen IB-22 disetujui) |
-| 3.2 | Accounts API (opening balance, soft delete) | Belum |
+| 3.2 | Accounts API (opening balance, soft delete) | Selesai 26 Desember 2026 |
 | 3.3 | Categories API | Belum |
 | 3.4 | Transactions API | Belum |
 | 3.5 | Transfer API | Belum |

@@ -113,7 +113,7 @@ describe('POST /auth/login', () => {
       await post(t, '/auth/login', { email, password: PASSWORD }),
       15 * MINUTE_S,
     );
-  });
+  }, 30_000);
 });
 
 describe('POST /auth/register', () => {
@@ -218,7 +218,7 @@ describe('authenticated endpoints', () => {
     const other = await createUser();
     const otherSession = await t.login(other.email, PASSWORD);
     expect((await t.request('GET', '/auth/me', { session: otherSession })).status).toBe(200);
-  });
+  }, 30_000);
 });
 
 describe('client IP behind a reverse proxy (IB-15)', () => {

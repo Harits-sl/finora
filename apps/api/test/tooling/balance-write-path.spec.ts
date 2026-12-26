@@ -35,8 +35,9 @@ const WRITE_PATTERNS: { name: string; pattern: RegExp }[] = [
   },
   {
     name: 'Prisma write pada account yang menyebut balance',
+    // `balance` di dalam objek `data: { ... }` pada panggilan tulis; `select` dan pembacaan tidak terkena.
     pattern:
-      /\baccount\s*\.\s*(create|createMany|update|updateMany|upsert)\s*\(\s*\{[^]*?\bbalance\b/,
+      /\baccount\s*\.\s*(create|createMany|update|updateMany|upsert)\s*\(\s*\{(?:[^{}]|\{[^{}]*\})*?\b(data|create)\s*:\s*\{[^{}]*\bbalance\b/,
   },
 ];
 
