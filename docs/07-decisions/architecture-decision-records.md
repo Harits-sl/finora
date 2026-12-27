@@ -1176,6 +1176,9 @@ Entri berikut belum diputuskan. Dokumen lain wajib merujuk nomor DEC terkait dan
   1. `GET /accounts` menyertakan total saldo rekening aktif per currency di `meta.totals`, dihitung di database dan mencakup semua halaman. Frontend tidak menjumlahkan uang; Dashboard (Phase 4) harus memakai perhitungan yang sama.
   2. Library form: React Hook Form, dipakai form Accounts dan Categories dan form finansial berikutnya. Form authentication tetap form native.
 - **Implementasi (tahap 3.8):** sudah: app shell dengan sidebar yang dapat diciutkan dan drawer di bawah 1024px (keadaan ciut disimpan di cookie `finora_sidebar`), halaman Rekening dan detailnya, halaman Kategori di `/transactions/categories`, ikon kategori (daftar `CATEGORY_ICONS` di `packages/contracts`; system category memakai ikon menurut `systemKey` di frontend). Menu hanya memuat halaman yang sudah ada.
+- **Keputusan tahap 3.9 (APPROVED, 27 Desember 2026):**
+  1. Koreksi dari UI memakai dua request yang sudah ada (reversal, lalu entri pengganti); tidak ada endpoint khusus. Konsekuensi: bila pembuatan pengganti gagal, reversal tetap tercatat, sehingga UI menyatakannya dengan jelas dan menyimpan isian agar dapat dicoba ulang.
+- **Implementasi (tahap 3.9):** sudah: daftar, pencarian, filter, tambah, detail, ubah kategori/catatan, koreksi, dan pembatalan transaksi; daftar, tambah, detail, koreksi, dan pembatalan transfer. Transaksi dan transfer tampil di halaman terpisah (`/transactions` dan `/transactions/transfers`), bersama tab Kategori. Isian koreksi disimpan di `sessionStorage` (per tab) sampai pengganti tersimpan.
 - **Konsekuensi:** roadmap Phase 3 memuat tabel tahap seperti Phase 2.
 
 ---

@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { FormAlert } from '@/features/auth/components';
 import { formatDateTime } from '@/features/account-security/session-display';
@@ -48,6 +49,14 @@ export function AccountDetail({ id, timeZone }: { id: string; timeZone: string }
       <div>
         <h1 className="text-2xl font-semibold break-words">{name}</h1>
         <p className="text-sm text-muted-foreground">{ACCOUNT_TYPE_LABELS[type]}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" asChild>
+          <Link href={`/transactions?new=1&accountId=${id}`}>Catat transaksi</Link>
+        </Button>
+        <Button variant="outline" asChild>
+          <Link href={`/transactions/transfers?new=1&from=${id}`}>Transfer</Link>
+        </Button>
       </div>
       <Card>
         <CardContent className="flex flex-col gap-1">

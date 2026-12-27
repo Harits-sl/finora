@@ -197,7 +197,7 @@ describe('App shell', () => {
     render(<AppShell displayName="Budi">isi</AppShell>);
     click('Buka menu');
     const dialog = screen.getByRole('dialog', { name: 'Menu' });
-    const link = within(dialog).getByRole('link', { name: 'Kategori' });
+    const link = within(dialog).getByRole('link', { name: 'Transaksi' });
     link.addEventListener('click', (event) => event.preventDefault());
     fireEvent.click(link);
     expect(screen.queryByRole('dialog')).toBeNull();

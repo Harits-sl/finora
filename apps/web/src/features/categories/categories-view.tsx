@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/features/auth/components';
 import { LoadError, LoadingText } from '@/features/finance/components';
+import { TransactionTabs } from '@/features/transactions/shared';
 import { generalMessage, useLoad, useUnauthenticatedRedirect } from '@/features/finance/use-api';
 import { categoriesApi } from '@/lib/finance-api';
 import type { CategoryResponse, TransactionType } from '@finora/contracts';
@@ -48,6 +49,7 @@ export function CategoriesView() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">Kategori</h1>
+      <TransactionTabs />
       {error && <FormAlert variant="error">{error}</FormAlert>}
       {state.kind === 'loading' && <LoadingText>Memuat kategori…</LoadingText>}
       {state.kind === 'error' && <LoadError error={state.error} onRetry={reload} />}

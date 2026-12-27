@@ -68,6 +68,7 @@ test('registrasi, verifikasi email, login, dan logout', async ({ page }) => {
   await expect(page.getByText('Saldo pembukaan')).toBeVisible();
 
   // Kategori dengan ikon.
+  await page.getByRole('link', { name: 'Transaksi', exact: true }).click();
   await page.getByRole('link', { name: 'Kategori' }).click();
   await page.getByRole('button', { name: 'Tambah kategori pengeluaran' }).click();
   await page.getByLabel('Nama kategori').fill('Ngopi');
@@ -82,7 +83,12 @@ test('registrasi, verifikasi email, login, dan logout', async ({ page }) => {
 
   // Lebar minimum 360px: menu menjadi drawer dan halaman tidak bergulir horizontal.
   await page.setViewportSize({ width: 360, height: 740 });
-  for (const path of ['/accounts', '/transactions/categories']) {
+  for (const path of [
+    '/accounts',
+    '/transactions',
+    '/transactions/transfers',
+    '/transactions/categories',
+  ]) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByRole('status')).toBeHidden();

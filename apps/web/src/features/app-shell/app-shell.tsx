@@ -6,13 +6,13 @@ import { MESSAGES } from '@/features/auth/messages';
 import { authApi } from '@/lib/auth-api';
 import { cn } from '@/lib/utils';
 import {
+  ArrowLeftRight,
   House,
   LogOut,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
   ShieldCheck,
-  Tags,
   Wallet,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -20,11 +20,11 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { SIDEBAR_COOKIE } from './sidebar-cookie';
 
-/** Menu area login; Transaksi (3.9) dan Dashboard (Phase 4) ditambahkan saat halamannya ada. */
+/** Menu area login; Dashboard (Phase 4) ditambahkan saat halamannya ada. */
 export const NAV_ITEMS = [
   { href: '/', label: 'Beranda', icon: House },
   { href: '/accounts', label: 'Rekening', icon: Wallet },
-  { href: '/transactions/categories', label: 'Kategori', icon: Tags },
+  { href: '/transactions', label: 'Transaksi', icon: ArrowLeftRight },
   { href: '/settings/security', label: 'Keamanan akun', icon: ShieldCheck },
 ] as const;
 

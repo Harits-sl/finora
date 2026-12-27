@@ -5,7 +5,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { FormAlert } from '@/features/auth/components';
-import { useId, useState, type ComponentProps } from 'react';
+import { useId, useState, type ComponentProps, type ReactNode } from 'react';
 import { generalMessage, useUnauthenticatedRedirect } from './use-api';
 
 /** Field teks untuk React Hook Form: sebarkan hasil `register(...)` sebagai props. */
@@ -30,6 +30,57 @@ export function FormTextField({
         className="h-9"
       />
       {description && <FieldDescription id={`${id}-description`}>{description}</FieldDescription>}
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
+    </Field>
+  );
+}
+
+const CONTROL =
+  'w-full rounded-lg border border-input bg-card px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive disabled:opacity-50';
+
+export function FormSelect({
+  label,
+  error,
+  description,
+  children,
+  ...select
+}: ComponentProps<'select'> & { label: string; error?: string; description?: string }) {
+  const id = useId();
+  return (
+    <Field data-invalid={error ? true : undefined}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <select
+        {...select}
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className={`h-9 ${CONTROL}`}
+      >
+        {children}
+      </select>
+      {description && <FieldDescription>{description}</FieldDescription>}
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
+    </Field>
+  );
+}
+
+export function FormTextArea({
+  label,
+  error,
+  ...textarea
+}: ComponentProps<'textarea'> & { label: string; error?: string }) {
+  const id = useId();
+  return (
+    <Field data-invalid={error ? true : undefined}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <textarea
+        rows={3}
+        {...textarea}
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className={`py-2 read-only:opacity-60 ${CONTROL}`}
+      />
       {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </Field>
   );
@@ -85,6 +136,7 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   blocked,
+  blockedActions,
   action,
   describeError,
   onClose,
@@ -94,6 +146,8 @@ export function ConfirmDialog({
   description: string;
   confirmLabel: string;
   blocked?: string;
+  /** Jalan keluar yang ditawarkan saat aksi diblokir. */
+  blockedActions?: ReactNode;
   action: () => Promise<void>;
   describeError?: (error: unknown) => string | undefined;
   onClose: () => void;
@@ -119,10 +173,11 @@ export function ConfirmDialog({
   return (
     <Dialog title={title} description={blocked ?? description} onClose={onClose}>
       {error && <FormAlert variant="error">{error}</FormAlert>}
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button variant="outline" onClick={onClose}>
           {blocked ? 'Tutup' : 'Batal'}
         </Button>
+        {blocked && blockedActions}
         {!blocked && (
           <Button variant="destructive" disabled={pending} onClick={() => void confirm()}>
             {confirmLabel}

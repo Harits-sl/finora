@@ -76,7 +76,7 @@ Rincian tahap mengikuti DEC-054 (APPROVED 26 Desember 2026): CI lebih dulu, back
 | 3.6 | Reversal transaksi dan transfer | Selesai 27 Desember 2026 |
 | 3.7 | Integration test integritas, dokumen, OpenAPI | Selesai 27 Desember 2026 |
 | 3.8 | UI: sidebar, Accounts, Categories | Selesai 27 Desember 2026 |
-| 3.9 | UI: Transactions dan Transfers | Belum |
+| 3.9 | UI: Transactions dan Transfers | Selesai 27 Desember 2026 |
 | 3.10 | E2E alur finansial | Belum |
 
 Urutan fondasi backend (DEC-023). Transactions dan Transfer tidak boleh membangun mekanisme saldo sendiri, sehingga posting service dibangun lebih dulu:

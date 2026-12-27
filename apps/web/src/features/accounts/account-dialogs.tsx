@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { FormAlert, SubmitButton } from '@/features/auth/components';
@@ -16,6 +17,7 @@ import {
   type AccountResponse,
   type AccountType,
 } from '@finora/contracts';
+import Link from 'next/link';
 import { useId, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { ACCOUNT_TYPE_LABELS } from './labels';
@@ -167,6 +169,16 @@ export function DeleteAccountDialog({
       description="Riwayatnya tetap tersimpan, tetapi rekening ini tidak bisa dipakai untuk transaksi baru."
       confirmLabel="Hapus rekening"
       blocked={isZeroAmount(account.balance) ? undefined : NOT_EMPTY_MESSAGE}
+      blockedActions={
+        <>
+          <Button variant="outline" asChild>
+            <Link href={`/transactions?new=1&accountId=${account.id}`}>Catat pengeluaran</Link>
+          </Button>
+          <Button asChild>
+            <Link href={`/transactions/transfers?new=1&from=${account.id}`}>Buat transfer</Link>
+          </Button>
+        </>
+      }
       action={() => accountsApi.remove(account.id)}
       describeError={(error) =>
         error instanceof ApiError && error.code === 'ACCOUNT_BALANCE_NOT_ZERO'

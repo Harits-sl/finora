@@ -33,7 +33,7 @@ Catatan:
 - **Authentication** tidak muncul di sidebar karena halaman login, registrasi, verifikasi email, dan reset password berada di luar area terautentikasi. Ubah password dan pengelolaan session diakses dari Settings/akun, tetapi logikanya milik modul Authentication.
 - Setiap modul dapat memiliki halaman dan subhalaman sendiri. Jangan menempatkan domain lain sebagai sub-area Dashboard.
 - State sidebar (collapsed atau expanded) sebaiknya diingat antar sesi: disimpan di cookie `finora_sidebar` agar render server sama dengan klien (tahap 3.8).
-- Sejak tahap 3.8 area login memakai sidebar (≥ 1024px) dan drawer (< 1024px), menggantikan top bar DEC-052. Menu hanya memuat halaman yang sudah ada; Kategori tampil sebagai item sendiri sampai halaman Transaksi dibuat (tahap 3.9).
+- Sejak tahap 3.8 area login memakai sidebar (≥ 1024px) dan drawer (< 1024px), menggantikan top bar DEC-052. Menu hanya memuat halaman yang sudah ada; sejak tahap 3.9 Transfer dan Kategori diakses lewat tab di area Transaksi.
 
 ## Pola halaman
 
@@ -77,7 +77,7 @@ Setiap halaman mendefinisikan:
 ## Pembatalan dan koreksi transaksi
 
 - Transaksi dan transfer tidak memiliki aksi "hapus". Aksi yang tersedia adalah **Batalkan (reversal)** dengan alasan wajib.
-- Koreksi ditampilkan sebagai alur "batalkan lalu buat ulang" (reversal + transaksi pengganti).
+- Koreksi ditampilkan sebagai alur "batalkan lalu buat ulang" (reversal + transaksi pengganti), sebagai dua request (DEC-054 tahap 3.9). Bila pengganti gagal disimpan, jelaskan bahwa entri lama sudah dibatalkan dan tawarkan "Lanjutkan koreksi" dengan isian yang tersimpan.
 - Transaksi yang sudah direversal ditandai jelas (label, bukan hanya warna) dan tidak dapat direversal lagi.
 - Reversal memerlukan konfirmasi eksplisit karena memengaruhi saldo.
 - Hanya catatan dan kategori yang dapat diedit langsung (DEC-024). Field lain ditampilkan read-only dengan arahan ke alur "batalkan lalu buat ulang".
