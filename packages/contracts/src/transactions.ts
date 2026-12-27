@@ -27,6 +27,16 @@ export interface ResourceReference {
   isDeleted: boolean;
 }
 
+export const REASON_MAX_LENGTH = 500;
+
+/**
+ * `POST /transactions/{id}/reversal` dan `POST /transfers/{id}/reversal` → `201`
+ * `DataEnvelope<ReversalSummary>`. Waktu reversal ditentukan server (DEC-044).
+ */
+export interface CreateReversalRequest {
+  reason: string;
+}
+
 export interface ReversalSummary {
   id: string;
   reason: string;

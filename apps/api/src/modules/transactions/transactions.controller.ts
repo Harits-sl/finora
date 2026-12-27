@@ -9,6 +9,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+
 import {
   ApiCreatedResponse,
   ApiHeader,
@@ -24,10 +25,13 @@ import {
   IdempotencyKey,
 } from '../../common/idempotency/idempotency-key.decorator.js';
 import { type AuthContext, CurrentAuth } from '../authentication/session-auth.js';
+import { CreateReversalRequest } from './dto/create-reversal.request.js';
+import { ReversalEnvelope } from './dto/reversal.response.js';
 import { CreateTransactionRequest } from './dto/create-transaction.request.js';
 import { ListTransactionsQuery } from './dto/list-transactions.query.js';
 import { TransactionEnvelope, TransactionListEnvelope } from './dto/transaction.response.js';
 import { UpdateTransactionRequest } from './dto/update-transaction.request.js';
+import { ReversalsService } from './reversals.service.js';
 import { TransactionsService } from './transactions.service.js';
 
 const NOT_FOUND_DETAIL = 'Transaction not found';
@@ -36,7 +40,10 @@ const NOT_FOUND_DETAIL = 'Transaction not found';
 @ApiTags('Transactions')
 @Controller('transactions')
 export class TransactionsController {
-  constructor(private readonly transactions: TransactionsService) {}
+  constructor(
+    private readonly transactions: TransactionsService,
+    private readonly reversals: ReversalsService,
+  ) {}
 
   @Get()
   @ApiSecurity(SESSION_SECURITY)
@@ -98,5 +105,31 @@ export class TransactionsController {
     @Body() body: UpdateTransactionRequest,
   ) {
     return this.transactions.update(auth.userId, requireUuid(id, NOT_FOUND_DETAIL), body);
+  }
+
+  @Post(':id/reversal')
+  @ApiSecurity({ [SESSION_SECURITY]: [], [CSRF_SECURITY]: [] })
+  @ApiProblemResponses(
+    'VALIDATION_ERROR',
+    'UNAUTHENTICATED',
+    'CSRF_INVALID',
+    'NOT_FOUND',
+    'ALREADY_REVERSED',
+    'INSUFFICIENT_BALANCE',
+    'ACCOUNT_NOT_ACTIVE',
+    'RATE_LIMITED',
+  )
+  @HttpCode(HttpStatus.CREATED)
+  @ApiCreatedResponse({ type: ReversalEnvelope })
+  reverse(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id') id: string,
+    @Body() body: CreateReversalRequest,
+  ) {
+    return this.reversals.reverseTransaction(
+      auth.userId,
+      requireUuid(id, NOT_FOUND_DETAIL),
+      body.reason,
+    );
   }
 }

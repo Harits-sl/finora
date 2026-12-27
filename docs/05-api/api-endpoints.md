@@ -4,7 +4,7 @@
 
 Rancangan endpoint FINORA: method, path, tujuan, autentikasi, otorisasi, request/response, validasi, dan error.
 
-**Status: rancangan (PROPOSED), kecuali endpoint Authentication (Phase 2, 25 Desember 2026), Accounts (tahap 3.2), Categories (tahap 3.3), serta Transactions (tahap 3.4) dan Transfers (tahap 3.5, 27 Desember 2026) tanpa reversal yang sudah IMPLEMENTED; lihat catatan "Implementasi" per endpoint.** Tipe request dan response Authentication, Accounts, Categories, Transactions, dan Transfers tersedia di `packages/contracts` (IB-25). Konvensi mengikuti `api-overview.md`. Setelah implementasi, OpenAPI/Swagger menjadi API contract resmi. Contoh JSON memakai `camelCase` untuk nama field (DEC-028), UUID v7, nilai uang sebagai string empat desimal (DEC-030), dan nilai enum UPPER_SNAKE_CASE tanpa mapping (DEC-042).
+**Status: rancangan (PROPOSED), kecuali endpoint Authentication (Phase 2, 25 Desember 2026), Accounts (tahap 3.2), Categories (tahap 3.3), Transactions (tahap 3.4), Transfers (tahap 3.5), dan reversal (tahap 3.6, 27 Desember 2026) yang sudah IMPLEMENTED; lihat catatan "Implementasi" per endpoint.** Tipe request dan response Authentication, Accounts, Categories, Transactions, dan Transfers tersedia di `packages/contracts` (IB-25). Konvensi mengikuti `api-overview.md`. Setelah implementasi, OpenAPI/Swagger menjadi API contract resmi. Contoh JSON memakai `camelCase` untuk nama field (DEC-028), UUID v7, nilai uang sebagai string empat desimal (DEC-030), dan nilai enum UPPER_SNAKE_CASE tanpa mapping (DEC-042).
 
 **Format nominal (APPROVED, DEC-030):**
 - Request dan response mengirim nominal sebagai JSON string, bukan number.
@@ -251,7 +251,7 @@ Kategori adalah bagian dari domain Transactions.
 
 Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakukan lewat Accounts posting service dalam database transaction yang sama (DEC-023).
 
-**Implementasi (tahap 3.4, 26 Desember 2026):** `GET`, `POST`, `GET /{id}`, dan `PATCH` sudah ada (`apps/api/src/modules/transactions/`, tipe di `packages/contracts/src/transactions.ts`). Reversal belum (tahap 3.6), sehingga `reversal` selalu `null` sampai tahap itu. `note` opsional, maksimal 500 karakter setelah `trim`, boleh beberapa baris, tanpa emoji, karakter tak terlihat, atau karakter kontrol lain; string kosong disimpan sebagai `null` (DEC-054).
+**Implementasi (tahap 3.4, 26 Desember 2026):** `GET`, `POST`, `GET /{id}`, dan `PATCH` sudah ada (`apps/api/src/modules/transactions/`, tipe di `packages/contracts/src/transactions.ts`). Reversal ditambahkan di tahap 3.6 (27 Desember 2026). `note` opsional, maksimal 500 karakter setelah `trim`, boleh beberapa baris, tanpa emoji, karakter tak terlihat, atau karakter kontrol lain; string kosong disimpan sebagai `null` (DEC-054).
 
 ### GET `/api/v1/transactions`
 
@@ -312,9 +312,9 @@ Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakuk
 
 ### POST `/api/v1/transactions/{id}/reversal`
 
-- **Request:** `reason` (wajib, tidak kosong). Waktu reversal tidak diterima dari pengguna; field waktu apa pun ditolak dengan `400 VALIDATION_ERROR` (DEC-044).
+- **Request:** `reason` (wajib; 1–500 karakter setelah `trim`, boleh beberapa baris, tanpa emoji, karakter tak terlihat, atau karakter kontrol lain, sama seperti `note`). Waktu reversal tidak diterima dari pengguna; field waktu apa pun ditolak dengan `400 VALIDATION_ERROR` (DEC-044).
 - **Perilaku:** waktu reversal = waktu server request ini, dipakai untuk `createdAt` reversal dan `effectiveAt` entry `REVERSAL`. Membuat satu baris `reversals` (dengan `transactionId`) dan satu ledger entry `REVERSAL` yang membalik arah entry asli (`INCOME` → `DEBIT`, `EXPENSE` → `CREDIT`), lalu memperbarui saldo secara atomik (DEC-043). Ditolak bila saldo akan menjadi negatif.
-- **Response 201:** objek reversal. **Error:** `409 ALREADY_REVERSED`, `404`, `INSUFFICIENT_BALANCE`, `ACCOUNT_NOT_ACTIVE` bila rekening transaksi sudah dihapus (DEC-046).
+- **Response 201:** `{ "data": { "id", "reason", "createdAt" } }`, sama dengan field `reversal` pada objek transaksi. **Error:** `400`, `409 ALREADY_REVERSED`, `404`, `INSUFFICIENT_BALANCE`, `ACCOUNT_NOT_ACTIVE` bila rekening transaksi sudah dihapus (DEC-046).
 - Tidak memakai `Idempotency-Key`; retry setelah berhasil menghasilkan `409 ALREADY_REVERSED` (DEC-033).
 
 ---
@@ -323,7 +323,7 @@ Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakuk
 
 Dilayani modul Transactions, bukan modul tersendiri; path `/api/v1/transfers` tetap (DEC-023). Debit dan credit dikirim ke Accounts posting service sebagai satu batch atomik.
 
-**Implementasi (tahap 3.5, 27 Desember 2026):** `POST`, `GET`, dan `GET /{id}` sudah ada (tipe di `packages/contracts/src/transfers.ts`). Reversal belum (tahap 3.6), sehingga `reversal` selalu `null` sampai tahap itu. Item berisi `id`, `fromAccount`, `toAccount`, `amount`, `currencyCode`, `note`, `occurredAt`, `createdAt`, `reversal`. Transfer tidak dapat diedit, termasuk `note`-nya, dan daftarnya tidak memiliki filter (DEC-054). `note` mengikuti aturan `note` transaksi.
+**Implementasi (tahap 3.5, 27 Desember 2026):** `POST`, `GET`, dan `GET /{id}` sudah ada (tipe di `packages/contracts/src/transfers.ts`). Reversal ditambahkan di tahap 3.6. Item berisi `id`, `fromAccount`, `toAccount`, `amount`, `currencyCode`, `note`, `occurredAt`, `createdAt`, `reversal`. Transfer tidak dapat diedit, termasuk `note`-nya, dan daftarnya tidak memiliki filter (DEC-054). `note` mengikuti aturan `note` transaksi.
 
 ### POST `/api/v1/transfers`
 
@@ -341,7 +341,8 @@ Dilayani modul Transactions, bukan modul tersendiri; path `/api/v1/transfers` te
 
 ### POST `/api/v1/transfers/{id}/reversal`
 
-- **Request:** `reason` (wajib). Waktu reversal tidak diterima dari pengguna (DEC-044).
+- **Request:** `reason` (wajib; aturan sama dengan reversal transaksi). Waktu reversal tidak diterima dari pengguna (DEC-044).
+- **Response 201:** `{ "data": { "id", "reason", "createdAt" } }`.
 - **Perilaku:** waktu reversal = waktu server request ini. Membuat satu baris `reversals` (dengan `transferId`) dan dua ledger entry `REVERSAL` yang merujuk `reversal_id` yang sama: `CREDIT` pada rekening asal dan `DEBIT` pada rekening tujuan, dalam satu batch atomik (DEC-043). Ditolak bila saldo rekening tujuan tidak cukup untuk didebit.
 - **Error:** `409 ALREADY_REVERSED`, `404`, `INSUFFICIENT_BALANCE`, `ACCOUNT_NOT_ACTIVE` bila salah satu rekening sudah dihapus (DEC-046).
 - Tidak memakai `Idempotency-Key`; retry setelah berhasil menghasilkan `409 ALREADY_REVERSED` (DEC-033).

@@ -370,7 +370,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED
 - **Tanggal:** 20 Desember 2026
-- **Implementasi:** sudah (tahap 3.1, 26 Desember 2026): `AccountsPostingService` dan `AccountsReconciliationService` di `apps/api/src/modules/accounts/`, dengan integration test atomicity, concurrency, deadlock, dan test tooling `balance-write-path.spec.ts` yang menjaga aturan 8. Accounts API (tahap 3.2) sudah memakainya untuk opening balance. Transactions (tahap 3.4) memakainya untuk income dan expense. Transfer (tahap 3.5) memakainya sebagai satu batch debit dan credit. Belum: reversal (3.6) serta reconciliation terjadwal.
+- **Implementasi:** sudah (tahap 3.1, 26 Desember 2026): `AccountsPostingService` dan `AccountsReconciliationService` di `apps/api/src/modules/accounts/`, dengan integration test atomicity, concurrency, deadlock, dan test tooling `balance-write-path.spec.ts` yang menjaga aturan 8. Accounts API (tahap 3.2) sudah memakainya untuk opening balance. Transactions (tahap 3.4) memakainya untuk income dan expense. Transfer (tahap 3.5) memakainya sebagai satu batch debit dan credit. Reversal (tahap 3.6) memakainya untuk entry `REVERSAL`. Belum: reconciliation terjadwal.
 - **Konteks:** Perubahan saldo harus melalui satu jalur agar aturan saldo tidak negatif, locking, dan rekonsiliasi hanya ditegakkan di satu tempat.
 - **Keputusan:**
 
@@ -832,7 +832,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 24 Desember 2026
-- **Implementasi:** sudah: katalog error code di `packages/contracts` dan filter Problem Details; code autentikasi (`VALIDATION_ERROR`, `UNAUTHENTICATED`, `CSRF_INVALID`, `NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`) dipakai dan teruji. Code domain finansial dipakai sejak `ACCOUNT_BALANCE_NOT_ZERO` (tahap 3.2) serta `CATEGORY_NAME_TAKEN` dan `CATEGORY_NOT_HIDEABLE` (tahap 3.3). Code transaksi dipakai sejak tahap 3.4. Code transfer dipakai sejak tahap 3.5. Belum: alur reversal (3.6).
+- **Implementasi:** sudah: katalog error code di `packages/contracts` dan filter Problem Details; code autentikasi (`VALIDATION_ERROR`, `UNAUTHENTICATED`, `CSRF_INVALID`, `NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`) dipakai dan teruji. Code domain finansial dipakai sejak `ACCOUNT_BALANCE_NOT_ZERO` (tahap 3.2) serta `CATEGORY_NAME_TAKEN` dan `CATEGORY_NOT_HIDEABLE` (tahap 3.3). Code transaksi dipakai sejak tahap 3.4. Code transfer dipakai sejak tahap 3.5, `ALREADY_REVERSED` untuk reversal sejak tahap 3.6.
 - **Konteks:** Katalog error code menandai banyak status sebagai "400/422, OPEN". Frontend dan OpenAPI membutuhkan status yang pasti.
 - **Keputusan:** status HTTP mengikuti jenis kesalahan; frontend menentukan perilaku dari `code`, bukan dari status. Nama error code di tabel berikut APPROVED.
 
@@ -1169,6 +1169,9 @@ Entri berikut belum diputuskan. Dokumen lain wajib merujuk nomor DEC terkait dan
   2. `note` transfer mengikuti aturan `note` transaksi.
   3. `GET /transfers` tanpa filter.
   4. Transfer tidak dapat diedit, termasuk `note`; koreksi lewat reversal lalu transfer baru.
+- **Keputusan tahap 3.6 (APPROVED, 27 Desember 2026):**
+  1. `reason` mengikuti aturan karakter dan panjang `note` (1–500 karakter setelah `trim`), dan wajib diisi.
+  2. Response `201` reversal berisi `id`, `reason`, dan `createdAt`, sama dengan field `reversal` pada transaksi dan transfer.
 - **Konsekuensi:** roadmap Phase 3 memuat tabel tahap seperti Phase 2.
 
 ---

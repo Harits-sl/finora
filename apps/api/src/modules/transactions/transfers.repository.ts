@@ -37,7 +37,15 @@ export class TransfersRepository {
   }
 
   find(userId: string, id: string): Promise<TransferRecord | null> {
-    return this.prisma.transfer.findFirst({ where: { id, userId }, select: TRANSFER_SELECT });
+    return this.findWithin(this.prisma, userId, id);
+  }
+
+  findWithin(
+    client: Prisma.TransactionClient,
+    userId: string,
+    id: string,
+  ): Promise<TransferRecord | null> {
+    return client.transfer.findFirst({ where: { id, userId }, select: TRANSFER_SELECT });
   }
 
   async list(

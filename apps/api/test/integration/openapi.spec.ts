@@ -67,6 +67,8 @@ describe('OpenAPI: Authentication', () => {
     ['get', '/auth/sessions', [{ session: [] }]],
     ['post', '/auth/password/change', [{ session: [], csrf: [] }]],
     ['delete', '/auth/sessions/{id}', [{ session: [], csrf: [] }]],
+    ['post', '/transactions/{id}/reversal', [{ session: [], csrf: [] }]],
+    ['post', '/transfers/{id}/reversal', [{ session: [], csrf: [] }]],
   ])(
     'requires the session (and CSRF in the same requirement for writes) on %s %s',
     (method, path, security) => {

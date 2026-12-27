@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { IdempotencyModule } from '../../common/idempotency/idempotency.module.js';
 import { AccountsModule } from '../accounts/accounts.module.js';
+import { ReversalsRepository } from './reversals.repository.js';
+import { ReversalsService } from './reversals.service.js';
 import { TransactionsController } from './transactions.controller.js';
 import { TransactionsRepository } from './transactions.repository.js';
 import { TransactionsService } from './transactions.service.js';
@@ -19,6 +21,8 @@ import { CategoriesService } from './categories/categories.service.js';
   imports: [AccountsModule, IdempotencyModule],
   controllers: [CategoriesController, TransactionsController, TransfersController],
   providers: [
+    ReversalsRepository,
+    ReversalsService,
     CategoriesRepository,
     CategoriesService,
     TransactionsRepository,
