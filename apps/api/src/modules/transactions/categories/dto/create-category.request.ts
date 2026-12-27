@@ -1,13 +1,15 @@
 import {
+  CATEGORY_ICONS,
   CATEGORY_NAME_MAX_LENGTH,
+  type CategoryIcon,
   type CreateCategoryRequest as CreateCategoryRequestContract,
   NAME_PATTERN,
   TRANSACTION_TYPES,
   type TransactionType,
 } from '@finora/contracts';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsIn, IsString, Length } from 'class-validator';
+import { IsIn, IsOptional, IsString, Length } from 'class-validator';
 import { IsPlainName, trimString } from '../../../authentication/dto/normalize.js';
 
 export class CreateCategoryRequest implements CreateCategoryRequestContract {
@@ -26,4 +28,9 @@ export class CreateCategoryRequest implements CreateCategoryRequestContract {
   @ApiProperty({ enum: TRANSACTION_TYPES })
   @IsIn(TRANSACTION_TYPES)
   type!: TransactionType;
+
+  @ApiPropertyOptional({ enum: CATEGORY_ICONS, nullable: true })
+  @IsOptional()
+  @IsIn(CATEGORY_ICONS)
+  icon?: CategoryIcon | null;
 }

@@ -105,7 +105,7 @@ Saldo awal dicatat sebagai ledger entry `OPENING_BALANCE` saat rekening dibuat, 
 | `name` | string | ya | Tidak boleh kosong. Unik tanpa membedakan huruf besar-kecil: per pengguna per `type` di antara kategori yang belum dihapus, dan antar system category per `type`. Nama kategori pengguna yang sama dengan system category bertipe sama ditolak service dengan `CATEGORY_NAME_TAKEN` (DEC-046) |
 | `type` | enum `INCOME` \| `EXPENSE` | ya | Harus cocok dengan `transactions.type` (DEC-040) |
 | `system_key` | string | tidak | Wajib untuk system category dan kosong untuk kategori pengguna (CHECK); unique; kunci upsert seed. Termasuk `OTHER_INCOME` dan `OTHER_EXPENSE` ("Lainnya", DEC-040). Daftar seed di `schema-constraint-catalog.md` (DEC-046) |
-| `icon` | string | tidak | Pengenal ikon |
+| `icon` | string | tidak | Nama ikon dari daftar `CATEGORY_ICONS` (DEC-054); divalidasi API. Kosong untuk system category |
 | `created_at` | timestamptz | ya | — |
 | `updated_at` | timestamptz | ya | Diperbarui saat kategori pengguna diedit (DEC-046) |
 | `deleted_at` | timestamptz | tidak | Soft delete; hanya untuk user-created category (check: system category selalu kosong) |

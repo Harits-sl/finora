@@ -57,6 +57,8 @@ export interface ApiRequestOptions {
   /** Diserialisasi sebagai JSON. */
   body?: unknown;
   signal?: AbortSignal;
+  /** Header `Idempotency-Key` untuk operasi pembuatan finansial (DEC-033). */
+  idempotencyKey?: string;
 }
 
 /**
@@ -66,6 +68,9 @@ export interface ApiRequestOptions {
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const method = options.method ?? 'GET';
   const headers = new Headers({ Accept: 'application/json' });
+  if (options.idempotencyKey !== undefined) {
+    headers.set('Idempotency-Key', options.idempotencyKey);
+  }
   if (options.body !== undefined) {
     headers.set('Content-Type', 'application/json');
   }

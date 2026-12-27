@@ -1,8 +1,9 @@
 import type {
   AccountResponse as AccountResponseContract,
+  AccountListResponse,
   AccountType,
+  CurrencyTotal,
   DataEnvelope,
-  PaginatedEnvelope,
 } from '@finora/contracts';
 import { ACCOUNT_TYPES } from '@finora/contracts';
 import { ApiProperty } from '@nestjs/swagger';
@@ -46,10 +47,26 @@ export class AccountEnvelope implements DataEnvelope<AccountResponseContract> {
   data!: AccountResponse;
 }
 
-export class AccountListEnvelope implements PaginatedEnvelope<AccountResponseContract> {
+export class CurrencyTotalResponse implements CurrencyTotal {
+  @ApiProperty({ example: 'IDR' })
+  currencyCode!: string;
+
+  @ApiProperty({ example: '2500000.0000' })
+  balance!: string;
+}
+
+export class AccountListMetaResponse extends PageMetaResponse {
+  @ApiProperty({
+    type: [CurrencyTotalResponse],
+    description: 'Total saldo seluruh rekening aktif per currency, bukan hanya halaman ini',
+  })
+  totals!: CurrencyTotalResponse[];
+}
+
+export class AccountListEnvelope implements AccountListResponse {
   @ApiProperty({ type: [AccountResponse] })
   data!: AccountResponse[];
 
-  @ApiProperty({ type: PageMetaResponse })
-  meta!: PageMetaResponse;
+  @ApiProperty({ type: AccountListMetaResponse })
+  meta!: AccountListMetaResponse;
 }

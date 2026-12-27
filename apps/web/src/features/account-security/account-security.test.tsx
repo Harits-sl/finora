@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppHeader } from '@/features/app-shell/app-header';
+import { AppShell } from '@/features/app-shell/app-shell';
 import { deviceLabel } from './session-display';
 import { SecuritySettings } from './security-settings';
 
@@ -93,7 +93,7 @@ afterEach(() => {
 describe('App header', () => {
   it('menandai menu halaman aktif dan menampilkan nama pengguna', () => {
     pathname = '/settings/security';
-    render(<AppHeader displayName="Budi" />);
+    render(<AppShell displayName="Budi">{null}</AppShell>);
 
     const nav = screen.getByRole('navigation', { name: 'Navigasi utama' });
     expect(
@@ -108,7 +108,7 @@ describe('App header', () => {
   it('Keluar memanggil logout dengan token CSRF lalu kembali ke /login', async () => {
     document.cookie = 'finora_csrf=tok; path=/';
     fetchMock.mockResolvedValue(noContent());
-    render(<AppHeader displayName="Budi" />);
+    render(<AppShell displayName="Budi">{null}</AppShell>);
     fireEvent.click(screen.getByRole('button', { name: 'Keluar' }));
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/login'));
@@ -121,7 +121,7 @@ describe('App header', () => {
 
   it('logout gagal karena jaringan tetap di halaman dan menampilkan pesan', async () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
-    render(<AppHeader displayName="Budi" />);
+    render(<AppShell displayName="Budi">{null}</AppShell>);
     fireEvent.click(screen.getByRole('button', { name: 'Keluar' }));
 
     expect(await screen.findByRole('alert')).toHaveProperty(

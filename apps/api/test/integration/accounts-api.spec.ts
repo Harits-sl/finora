@@ -349,7 +349,13 @@ describe('GET /accounts (IB-26, DEC-029)', () => {
 
     expect(page1.status).toBe(200);
     expect(page1.body.data.map((item: { id: string }) => item.id)).toEqual([third, second]);
-    expect(page1.body.meta).toEqual({ page: 1, pageSize: 2, totalItems: 3, totalPages: 2 });
+    expect(page1.body.meta).toEqual({
+      page: 1,
+      pageSize: 2,
+      totalItems: 3,
+      totalPages: 2,
+      totals: [{ currencyCode: 'IDR', balance: '60.0000' }],
+    });
     expect(page2.body.data.map((item: { id: string }) => item.id)).toEqual([first]);
   });
 
@@ -360,7 +366,7 @@ describe('GET /accounts (IB-26, DEC-029)', () => {
 
     expect(response.body).toEqual({
       data: [],
-      meta: { page: 1, pageSize: 25, totalItems: 0, totalPages: 0 },
+      meta: { page: 1, pageSize: 25, totalItems: 0, totalPages: 0, totals: [] },
     });
   });
 
@@ -730,5 +736,35 @@ describe('input yang tidak boleh berakhir sebagai 500', () => {
     const response = await call(user, 'PATCH', `/accounts/${id}`, { name: null });
 
     expect(response.body.errors?.name?.join()).not.toContain('control');
+  });
+});
+
+describe('GET /accounts: meta.totals', () => {
+  it('sums every active account of the caller, across all pages', async () => {
+    const user = await createUser();
+    const other = await createUser();
+    const open = async (owner: TestUser, openingBalance: string) => {
+      const response = await testApp.request('POST', '/accounts', {
+        session: owner.session,
+        body: { name: 'Rekening', type: 'BANK', openingBalance },
+        headers: { 'Idempotency-Key': randomUUID() },
+      });
+      return ((await response.json()) as { data: { id: string } }).data.id;
+    };
+    const totals = async () => {
+      const response = await testApp.request('GET', '/accounts?pageSize=1', {
+        session: user.session,
+      });
+      return ((await response.json()) as { meta: { totals: unknown } }).meta.totals;
+    };
+    expect(await totals()).toEqual([]);
+
+    await open(user, '100000.5');
+    await open(user, '0.0001');
+    await open(other, '999');
+    const deleted = await open(user, '0');
+    await testApp.request('DELETE', `/accounts/${deleted}`, { session: user.session });
+
+    expect(await totals()).toEqual([{ currencyCode: 'IDR', balance: '100000.5001' }]);
   });
 });

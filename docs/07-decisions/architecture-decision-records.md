@@ -1152,7 +1152,7 @@ Entri berikut belum diputuskan. Dokumen lain wajib merujuk nomor DEC terkait dan
 - **Keputusan pengguna (26 Desember 2026):**
   1. Backend (3.1–3.7) dikerjakan lebih dulu, UI sesudahnya.
   2. CI GitHub Actions dikerjakan sebelum tahap 3.1 sebagai tahap 3.0 (menyelesaikan baris "CI GitHub Actions" Phase 1).
-  3. Library form: belum diputuskan; tetap form native (DEC-052) dan ditinjau di tahap 3.8.
+  3. Library form: belum diputuskan; tetap form native (DEC-052) dan ditinjau di tahap 3.8 (lihat keputusan tahap 3.8).
 - **Keputusan tahap 3.3 (APPROVED, 26 Desember 2026):**
   1. `GET /categories` tanpa pagination: pemilih kategori membutuhkan semua data. Pengecualian dari aturan page-based pagination; jumlah kategori pengguna tidak dibatasi.
   2. Operasi yang tidak berlaku untuk jenis kategorinya (mengubah atau menghapus system category, menyembunyikan kategori pengguna) → `404 NOT_FOUND`; tidak ada error code baru.
@@ -1172,6 +1172,10 @@ Entri berikut belum diputuskan. Dokumen lain wajib merujuk nomor DEC terkait dan
 - **Keputusan tahap 3.6 (APPROVED, 27 Desember 2026):**
   1. `reason` mengikuti aturan karakter dan panjang `note` (1–500 karakter setelah `trim`), dan wajib diisi.
   2. Response `201` reversal berisi `id`, `reason`, dan `createdAt`, sama dengan field `reversal` pada transaksi dan transfer.
+- **Keputusan tahap 3.8 (APPROVED, 27 Desember 2026):**
+  1. `GET /accounts` menyertakan total saldo rekening aktif per currency di `meta.totals`, dihitung di database dan mencakup semua halaman. Frontend tidak menjumlahkan uang; Dashboard (Phase 4) harus memakai perhitungan yang sama.
+  2. Library form: React Hook Form, dipakai form Accounts dan Categories dan form finansial berikutnya. Form authentication tetap form native.
+- **Implementasi (tahap 3.8):** sudah: app shell dengan sidebar yang dapat diciutkan dan drawer di bawah 1024px (keadaan ciut disimpan di cookie `finora_sidebar`), halaman Rekening dan detailnya, halaman Kategori di `/transactions/categories`, ikon kategori (daftar `CATEGORY_ICONS` di `packages/contracts`; system category memakai ikon menurut `systemKey` di frontend). Menu hanya memuat halaman yang sudah ada.
 - **Konsekuensi:** roadmap Phase 3 memuat tabel tahap seperti Phase 2.
 
 ---

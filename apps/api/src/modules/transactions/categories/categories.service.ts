@@ -45,15 +45,24 @@ export class CategoriesService {
     body: UpdateCategoryRequest,
   ): Promise<DataEnvelope<CategoryResponseContract>> {
     const category = await this.requireOwned(userId, id);
-    const { name } = body;
-    if (name === undefined) {
+    const { name, icon } = body;
+    if (name === undefined && icon === undefined) {
       return { data: CategoryResponse.from(category) };
     }
-    await this.rejectSystemName(category.type, name);
-    if (!(await rejectDuplicateName(() => this.repository.rename(userId, id, name)))) {
+    if (name !== undefined) {
+      await this.rejectSystemName(category.type, name);
+    }
+    const data = { name, icon };
+    if (!(await rejectDuplicateName(() => this.repository.update(userId, id, data)))) {
       throw notFound();
     }
-    return { data: CategoryResponse.from({ ...category, name }) };
+    return {
+      data: CategoryResponse.from({
+        ...category,
+        name: name ?? category.name,
+        icon: icon === undefined ? category.icon : icon,
+      }),
+    };
   }
 
   /** Soft delete: transaksi lama tetap mereferensikan kategori ini. */

@@ -162,6 +162,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 ### GET `/api/v1/accounts`
 
 - Rekening aktif (belum soft delete) milik pengguna. Pagination page-based; ordering `createdAt DESC, id DESC`.
+- `meta.totals`: jumlah saldo seluruh rekening aktif per currency (`[{ "currencyCode": "IDR", "balance": "1250000.0000" }]`, kosong bila belum ada rekening), tidak bergantung pada halaman (DEC-054 tahap 3.8).
 
 ```json
 {
@@ -175,7 +176,13 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
       "createdAt": "2026-12-01T03:00:00Z"
     }
   ],
-  "meta": { "page": 1, "pageSize": 25, "totalItems": 1, "totalPages": 1 }
+  "meta": {
+    "page": 1,
+    "pageSize": 25,
+    "totalItems": 1,
+    "totalPages": 1,
+    "totals": [{ "currencyCode": "IDR", "balance": "1250000.0000" }]
+  }
 }
 ```
 
@@ -226,17 +233,18 @@ Nilai `type`: `CASH`, `BANK`, `E_WALLET`, `OTHER` (DEC-038). Format string nomin
 
 Kategori adalah bagian dari domain Transactions.
 
-**Implementasi (tahap 3.3, 26 Desember 2026):** seluruh endpoint di bagian ini sudah ada (`apps/api/src/modules/transactions/categories/`, tipe di `packages/contracts/src/categories.ts`). Kategori milik pengguna lain, yang sudah di-soft delete, atau ID yang bukan UUID → `404 NOT_FOUND`. Operasi yang tidak berlaku untuk jenis kategorinya (mengubah atau menghapus system category, menyembunyikan kategori pengguna) juga `404` (DEC-054). Kolom `icon` belum dipakai API (ditunda ke tahap 3.8).
+**Implementasi (tahap 3.3, 26 Desember 2026):** seluruh endpoint di bagian ini sudah ada (`apps/api/src/modules/transactions/categories/`, tipe di `packages/contracts/src/categories.ts`). Kategori milik pengguna lain, yang sudah di-soft delete, atau ID yang bukan UUID → `404 NOT_FOUND`. Operasi yang tidak berlaku untuk jenis kategorinya (mengubah atau menghapus system category, menyembunyikan kategori pengguna) juga `404` (DEC-054). Field `icon` dipakai sejak tahap 3.8.
 
 ### GET `/api/v1/categories`
 
 - Mengembalikan system categories dan user categories milik pengguna yang belum dihapus. **Filter:** `type=INCOME|EXPENSE`, `includeHidden=true|false` (default `false`).
 - **Response 200:** `{ "data": [...] }` tanpa pagination dan tanpa `meta` (DEC-054); urutan `createdAt DESC, id DESC`.
-- Item: `id`, `name`, `type`, `isSystem`, `isHidden`, `systemKey` (`null` untuk kategori pengguna), `createdAt`. Kategori "Lainnya" income dan expense selalu ada dan tidak pernah tersembunyi (DEC-040).
+- Item: `id`, `name`, `type`, `isSystem`, `isHidden`, `systemKey` (`null` untuk kategori pengguna), `icon` (`null` untuk system category dan kategori tanpa ikon), `createdAt`. Kategori "Lainnya" income dan expense selalu ada dan tidak pernah tersembunyi (DEC-040).
 
 ### POST / PATCH / DELETE `/api/v1/categories[/{id}]`
 
-- Hanya untuk user-created category. `POST`: `name` dan `type` → `201`. `PATCH`: hanya `name`; `type` tidak dapat diubah (`400`), dan body `{}` tidak mengubah apa pun.
+- `icon` harus salah satu nama di `CATEGORY_ICONS` (`packages/contracts`); nama lain → `400 VALIDATION_ERROR` (DEC-054).
+- Hanya untuk user-created category. `POST`: `name`, `type`, dan `icon` opsional → `201`. `PATCH`: hanya `name` dan `icon` (`null` menghapus ikon); `type` tidak dapat diubah (`400`), dan body `{}` tidak mengubah apa pun.
 - `name` di-`trim`, 1–100 karakter, tanpa emoji, karakter tak terlihat, maupun karakter kontrol (DEC-050); unik per pengguna per `type` tanpa membedakan huruf besar-kecil di antara kategori yang belum dihapus, dan tidak boleh sama dengan nama system category bertipe sama. Pelanggaran → `409 CATEGORY_NAME_TAKEN` (DEC-046).
 - `DELETE` = soft delete, `204`; transaksi lama tetap mereferensikan kategori tersebut dan namanya dapat dipakai lagi.
 
@@ -278,7 +286,13 @@ Dilayani modul Transactions. Perubahan saldo dari transaksi dan reversal dilakuk
       "reversal": null
     }
   ],
-  "meta": { "page": 1, "pageSize": 25, "totalItems": 1, "totalPages": 1 }
+  "meta": {
+    "page": 1,
+    "pageSize": 25,
+    "totalItems": 1,
+    "totalPages": 1,
+    "totals": [{ "currencyCode": "IDR", "balance": "1250000.0000" }]
+  }
 }
 ```
 

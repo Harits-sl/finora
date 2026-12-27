@@ -1,4 +1,6 @@
 import {
+  CATEGORY_ICONS,
+  type CategoryIcon,
   type CategoryResponse as CategoryResponseContract,
   type DataEnvelope,
   TRANSACTION_TYPES,
@@ -26,6 +28,9 @@ export class CategoryResponse implements CategoryResponseContract {
   @ApiProperty({ type: String, nullable: true, example: 'FOOD_AND_DRINK' })
   systemKey!: string | null;
 
+  @ApiProperty({ type: String, enum: CATEGORY_ICONS, nullable: true })
+  icon!: CategoryIcon | null;
+
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;
 
@@ -37,6 +42,8 @@ export class CategoryResponse implements CategoryResponseContract {
       isSystem: category.userId === null,
       isHidden: category.hiddenBy.length > 0,
       systemKey: category.systemKey,
+      // Hanya diisi lewat DTO yang membatasi nilainya pada `CATEGORY_ICONS`.
+      icon: category.icon as CategoryIcon | null,
       createdAt: category.createdAt.toISOString(),
     };
   }

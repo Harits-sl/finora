@@ -74,6 +74,22 @@ export class AccountsRepository {
     return { items, total };
   }
 
+  /** Total saldo rekening aktif per currency, dijumlahkan database. */
+  async totalsByCurrency(
+    userId: string,
+  ): Promise<{ currencyCode: string; balance: Prisma.Decimal }[]> {
+    const groups = await this.prisma.account.groupBy({
+      by: ['currencyCode'],
+      where: { userId, deletedAt: null },
+      _sum: { balance: true },
+      orderBy: { currencyCode: 'asc' },
+    });
+    return groups.map((group) => ({
+      currencyCode: group.currencyCode,
+      balance: group._sum.balance ?? new Prisma.Decimal(0),
+    }));
+  }
+
   findActive(client: DbClient, userId: string, id: string): Promise<AccountRecord | null> {
     return client.account.findFirst({
       where: { id, userId, deletedAt: null },

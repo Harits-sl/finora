@@ -1,11 +1,13 @@
 import {
+  CATEGORY_ICONS,
   CATEGORY_NAME_MAX_LENGTH,
+  type CategoryIcon,
   NAME_PATTERN,
   type UpdateCategoryRequest as UpdateCategoryRequestContract,
 } from '@finora/contracts';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsString, Length, ValidateIf } from 'class-validator';
+import { IsIn, IsOptional, IsString, Length, ValidateIf } from 'class-validator';
 import { IsPlainName, trimString } from '../../../authentication/dto/normalize.js';
 
 /** `type` tidak didefinisikan sehingga ditolak oleh validasi global (`forbidNonWhitelisted`). */
@@ -22,4 +24,9 @@ export class UpdateCategoryRequest implements UpdateCategoryRequestContract {
   @Length(1, CATEGORY_NAME_MAX_LENGTH)
   @IsPlainName()
   name?: string;
+
+  @ApiPropertyOptional({ enum: CATEGORY_ICONS, nullable: true })
+  @IsOptional()
+  @IsIn(CATEGORY_ICONS)
+  icon?: CategoryIcon | null;
 }

@@ -1,14 +1,16 @@
-import { AppHeader } from '@/features/app-shell/app-header';
+import { AppShell } from '@/features/app-shell/app-shell';
+import { SIDEBAR_COOKIE } from '@/features/app-shell/sidebar-cookie';
 import { getCurrentUser } from '@/lib/server/current-user';
+import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 
 /** Area setelah login (DEC-052): session diperiksa di server lewat API. */
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
+  const collapsed = (await cookies()).get(SIDEBAR_COOKIE)?.value === '1';
   return (
-    <div className="flex min-h-dvh flex-col bg-surface-muted">
-      <AppHeader displayName={user.displayName} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
-    </div>
+    <AppShell displayName={user.displayName} initialCollapsed={collapsed}>
+      {children}
+    </AppShell>
   );
 }

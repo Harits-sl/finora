@@ -1,6 +1,8 @@
 // Kontrak endpoint Accounts (docs/05-api/api-endpoints.md, DEC-026, DEC-030, DEC-032, DEC-038).
 // Nominal dikirim sebagai string empat desimal (DEC-030); tanggal sebagai string ISO 8601.
 
+import type { PageMeta } from './pagination.js';
+
 export const ACCOUNT_TYPES = ['CASH', 'BANK', 'E_WALLET', 'OTHER'] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 
@@ -66,6 +68,18 @@ export interface LedgerEntryResponse {
   reversalId: string | null;
   effectiveAt: string;
   createdAt: string;
+}
+
+/** Jumlah saldo seluruh rekening aktif pengguna untuk satu currency (DEC-013: tidak dicampur). */
+export interface CurrencyTotal {
+  currencyCode: string;
+  balance: string;
+}
+
+/** `GET /accounts`: daftar ber-pagination; `meta.totals` mencakup semua halaman. */
+export interface AccountListResponse {
+  data: AccountResponse[];
+  meta: PageMeta & { totals: CurrencyTotal[] };
 }
 
 /** `GET /accounts/{id}/balance` (IB-28). `asOf` hanya ada pada saldo historis. */

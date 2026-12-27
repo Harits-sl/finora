@@ -5,7 +5,7 @@ import type { Category, TransactionType } from '../../../generated/prisma/client
 
 export type CategoryRecord = Pick<
   Category,
-  'id' | 'userId' | 'name' | 'type' | 'systemKey' | 'createdAt'
+  'id' | 'userId' | 'name' | 'type' | 'systemKey' | 'icon' | 'createdAt'
 > & { hiddenBy: { userId: string }[] };
 
 function categorySelect(userId: string) {
@@ -15,6 +15,7 @@ function categorySelect(userId: string) {
     name: true,
     type: true,
     systemKey: true,
+    icon: true,
     createdAt: true,
     hiddenBy: { where: { userId }, select: { userId: true } },
   } satisfies Prisma.CategorySelect;
@@ -94,7 +95,10 @@ export class CategoriesRepository {
     return rows.length > 0;
   }
 
-  create(userId: string, data: { name: string; type: TransactionType }): Promise<CategoryRecord> {
+  create(
+    userId: string,
+    data: { name: string; type: TransactionType; icon?: string | null },
+  ): Promise<CategoryRecord> {
     return this.prisma.category.create({
       data: { ...data, userId },
       select: categorySelect(userId),
@@ -102,10 +106,14 @@ export class CategoriesRepository {
   }
 
   /** `false` bila tidak ada, bukan milik pengguna, atau sudah dihapus. */
-  async rename(userId: string, id: string, name: string): Promise<boolean> {
+  async update(
+    userId: string,
+    id: string,
+    data: { name?: string; icon?: string | null },
+  ): Promise<boolean> {
     const result = await this.prisma.category.updateMany({
       where: { id, userId, deletedAt: null },
-      data: { name },
+      data,
     });
     return result.count === 1;
   }

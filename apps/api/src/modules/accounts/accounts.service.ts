@@ -1,5 +1,6 @@
 import type {
   AccountBalanceResponse,
+  AccountListResponse,
   AccountResponse as AccountResponseContract,
   DataEnvelope,
   LedgerEntryResponse as LedgerEntryResponseContract,
@@ -35,12 +36,21 @@ export class AccountsService {
     private readonly idempotency: IdempotencyService,
   ) {}
 
-  async list(
-    userId: string,
-    query: PaginationQuery,
-  ): Promise<PaginatedEnvelope<AccountResponseContract>> {
-    const { items, total } = await this.repository.listActive(userId, pageOffset(query));
-    return { data: items.map((item) => AccountResponse.from(item)), meta: pageMeta(query, total) };
+  async list(userId: string, query: PaginationQuery): Promise<AccountListResponse> {
+    const [{ items, total }, totals] = await Promise.all([
+      this.repository.listActive(userId, pageOffset(query)),
+      this.repository.totalsByCurrency(userId),
+    ]);
+    return {
+      data: items.map((item) => AccountResponse.from(item)),
+      meta: {
+        ...pageMeta(query, total),
+        totals: totals.map(({ currencyCode, balance }) => ({
+          currencyCode,
+          balance: formatMoney(balance),
+        })),
+      },
+    };
   }
 
   async get(userId: string, id: string): Promise<DataEnvelope<AccountResponseContract>> {

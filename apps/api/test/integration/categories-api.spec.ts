@@ -255,3 +255,26 @@ describe('PUT dan DELETE /categories/{id}/hidden', () => {
     }
   });
 });
+
+describe('category icon (DEC-054)', () => {
+  it('stores, changes, and clears an icon from the offered list', async () => {
+    const user = await createUser();
+    const send = async (method: string, path: string, body: unknown) => {
+      const response = await testApp.request(method, path, { session: user.session, body });
+      const json = (await response.json()) as { data?: { id: string; icon: string | null } };
+      return { status: response.status, data: json.data };
+    };
+
+    const made = await send('POST', '/categories', {
+      name: 'Kopi',
+      type: 'EXPENSE',
+      icon: 'coffee',
+    });
+    expect(made).toMatchObject({ status: 201, data: { icon: 'coffee' } });
+    const path = `/categories/${made.data?.id}`;
+    expect((await send('PATCH', path, { name: 'Teh' })).data?.icon).toBe('coffee');
+    expect((await send('PATCH', path, { icon: 'gift' })).data?.icon).toBe('gift');
+    expect((await send('PATCH', path, { icon: null })).data?.icon).toBeNull();
+    expect((await send('PATCH', path, { icon: 'skull' })).status).toBe(400);
+  });
+});

@@ -111,6 +111,7 @@ Sesuai aturan "jangan menambah dependency tanpa kebutuhan nyata", berikut daftar
 | `cookie-parser` | Membaca cookie session dan CSRF | IB-03, IB-07 |
 | `nodemailer` | Pengiriman email lewat SMTP | DEC-034 |
 | `tailwindcss`, `@tailwindcss/postcss` | Styling `apps/web` | DEC-051 |
+| `react-hook-form` | Form finansial `apps/web` | DEC-054 tahap 3.8 |
 | Dependency komponen shadcn/ui (`class-variance-authority`, `cn`, `radix-ui`, `lucide-react`; dev: `shadcn`, `tw-animate-css`) | Komponen UI `apps/web`, ditambahkan per komponen yang dipakai | DEC-051 |
 
 Dependency development (pnpm, TypeScript, ESLint, Prettier, Vitest, Testing Library, `@playwright/test` untuk E2E) mengikuti DEC-036. Plugin SWC tidak dipakai (amandemen DEC-036, 25 Desember 2026).
