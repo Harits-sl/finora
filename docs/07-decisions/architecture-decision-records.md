@@ -864,6 +864,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
   |---|---|
   | Registrasi | Membuat user dan mengirim email verifikasi; tidak membuat session. Perilaku untuk email yang sudah terdaftar ditetapkan DEC-049 |
   | Login sebelum terverifikasi | `401 UNAUTHENTICATED` yang sama dengan password salah (diubah DEC-055; sebelumnya `403 EMAIL_NOT_VERIFIED`) |
+  | Konfirmasi verifikasi | Memerlukan password pendaftaran (ditambahkan DEC-056) |
   | Konfirmasi token | Mengisi `email_verified_at`; tidak auto-login |
   | Kirim ulang | Respons generik dan dibatasi rate limit; token verifikasi lama dinonaktifkan saat token baru dibuat |
   | Password reset akun belum terverifikasi | Diizinkan; menyelesaikan reset juga mengisi `email_verified_at` karena membuktikan kepemilikan email |
@@ -1097,6 +1098,24 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
   - Celah di bagian library ditambal pembuatnya, tetapi celah di kode sambungan dan konfigurasi tetap tanggung jawab FINORA.
   - Library masih baru (terbit pertama September 2026). Setiap update perlu dibaca changelog-nya dan seluruh test authentication dijalankan ulang.
   - Contract test store bawaan library dijalankan lewat adapter test, karena FINORA memakai ID pengguna UUID dan tidak menyimpan `mfa` maupun metadata selain user agent. MFA kelak membutuhkan kolom tambahan.
+
+### DEC-056 — Password diminta saat konfirmasi verifikasi email
+
+- **Status:** IMPLEMENTED (27 Desember 2026)
+- **Tanggal:** 27 Desember 2026
+- **Konteks:** Siapa pun dapat mendaftarkan email orang lain dengan password miliknya. Bila pemilik email mengklik tautan verifikasi, akun aktif dan pendaftar dapat login.
+- **Keputusan:**
+
+  | Aspek | Keputusan |
+  |---|---|
+  | Konfirmasi | `POST /auth/email-verification/confirm` menerima `token` dan `password`; tetap `204` tanpa session |
+  | Password salah | `400 VALIDATION_ERROR` pada `errors.password`; tautan tidak hangus |
+  | Rate limit | 5 percobaan per 15 menit per token (menambah IB-14) |
+  | Halaman verifikasi | Tidak lagi konfirmasi otomatis; meminta password dan menautkan "Lupa password" |
+  | Pemilik email yang tidak mendaftar | Memakai lupa password, yang mengganti password dan memverifikasi email (DEC-035) |
+
+- **Alternatif:** mempertahankan konfirmasi otomatis dan mengandalkan teks "abaikan email ini". Ditolak karena satu klik cukup untuk mengaktifkan akun buatan orang lain.
+- **Konsekuensi:** pengguna mengetik password sekali lagi; tautan yang sudah terkirim tetap berlaku tetapi meminta password; pemindai tautan email tidak lagi dapat memakai token.
 
 ---
 

@@ -16,7 +16,7 @@ import {
   PASSWORD_RESET_TOKEN_TTL_HOURS,
 } from './auth-token.js';
 import { AuthenticationRepository } from './authentication.repository.js';
-import { hashPassword, passwordPolicyViolation } from './password.js';
+import { hashPassword, passwordPolicyViolation, verifyPassword } from './password.js';
 import { PrismaEmailTokenStore } from './prisma-email-token.store.js';
 
 /** Library menaruh token di query; FINORA menaruhnya di fragment URL (DEC-050). */
@@ -76,6 +76,11 @@ export class PasswordResetLinks extends PasswordResetHandler {
     return this.attempt.run({}, reset);
   }
 
+  /** `true` selama `PasswordResetService.reset` berjalan di request ini. */
+  isResetting(): boolean {
+    return this.attempt.getStore() !== undefined;
+  }
+
   /** Dipanggil sebelum hash dan pencabutan session; error di sini mengembalikan tautannya. */
   override validateNewPassword(account: PasswordResetAccount, password: string): void {
     const attempt = this.attempt.getStore();
@@ -109,11 +114,14 @@ export class PasswordResetLinks extends PasswordResetHandler {
 @Injectable()
 export class EmailVerificationLinks extends EmailVerificationHandler {
   private readonly deliveries = new Map<string, Promise<unknown>>();
+  /** Password yang diketik saat konfirmasi; library tidak meneruskannya ke `markVerified`. */
+  private readonly confirmation = new AsyncLocalStorage<string>();
 
   constructor(
     private readonly repository: AuthenticationRepository,
     private readonly tokens: PrismaEmailTokenStore,
     private readonly email: EmailService,
+    private readonly resets: PasswordResetLinks,
     registry: AuthenticationRegistry,
   ) {
     super();
@@ -147,7 +155,30 @@ export class EmailVerificationLinks extends EmailVerificationHandler {
     await this.deliveries.get(userId);
   }
 
-  markVerified(userId: string, email: string): Promise<boolean> {
+  /** Membungkus satu panggilan `EmailVerificationService.verify`. */
+  withPassword<T>(password: string, verify: () => Promise<T>): Promise<T> {
+    return this.confirmation.run(password, verify);
+  }
+
+  /**
+   * Dipanggil library saat konfirmasi verifikasi dan sesudah reset password. Tautan reset sudah
+   * membuktikan kepemilikan email (DEC-035); konfirmasi memerlukan password (DEC-056). Error di
+   * sini membuat library mengembalikan tautannya, sehingga dapat dicoba lagi.
+   */
+  async markVerified(userId: string, email: string): Promise<boolean> {
+    if (this.resets.isResetting()) {
+      return this.repository.markEmailVerified(userId, email, new Date());
+    }
+    const password = this.confirmation.getStore();
+    const user = await this.repository.findUserCredentialsById(userId);
+    if (!user) {
+      return false;
+    }
+    if (password === undefined || !(await verifyPassword(user.passwordHash, password))) {
+      throw new ApiException('VALIDATION_ERROR', 'Request validation failed', {
+        password: ['Password is incorrect'],
+      });
+    }
     return this.repository.markEmailVerified(userId, email, new Date());
   }
 }

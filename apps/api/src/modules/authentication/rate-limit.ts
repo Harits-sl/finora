@@ -43,11 +43,16 @@ function byEmailAndIp(request: AuthenticatedRequest): string | undefined {
   return email === undefined ? undefined : `${email}\n${byIp(request)}`;
 }
 
+function byToken(request: AuthenticatedRequest): string | undefined {
+  const token: unknown = (request.body as Record<string, unknown> | undefined)?.token;
+  return typeof token === 'string' ? token : undefined;
+}
+
 function byUser(request: AuthenticatedRequest): string | undefined {
   return request.user?.userId;
 }
 
-/** Batas per endpoint: IB-14, ditambah login per IP dan change password (amandemen IB-14). */
+/** Batas per endpoint: IB-14 beserta amandemennya, dan konfirmasi verifikasi (DEC-056). */
 export const RATE_LIMITS = {
   login: [
     { name: 'login:email-ip', limit: 5, windowMs: 15 * MINUTE_MS, track: byEmailAndIp },
@@ -56,6 +61,9 @@ export const RATE_LIMITS = {
   register: [
     { name: 'register:ip', limit: 5, windowMs: HOUR_MS, track: byIp },
     { name: 'register:email', limit: 3, windowMs: HOUR_MS, track: byEmail },
+  ],
+  confirmVerification: [
+    { name: 'confirm-verification:token', limit: 5, windowMs: 15 * MINUTE_MS, track: byToken },
   ],
   resendVerification: [
     { name: 'resend-verification:email', limit: 3, windowMs: HOUR_MS, track: byEmail },

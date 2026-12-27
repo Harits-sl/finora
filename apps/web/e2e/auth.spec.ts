@@ -31,11 +31,15 @@ test('registrasi, verifikasi email, login, dan logout', async ({ page }) => {
   // Verifikasi lewat tautan di email; token ada di fragment (DEC-050).
   const link = await waitForLink(email, /http:\/\/localhost:3100\/verify-email#token=[\w-]+/);
   await page.goto(link);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Verifikasi' }).click();
   await expect(page).toHaveURL('/login?notice=verified');
   await expect(page.getByText('Email berhasil diverifikasi. Silakan masuk.')).toBeVisible();
 
   // Tautan yang sama tidak bisa dipakai lagi.
   await page.goto(link);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Verifikasi' }).click();
   await expect(page.getByText('Tautan tidak valid atau sudah kedaluwarsa.')).toBeVisible();
   expect(new URL(page.url()).hash).toBe('');
 

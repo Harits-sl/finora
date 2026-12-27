@@ -260,7 +260,13 @@ describe('Registrasi', () => {
 });
 
 describe('Verifikasi email', () => {
-  it('mengirim token dari fragment satu kali, membuang token dari URL, lalu ke login', async () => {
+  async function confirmWith(password: string) {
+    await screen.findByLabelText('Password');
+    type('Password', password);
+    submit('Verifikasi');
+  }
+
+  it('meminta password, mengirimnya bersama token, lalu ke login (DEC-056)', async () => {
     window.history.replaceState(null, '', '/verify-email#token=abc_123-XYZ');
     fetchMock.mockResolvedValue(noContent());
     render(
@@ -269,19 +275,39 @@ describe('Verifikasi email', () => {
       </StrictMode>,
     );
 
+    await screen.findByLabelText('Password');
+    // Tautan saja tidak memverifikasi apa pun, dan token sudah hilang dari URL.
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('');
+    expect(window.location.pathname).toBe('/verify-email');
+    await confirmWith('rahasia-panjang-sekali');
+
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/login?notice=verified'));
     expect(requests()).toEqual([
       {
         url: '/api/v1/auth/email-verification/confirm',
         method: 'POST',
-        body: { token: 'abc_123-XYZ' },
+        body: { token: 'abc_123-XYZ', password: 'rahasia-panjang-sekali' },
       },
     ]);
-    expect(window.location.hash).toBe('');
-    expect(window.location.pathname).toBe('/verify-email');
-    // Effect kedua StrictMode tidak boleh menimpa hasil dengan "tautan tidak valid".
-    expect(screen.queryByText('Tautan tidak valid atau sudah kedaluwarsa.')).toBeNull();
-    expect(screen.getByRole('status').textContent).toBe('Memverifikasi email Anda…');
+  });
+
+  it('password salah ditampilkan di field dan form tetap dapat dipakai', async () => {
+    window.history.replaceState(null, '', '/verify-email#token=abc');
+    fetchMock
+      .mockResolvedValueOnce(validationError({ password: ['Password is incorrect'] }))
+      .mockResolvedValueOnce(noContent());
+    render(<VerifyEmail />);
+
+    await confirmWith('salah');
+    await waitFor(() =>
+      expect(fieldError('Password')).toContain(
+        'Password tidak cocok dengan yang dipakai saat mendaftar.',
+      ),
+    );
+    await confirmWith('benar');
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/login?notice=verified'));
   });
 
   it('token tidak valid atau kedaluwarsa menampilkan satu pesan dan form kirim ulang', async () => {
@@ -290,6 +316,7 @@ describe('Verifikasi email', () => {
       .mockResolvedValueOnce(validationError({ token: ['Invalid or expired token'] }))
       .mockResolvedValueOnce(noContent());
     render(<VerifyEmail />);
+    await confirmWith('rahasia-panjang-sekali');
 
     expect(await screen.findByText('Tautan tidak valid atau sudah kedaluwarsa.')).toBeDefined();
     type('Email', 'budi@example.com');
@@ -312,18 +339,20 @@ describe('Verifikasi email', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('gangguan server menawarkan coba lagi dengan token yang sama', async () => {
+  it('gangguan server dapat dicoba lagi dengan token yang sama', async () => {
     window.history.replaceState(null, '', '/verify-email#token=abc');
     fetchMock
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
       .mockResolvedValueOnce(noContent());
     render(<VerifyEmail />);
 
+    await confirmWith('rahasia');
     expect(await screen.findByText(/Tidak dapat terhubung ke server/)).toBeDefined();
-    submit('Coba lagi');
+    submit('Verifikasi');
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/login?notice=verified'));
-    expect(requests().map((request) => request.body)).toEqual([{ token: 'abc' }, { token: 'abc' }]);
+    expect(requests()).toHaveLength(2);
+    expect(requests()[1]?.body).toEqual({ token: 'abc', password: 'rahasia' });
   });
 });
 

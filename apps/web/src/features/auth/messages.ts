@@ -24,6 +24,7 @@ export const MESSAGES = {
   unavailable: 'Tidak dapat terhubung ke server. Periksa koneksi Anda lalu coba lagi.',
   unexpected: 'Terjadi kesalahan. Muat ulang halaman lalu coba lagi.',
   rateLimitedLater: 'Terlalu banyak percobaan. Coba lagi nanti.',
+  wrongRegistrationPassword: 'Password tidak cocok dengan yang dipakai saat mendaftar.',
   sessionExpired: 'Sesi Anda telah berakhir. Silakan masuk kembali.',
   verificationResent:
     'Jika akun dengan email tersebut belum terverifikasi, tautan verifikasi baru telah dikirim.',

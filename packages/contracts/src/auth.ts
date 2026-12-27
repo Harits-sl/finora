@@ -30,6 +30,8 @@ export interface RegisterRequest {
 /** `POST /auth/email-verification/confirm` → `204`. */
 export interface ConfirmEmailVerificationRequest {
   token: string;
+  /** Password pendaftaran (DEC-056). */
+  password: string;
 }
 
 /** `POST /auth/email-verification/resend` → `204`. */

@@ -53,8 +53,8 @@ function register(email: string, overrides: Record<string, unknown> = {}): Promi
   return post('/auth/register', { email, password: PASSWORD, displayName: 'Budi', ...overrides });
 }
 
-function confirm(token: string): Promise<Response> {
-  return post('/auth/email-verification/confirm', { token });
+function confirm(token: string, password = PASSWORD): Promise<Response> {
+  return post('/auth/email-verification/confirm', { token, password });
 }
 
 function tokenFrom(email: CapturedEmail): string {
@@ -223,6 +223,58 @@ describe('POST /auth/email-verification/confirm', () => {
     expect(user.emailVerifiedAt).toBeInstanceOf(Date);
     // Token terpakai langsung dihapus (DEC-055).
     expect(await prisma.authToken.count({ where: { tokenHash: hashToken(token) } })).toBe(0);
+  });
+
+  it('keeps the link usable after a wrong password (DEC-056)', async () => {
+    const { email, token } = await registeredWithToken();
+
+    const wrong = await confirm(token, 'password orang lain');
+
+    expect(wrong.status).toBe(400);
+    expect(await problem(wrong)).toMatchObject({
+      code: 'VALIDATION_ERROR',
+      errors: { password: ['Password is incorrect'] },
+    });
+    expect((await prisma.user.findUniqueOrThrow({ where: { email } })).emailVerifiedAt).toBeNull();
+    expect((await confirm(token)).status).toBe(204);
+  });
+
+  it('requires a password', async () => {
+    const { token } = await registeredWithToken();
+
+    const response = await post('/auth/email-verification/confirm', { token });
+
+    expect(response.status).toBe(400);
+    expect((await problem(response)).errors).toHaveProperty('password');
+  });
+
+  it('allows 5 attempts per link per 15 minutes (DEC-056)', async () => {
+    const { token } = await registeredWithToken();
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      expect((await confirm(token, 'password orang lain')).status).toBe(400);
+    }
+
+    const blocked = await confirm(token);
+
+    expect(blocked.status).toBe(429);
+    // Tautan lain tidak ikut terblokir.
+    const other = await registeredWithToken();
+    expect((await confirm(other.token)).status).toBe(204);
+  });
+
+  it('cannot be completed by the owner of an address someone else registered', async () => {
+    const email = uniqueEmail();
+    await register(email, { password: 'password milik orang lain' });
+    const token = tokenFrom(await waitForEmail(email));
+
+    // Pemilik email mengklik tautan, tetapi tidak tahu password pendaftarnya.
+    const attempt = await confirm(token, 'tebakan pemilik email');
+    expect(attempt.status).toBe(400);
+    expect((await problem(attempt)).errors).toHaveProperty('password');
+
+    expect((await prisma.user.findUniqueOrThrow({ where: { email } })).emailVerifiedAt).toBeNull();
+    const login = await post('/auth/login', { email, password: 'password milik orang lain' });
+    expect(login.status).toBe(401);
   });
 
   it('rejects reuse of a token with the same generic error', async () => {

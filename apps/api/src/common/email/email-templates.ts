@@ -19,6 +19,7 @@ export function verificationEmail(params: {
     greeting: params.displayName,
     paragraphs: [
       'Terima kasih telah mendaftar di FINORA. Verifikasi email Anda untuk mulai memakai akun.',
+      'Anda akan diminta memasukkan password yang dibuat saat mendaftar.',
       `Tautan ini berlaku ${params.validHours} jam dan hanya dapat dipakai sekali.`,
     ],
     action: { label: 'Verifikasi email', href: link },

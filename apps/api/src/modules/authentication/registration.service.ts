@@ -67,9 +67,12 @@ export class RegistrationService {
     await this.links.delivered(user.id);
   }
 
-  /** Mengisi `email_verified_at`; tidak membuat session (DEC-035). */
-  async confirmEmail(token: string): Promise<void> {
-    if (!(await this.verification.verify(token))) {
+  /**
+   * Mengisi `email_verified_at`; tidak membuat session (DEC-035). Password pendaftaran wajib cocok,
+   * sehingga pemilik email tidak dapat mengaktifkan akun buatan orang lain (DEC-056).
+   */
+  async confirmEmail(token: string, password: string): Promise<void> {
+    if (!(await this.links.withPassword(password, () => this.verification.verify(token)))) {
       // Pesan generik: tidak membedakan token salah, sudah dipakai, atau kedaluwarsa.
       throw new ApiException('VALIDATION_ERROR', 'Request validation failed', {
         token: ['Token is invalid or expired'],

@@ -69,11 +69,12 @@ export class AuthenticationController {
 
   @Public()
   @Post('email-verification/confirm')
-  @ApiProblemResponses('VALIDATION_ERROR', 'CSRF_INVALID')
+  @ApiProblemResponses('VALIDATION_ERROR', 'CSRF_INVALID', 'RATE_LIMITED')
+  @RateLimit(RATE_LIMITS.confirmVerification)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Email terverifikasi; tidak membuat session (DEC-035)' })
   confirmEmailVerification(@Body() body: ConfirmEmailVerificationRequest): Promise<void> {
-    return this.registration.confirmEmail(body.token);
+    return this.registration.confirmEmail(body.token, body.password);
   }
 
   @Public()

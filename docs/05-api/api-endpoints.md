@@ -74,9 +74,9 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 
 ### POST `/api/v1/auth/email-verification/confirm`
 
-- **Request:** `token`. **Response:** `204`. Token sekali pakai dan memiliki kedaluwarsa. Mengisi `email_verified_at`; tidak membuat session (DEC-035).
-- **Error:** `400 VALIDATION_ERROR` untuk token tidak valid atau kedaluwarsa (pesan generik).
-- **Implementasi:** token ditandai terpakai dengan satu `UPDATE` bersyarat, sehingga konfirmasi bersamaan dengan token yang sama hanya berhasil sekali. Bila email sudah terverifikasi lewat jalur lain, `email_verified_at` pertama dipertahankan.
+- **Request:** `token`, `password` (password pendaftaran, DEC-056). **Response:** `204`. Token sekali pakai dan memiliki kedaluwarsa. Mengisi `email_verified_at`; tidak membuat session (DEC-035).
+- **Error:** `400 VALIDATION_ERROR` dengan `errors.token` untuk token tidak valid atau kedaluwarsa (pesan generik), atau `errors.password` bila password salah (tautan tidak hangus); `429` (5 per 15 menit per token).
+- **Implementasi:** token diambil dengan satu `DELETE ... RETURNING`, sehingga konfirmasi bersamaan dengan token yang sama hanya berhasil sekali; token dikembalikan bila password salah. Bila email sudah terverifikasi lewat jalur lain, `email_verified_at` pertama dipertahankan.
 
 ### POST `/api/v1/auth/email-verification/resend`
 
