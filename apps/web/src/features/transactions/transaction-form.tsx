@@ -12,7 +12,7 @@ import type {
   TransactionResponse,
   TransactionType,
 } from '@finora/contracts';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import {
   FIELD_MESSAGES,
@@ -97,6 +97,14 @@ export function TransactionFormDialog({
   const [type, accountId] = useWatch({ control, name: ['type', 'accountId'] });
   const account = accounts.find((item) => item.id === accountId);
 
+  // Setelah render, agar opsi kategori tipe baru sudah ada saat nilainya diisi.
+  const previousType = useRef(type);
+  useEffect(() => {
+    if (previousType.current === type) return;
+    previousType.current = type;
+    setValue('categoryId', defaultCategory(categories, type));
+  }, [type, categories, setValue]);
+
   async function save(values: Values & { reason: string }) {
     const body = {
       type: values.type,
@@ -151,13 +159,7 @@ export function TransactionFormDialog({
             {...register('reason', { validate: (v) => reversed || validateReason(v) })}
           />
         )}
-        <FormSelect
-          label="Tipe"
-          {...register('type', {
-            onChange: (event: { target: { value: TransactionType } }) =>
-              setValue('categoryId', defaultCategory(categories, event.target.value)),
-          })}
-        >
+        <FormSelect label="Tipe" {...register('type')}>
           <option value="EXPENSE">Pengeluaran</option>
           <option value="INCOME">Pemasukan</option>
         </FormSelect>

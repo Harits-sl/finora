@@ -1179,6 +1179,7 @@ Entri berikut belum diputuskan. Dokumen lain wajib merujuk nomor DEC terkait dan
 - **Keputusan tahap 3.9 (APPROVED, 27 Desember 2026):**
   1. Koreksi dari UI memakai dua request yang sudah ada (reversal, lalu entri pengganti); tidak ada endpoint khusus. Konsekuensi: bila pembuatan pengganti gagal, reversal tetap tercatat, sehingga UI menyatakannya dengan jelas dan menyimpan isian agar dapat dicoba ulang.
 - **Implementasi (tahap 3.9):** sudah: daftar, pencarian, filter, tambah, detail, ubah kategori/catatan, koreksi, dan pembatalan transaksi; daftar, tambah, detail, koreksi, dan pembatalan transfer. Transaksi dan transfer tampil di halaman terpisah (`/transactions` dan `/transactions/transfers`), bersama tab Kategori. Isian koreksi disimpan di `sessionStorage` (per tab) sampai pengganti tersimpan.
+- **Implementasi (tahap 3.10):** sudah: `apps/web/e2e/finance.spec.ts` menguji rekening, transaksi, transfer, koreksi (termasuk pengganti yang gagal), pembatalan, penghapusan rekening, isolasi antar pengguna, dan lebar 360px, dengan saldo diperiksa setelah operasi yang menggerakkan uang.
 - **Konsekuensi:** roadmap Phase 3 memuat tabel tahap seperti Phase 2.
 
 ---

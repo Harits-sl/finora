@@ -38,6 +38,16 @@ const categories = [
     icon: null,
     createdAt: '2026-12-01T00:00:00.000Z',
   },
+  {
+    id: 'other-income',
+    name: 'Lainnya',
+    type: 'INCOME',
+    isSystem: true,
+    isHidden: false,
+    systemKey: 'OTHER_INCOME',
+    icon: null,
+    createdAt: '2026-12-01T00:00:00.000Z',
+  },
 ];
 let reversal: { id: string; reason: string; createdAt: string } | null = null;
 const transaction = () => ({
@@ -126,6 +136,17 @@ describe('Tambah transaksi', () => {
       amount: '12500',
       note: null,
     });
+  });
+
+  it('ganti tipe ke pemasukan memilih "Lainnya" pemasukan', async () => {
+    api([created]);
+    render(<TransactionsView timeZone="Asia/Jakarta" openForm />);
+    await screen.findByRole('dialog');
+    type('Tipe', 'INCOME');
+    type('Nominal', '1000');
+    click('Simpan');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(writes()[0]?.body).toMatchObject({ type: 'INCOME', categoryId: 'other-income' });
   });
 
   it('menolak nominal nol dan tanggal masa depan tanpa request', async () => {

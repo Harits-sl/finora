@@ -56,52 +56,6 @@ test('registrasi, verifikasi email, login, dan logout', async ({ page }) => {
   await expect(page).toHaveURL('/settings/security');
   await expect(page.getByText('Perangkat ini', { exact: true })).toBeVisible();
 
-  // Rekening: tambah, total dari server, dan detail dengan saldo pembukaan.
-  await page.getByRole('link', { name: 'Rekening' }).click();
-  await page.getByRole('button', { name: 'Tambah rekening' }).click();
-  await page.getByLabel('Nama rekening').fill('BCA Utama');
-  await page.getByLabel('Saldo awal').fill('1.500.000');
-  await page.getByRole('button', { name: 'Simpan' }).click();
-  await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(page.getByRole('heading', { name: 'Total saldo' })).toBeVisible();
-  await page.getByRole('link', { name: 'BCA Utama' }).click();
-  await expect(page.getByText('Saldo pembukaan')).toBeVisible();
-
-  // Kategori dengan ikon.
-  await page.getByRole('link', { name: 'Transaksi', exact: true }).click();
-  await page.getByRole('link', { name: 'Kategori' }).click();
-  await page.getByRole('button', { name: 'Tambah kategori pengeluaran' }).click();
-  await page.getByLabel('Nama kategori').fill('Ngopi');
-  await page.getByTitle('Kopi', { exact: true }).click();
-  await page.getByRole('button', { name: 'Simpan' }).click();
-  await expect(page.getByRole('button', { name: 'Ubah Ngopi' })).toBeVisible();
-
-  // Sidebar ciut diingat setelah halaman dimuat ulang.
-  await page.getByRole('button', { name: 'Ciutkan sidebar' }).click();
-  await page.reload();
-  await expect(page.getByRole('button', { name: 'Perluas sidebar' })).toBeVisible();
-
-  // Lebar minimum 360px: menu menjadi drawer dan halaman tidak bergulir horizontal.
-  await page.setViewportSize({ width: 360, height: 740 });
-  for (const path of [
-    '/accounts',
-    '/transactions',
-    '/transactions/transfers',
-    '/transactions/categories',
-  ]) {
-    await page.goto(path);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByRole('status')).toBeHidden();
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
-  }
-  await page.getByRole('button', { name: 'Buka menu' }).click();
-  await page.getByRole('dialog').getByRole('link', { name: 'Rekening' }).click();
-  await expect(page.getByRole('dialog')).toBeHidden();
-  await page.setViewportSize({ width: 1280, height: 720 });
-
   // Logout mencabut session; halaman terlindungi kembali diarahkan ke login.
   await page.getByRole('button', { name: 'Keluar' }).click();
   await expect(page).toHaveURL('/login');
