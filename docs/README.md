@@ -6,7 +6,7 @@ Dokumentasi resmi perencanaan dan pengembangan FINORA, aplikasi **Personal Finan
 
 Dokumentasi ini diselaraskan dengan **FINORA — Project Final Rules** (`../CLAUDE.md`) pada 20 Desember 2026. Keputusan yang sudah disetujui berstatus APPROVED di ADR; hal yang belum diputuskan berstatus OPEN dan dirujuk dengan nomor DEC di [`07-decisions/architecture-decision-records.md`](07-decisions/architecture-decision-records.md).
 
-Belum ada kode aplikasi yang diimplementasikan. Desain database, API contract, dan Implementation Blueprint sudah APPROVED; implementasi dimulai dari Phase 1 (lihat roadmap).
+Phase 1, Phase 2 (Authentication), dan backend Phase 3 (Accounts, Categories, Transactions, Transfers, reversal) sudah diimplementasikan. UI finansial, Dashboard, dan deployment belum; lihat `06-development/development-roadmap.md`.
 
 ## Struktur
 

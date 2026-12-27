@@ -9,6 +9,7 @@ import {
   type TestApp,
   type TestSession,
 } from './support/auth-client.js';
+import { checkInvariantsAfterEach } from './support/invariants.js';
 
 // Endpoint Transfers lewat HTTP nyata (api-endpoints.md, DEC-010, DEC-029, DEC-033, DEC-041,
 // DEC-044, DEC-046, DEC-054) dengan PostgreSQL finora_test.
@@ -25,6 +26,7 @@ beforeAll(async () => {
 
 afterAll(() => testApp.close());
 beforeEach(() => resetRateLimits(testApp.app));
+const track = checkInvariantsAfterEach(() => testApp);
 
 interface TestUser {
   id: string;
@@ -56,6 +58,7 @@ async function createUser(): Promise<TestUser> {
   const user = await testApp.prisma.user.create({
     data: { email, displayName: 'Budi', passwordHash, emailVerifiedAt: new Date() },
   });
+  track(user.id);
   return { id: user.id, session: await testApp.login(email, PASSWORD) };
 }
 

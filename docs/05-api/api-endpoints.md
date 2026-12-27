@@ -19,7 +19,7 @@ Rancangan endpoint FINORA: method, path, tujuan, autentikasi, otorisasi, request
 | POST | `/api/v1/auth/email-verification/confirm` | Verifikasi email dengan token | Publik | Core |
 | POST | `/api/v1/auth/email-verification/resend` | Kirim ulang email verifikasi | Publik | Core |
 | POST | `/api/v1/auth/login` | Login dan pembuatan session | Publik | Core |
-| POST | `/api/v1/auth/logout` | Mencabut session perangkat saat ini | Wajib | Core |
+| POST | `/api/v1/auth/logout` | Mencabut session perangkat saat ini | Publik | Core |
 | GET | `/api/v1/auth/me` | Profil pengguna aktif | Wajib | Core |
 | POST | `/api/v1/auth/password/forgot` | Permintaan password reset | Publik | Core |
 | POST | `/api/v1/auth/password/reset` | Menetapkan password baru dengan token; mencabut seluruh session | Publik | Core |

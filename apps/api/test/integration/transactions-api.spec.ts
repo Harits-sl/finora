@@ -8,6 +8,7 @@ import {
   type TestApp,
   type TestSession,
 } from './support/auth-client.js';
+import { checkInvariantsAfterEach } from './support/invariants.js';
 
 // Endpoint Transactions lewat HTTP nyata (api-endpoints.md, DEC-024, DEC-029, DEC-033, DEC-037,
 // DEC-040, DEC-041, DEC-044, DEC-046, DEC-054) dengan PostgreSQL finora_test.
@@ -24,6 +25,7 @@ beforeAll(async () => {
 
 afterAll(() => testApp.close());
 beforeEach(() => resetRateLimits(testApp.app));
+const track = checkInvariantsAfterEach(() => testApp);
 
 interface TestUser {
   id: string;
@@ -55,6 +57,7 @@ async function createUser(): Promise<TestUser> {
   const user = await testApp.prisma.user.create({
     data: { email, displayName: 'Budi', passwordHash, emailVerifiedAt: new Date() },
   });
+  track(user.id);
   return { id: user.id, session: await testApp.login(email, PASSWORD) };
 }
 
@@ -434,15 +437,14 @@ describe('PATCH /transactions/{id}', () => {
     expect(mismatch.body.code).toBe('CATEGORY_TYPE_MISMATCH');
     expect((await call(await createUser(), 'PATCH', path, { note: 'x' })).status).toBe(404);
 
-    // Endpoint reversal baru ada di 3.6; barisnya dibuat langsung untuk menguji aturan edit.
-    await testApp.prisma.reversal.create({
-      data: { userId: user.id, transactionId: transaction.id, reason: 'salah input' },
-    });
+    expect((await call(user, 'POST', `${path}/reversal`, { reason: 'salah catat' })).status).toBe(
+      201,
+    );
     const reversed = await call(user, 'PATCH', path, { note: 'x' });
     expect(reversed.status).toBe(409);
     expect(reversed.body.code).toBe('ALREADY_REVERSED');
     expect((await call(user, 'GET', path)).body.data.reversal).toMatchObject({
-      reason: 'salah input',
+      reason: 'salah catat',
     });
   });
 });

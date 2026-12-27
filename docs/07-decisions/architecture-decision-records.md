@@ -676,7 +676,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 20 Desember 2026
-- **Implementasi:** sudah: seluruh composite unique dan composite FK di database, dengan constraint test. sudah (tahap 3.1): pemeriksaan kecocokan sumber di posting service. Belum: integration test ownership finansial pada endpoint (tahap 3.2–3.7).
+- **Implementasi:** sudah: seluruh composite unique dan composite FK di database, dengan constraint test. sudah (tahap 3.1): pemeriksaan kecocokan sumber di posting service. sudah (tahap 3.7): integration test ownership pada seluruh endpoint (`finance-integrity.spec.ts`).
 - **Konteks:** Ownership (Project Final Rules §7) dan larangan mencampur currency (DEC-013) sebelumnya hanya PROPOSED untuk ditegakkan database (Final Pre-Migration Audit, blocker B5).
 - **Keputusan — composite unique pada tabel induk:**
 
@@ -879,7 +879,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 24 Desember 2026
-- **Implementasi:** sudah: pnpm workspaces tanpa task runner, TypeScript strict, ESLint dan Prettier, Vitest (unit dan integration), Docker Compose PostgreSQL 18 dan Mailpit, Playwright untuk E2E (tahap 2.12, `apps/web/e2e/`, Chromium). Belum: CI GitHub Actions (ditunda pengguna).
+- **Implementasi:** sudah: pnpm workspaces tanpa task runner, TypeScript strict, ESLint dan Prettier, Vitest (unit dan integration), Docker Compose PostgreSQL 18 dan Mailpit, Playwright untuk E2E (tahap 2.12, `apps/web/e2e/`, Chromium). CI GitHub Actions sejak tahap 3.0 (DEC-054).
 - **Konteks:** Phase 1 membutuhkan keputusan tooling. Prinsip: tool tambahan seminimal mungkin (Project Final Rules §3).
 - **Keputusan:**
 
@@ -910,7 +910,7 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
 
 - **Status:** APPROVED, sebagian IMPLEMENTED (25 Desember 2026)
 - **Tanggal:** 24 Desember 2026
-- **Implementasi:** sudah: IB-01–15 (topologi, session, CSRF, password, token, rate limiting), IB-16–19 (infrastruktur idempotency), IB-20 (struktur), IB-25 (kontrak), IB-29–30 (konfigurasi). IB-21–22 (posting service dan locking, tahap 3.1; amandemen mode lock APPROVED). Belum: IB-23–24 (financial-calculations, batas periode), IB-26 untuk daftar ber-pagination, IB-27–28.
+- **Implementasi:** sudah: IB-01–15 (topologi, session, CSRF, password, token, rate limiting), IB-16–19 (infrastruktur idempotency), IB-20 (struktur), IB-24–28 (batas periode, kontrak, format response, `updatedAt`, saldo historis), IB-29–30 (konfigurasi). IB-21–22 (posting service dan locking, tahap 3.1; amandemen mode lock APPROVED). Belum: IB-23 (financial-calculations, Phase 4).
 - **Konteks:** Detail implementasi yang ditunda ke Implementation Blueprint dikumpulkan di `06-development/implementation-blueprint.md` sebagai IB-01 sampai IB-30 dan disetujui sebagai satu paket (Project Final Rules §18 langkah 3).
 - **Keputusan (ringkasan; rincian di dokumen blueprint):**
   - **Topologi (IB-01):** same-origin; reverse proxy VPS meneruskan `/api/*` ke `apps/api`; Next.js `rewrites` di development.
