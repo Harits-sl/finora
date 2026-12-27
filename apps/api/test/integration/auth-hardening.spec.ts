@@ -10,7 +10,7 @@ import {
   type TestApp,
   type TestSession,
 } from './support/auth-client.js';
-import { waitForEmail } from './support/mailpit.js';
+import { countEmails, waitForEmail } from './support/mailpit.js';
 
 // Temuan security review modul Authentication (DEC-055) lewat HTTP nyata.
 
@@ -86,7 +86,7 @@ describe('a password change while a request is in flight', () => {
     const find = repository.findUserCredentialsByEmail.bind(repository);
     vi.spyOn(repository, 'findUserCredentialsByEmail').mockImplementationOnce(async (email) => {
       const record = await find(email);
-      await repository.setPasswordFromReset(user.id, resetHash, new Date());
+      await repository.setPasswordFromReset(user.id, passwordHash, resetHash, new Date());
       return record;
     });
 
@@ -100,7 +100,7 @@ describe('a password change while a request is in flight', () => {
     const find = repository.findUserCredentialsById.bind(repository);
     vi.spyOn(repository, 'findUserCredentialsById').mockImplementationOnce(async (id) => {
       const record = await find(id);
-      await repository.setPasswordFromReset(user.id, resetHash, new Date());
+      await repository.setPasswordFromReset(user.id, passwordHash, resetHash, new Date());
       return record;
     });
 
@@ -159,6 +159,36 @@ describe('password reset links', () => {
 
     expect((await reset(token)).status).toBe(400);
     await expect(verifyPassword(await storedHash(user.id), NEW_PASSWORD)).resolves.toBe(true);
+  });
+
+  it('does not overwrite a password that changed while the reset was running', async () => {
+    const user = await createUser();
+    const token = await resetToken(user.email);
+    const otherHash = await hashPassword(NEW_PASSWORD);
+    const store = repository.setPasswordFromReset.bind(repository);
+    vi.spyOn(repository, 'setPasswordFromReset').mockImplementationOnce(async (...args) => {
+      await store(user.id, passwordHash, otherHash, new Date());
+      return store(...args);
+    });
+
+    const response = await reset(token);
+
+    expect(response.status).toBe(400);
+    expect((await problemOf(response)).errors).toHaveProperty('token');
+    expect(await storedHash(user.id)).toBe(otherHash);
+  });
+
+  it('reach an account registered with a decomposed (NFD) address', async () => {
+    const email = `jose\u0301-${randomUUID()}@example.test`;
+    await t.request('POST', '/auth/register', {
+      body: { email, password: PASSWORD, displayName: 'Jose' },
+    });
+    const stored = email.normalize('NFC');
+    await waitForEmail(stored);
+
+    await t.request('POST', '/auth/password/forgot', { body: { email } });
+
+    await expect.poll(() => countEmails(stored)).toBe(2);
   });
 
   it('can be retried when storing the new password fails', async () => {

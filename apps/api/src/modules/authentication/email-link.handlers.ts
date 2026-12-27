@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import {
   AuthenticationRegistry,
   EmailVerificationHandler,
@@ -27,9 +28,21 @@ function tokenOf(url: string): string {
   return token;
 }
 
+function invalidResetToken(): ApiException {
+  return new ApiException('VALIDATION_ERROR', 'Request validation failed', {
+    token: ['Token is invalid or expired'],
+  });
+}
+
 /** Bagian reset password milik FINORA: mencari akun, mengirim tautan, menyimpan password. */
 @Injectable()
 export class PasswordResetLinks extends PasswordResetHandler {
+  /**
+   * Hash yang diperiksa tautan, per request. Library tidak meneruskannya ke `updatePassword`,
+   * padahal password dapat diganti selagi hash baru dihitung.
+   */
+  private readonly attempt = new AsyncLocalStorage<{ expectedHash?: string | null }>();
+
   constructor(
     private readonly repository: AuthenticationRepository,
     private readonly tokens: PrismaEmailTokenStore,
@@ -58,8 +71,17 @@ export class PasswordResetLinks extends PasswordResetHandler {
     }
   }
 
+  /** Membungkus satu panggilan `PasswordResetService.reset`. */
+  withinReset<T>(reset: () => Promise<T>): Promise<T> {
+    return this.attempt.run({}, reset);
+  }
+
   /** Dipanggil sebelum hash dan pencabutan session; error di sini mengembalikan tautannya. */
   override validateNewPassword(account: PasswordResetAccount, password: string): void {
+    const attempt = this.attempt.getStore();
+    if (attempt) {
+      attempt.expectedHash = account.passwordHash;
+    }
     const violation = passwordPolicyViolation(password, account.email);
     if (violation) {
       throw new ApiException('VALIDATION_ERROR', 'Request validation failed', {
@@ -72,8 +94,14 @@ export class PasswordResetLinks extends PasswordResetHandler {
     return hashPassword(password);
   }
 
-  updatePassword(userId: string, passwordHash: string): Promise<void> {
-    return this.repository.setPasswordFromReset(userId, passwordHash, new Date());
+  async updatePassword(userId: string, passwordHash: string): Promise<void> {
+    const expectedHash = this.attempt.getStore()?.expectedHash;
+    if (
+      !expectedHash ||
+      !(await this.repository.setPasswordFromReset(userId, expectedHash, passwordHash, new Date()))
+    ) {
+      throw invalidResetToken();
+    }
   }
 }
 

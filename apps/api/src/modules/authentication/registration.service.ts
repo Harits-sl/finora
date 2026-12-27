@@ -1,5 +1,5 @@
 import { EmailVerificationService } from '@nestjs/authentication';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { EmailService } from '../../common/email/email.service.js';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { AuthenticationRepository, EmailTakenError } from './authentication.repository.js';
@@ -16,6 +16,8 @@ export interface RegisterInput {
 /** Registrasi dan verifikasi email (DEC-035, DEC-049, DEC-055). */
 @Injectable()
 export class RegistrationService {
+  private readonly logger = new Logger(RegistrationService.name);
+
   constructor(
     private readonly repository: AuthenticationRepository,
     private readonly email: EmailService,
@@ -77,15 +79,20 @@ export class RegistrationService {
 
   /**
    * Kirim ulang verifikasi hanya untuk akun yang ada dan belum terverifikasi; selain itu tidak
-   * melakukan apa pun, dengan respons yang sama bagi klien (DEC-035). Pengiriman email tidak
-   * ditunggu agar lama respons tidak mengungkap apakah email terdaftar.
+   * melakukan apa pun, dengan respons yang sama bagi klien (DEC-035). Pembuatan token dan
+   * pengiriman email tidak ditunggu agar lama respons tidak mengungkap apakah email terdaftar.
    */
   async resendVerification(email: string): Promise<void> {
     const user = await this.repository.findUserByEmail(email);
     if (!user || user.emailVerifiedAt) {
       return;
     }
-    await this.verification.send({ id: user.id, email: user.email });
+    void this.verification.send({ id: user.id, email: user.email }).catch((error: unknown) => {
+      this.logger.error(
+        'Could not resend the verification link',
+        error instanceof Error ? error.stack : error,
+      );
+    });
   }
 
   private async notifyAccountExists(email: string, displayName: string): Promise<void> {

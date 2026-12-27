@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { FormAlert, ResendVerificationButton, SubmitButton, TextField } from './components';
 import { MESSAGES, formErrorsFromApi, type FormErrors } from './messages';
-import { compactErrors, formText } from './validation';
+import { compactErrors, formText, validateEmail } from './validation';
 
 /** Tujuan setelah login; area login dibuat di tahap 2.11 (DEC-052). */
 export const AFTER_LOGIN_PATH = '/';
@@ -42,7 +42,8 @@ export function LoginForm({ notice }: { notice?: string }) {
     } catch (error) {
       setPending(false);
       if (error instanceof ApiError && error.code === 'UNAUTHENTICATED') {
-        setFailedEmail(email);
+        // Login tidak memeriksa bentuk email, sedangkan kirim ulang memeriksanya.
+        if (!validateEmail(email)) setFailedEmail(email);
         setErrors({ form: MESSAGES.invalidCredentials, fields: {} });
       } else {
         setErrors(formErrorsFromApi(error, ['email', 'password']));

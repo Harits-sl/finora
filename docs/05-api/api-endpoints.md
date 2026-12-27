@@ -81,7 +81,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 ### POST `/api/v1/auth/email-verification/resend`
 
 - **Request:** `email`. **Response:** `204` tanpa mengungkap apakah email terdaftar. **Error:** `400`, `429` (3 per jam per email dan 10 per jam per IP). Token verifikasi lama dinonaktifkan saat token baru dibuat (DEC-035).
-- **Implementasi:** hanya akun yang ada dan belum terverifikasi yang dikirimi email; selain itu tidak melakukan apa pun. Token verifikasi lama dihapus saat token baru dibuat (DEC-055). Email dikirim setelah commit tanpa ditunggu, agar lama respons tidak mengungkap apakah email terdaftar.
+- **Implementasi:** hanya akun yang ada dan belum terverifikasi yang dikirimi email; selain itu tidak melakukan apa pun. Token verifikasi lama dihapus saat token baru dibuat (DEC-055). Token dibuat dan email dikirim tanpa ditunggu, agar lama respons tidak mengungkap apakah email terdaftar.
 
 ### POST `/api/v1/auth/login`
 
@@ -109,7 +109,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 - Semua endpoint, termasuk yang publik: header `Origin` harus sama persis dengan `WEB_ORIGIN` (IB-08).
 - Endpoint yang wajib session: header `X-CSRF-Token` harus sama dengan HMAC-SHA256 dari ID session aktif. Nilainya diambil frontend dari cookie `finora_csrf` (tanpa `HttpOnly`) yang diset saat login, bermasa berlaku sama dengan cookie session, dan dihapus saat logout (IB-07, IB-09). Cookie saja tanpa header tidak cukup.
 - Endpoint publik yang membawa session (logout) cukup dilindungi pemeriksaan `Origin`.
-- Session diperiksa lebih dulu: request non-publik tanpa session → `401`; gagal CSRF → `403 CSRF_INVALID`.
+- `Origin` diperiksa paling awal, lalu session: request non-publik tanpa session → `401`; gagal CSRF → `403 CSRF_INVALID`.
 
 ### Rate limiting
 
@@ -117,7 +117,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 - Melebihi batas → `429 RATE_LIMITED` dengan header `Retry-After` (detik). Request yang melebihi batas diblokir selama satu jendela penuh (15 menit atau 1 jam), dihitung sejak batas terlampaui.
 - Dihitung sebelum validasi body, sehingga request yang tidak valid ikut terhitung. Email dinormalisasi (trim, huruf kecil) sebelum dihitung. IPv6 dihitung per prefix /64.
 - IP klien diambil dari `trust proxy` (IB-15): tanpa `TRUST_PROXY`, header `X-Forwarded-For` diabaikan dan tidak dapat dipakai untuk melewati batas.
-- Urutan pemeriksaan: session, rate limit, lalu CSRF. Request tanpa session ke endpoint yang wajib session langsung `401` tanpa dihitung.
+- Urutan pemeriksaan: `Origin`, session, CSRF, lalu rate limit (DEC-055). Request yang ditolak oleh pemeriksaan sebelumnya (`403` atau `401`) tidak dihitung.
 - Hitungan disimpan di memori proses API (IB-13): direset saat restart, dan harus dipindah ke penyimpanan bersama bila API dijalankan lebih dari satu instance.
 
 ### POST `/api/v1/auth/password/forgot`
@@ -128,7 +128,7 @@ Tidak ada `DELETE` untuk transaksi maupun transfer (DEC-012). Endpoint Budgets, 
 ### POST `/api/v1/auth/password/reset`
 
 - **Request:** `token`, `newPassword`.
-- **Perilaku:** mengganti password dan mencabut **seluruh** session aktif pengguna secara atomik. Bila email belum terverifikasi, `email_verified_at` ikut diisi (DEC-035).
+- **Perilaku:** mengganti password dan mencabut **seluruh** session aktif pengguna dalam satu transaction. Bila email belum terverifikasi, `email_verified_at` ikut diisi (DEC-035). Session sudah dicabut sebelum password disimpan, sehingga kegagalan penyimpanan menyisakan password lama tanpa session, dan tautannya dapat dicoba lagi (DEC-055).
 - **Response:** `204`. **Error:** `400`. Tanpa batas rate limit khusus (IB-14 tidak menetapkannya): token 256 bit tidak dapat ditebak, dan Argon2 hanya dijalankan setelah token terbukti valid.
 - **Implementasi:** token tidak valid, sudah dipakai, atau kedaluwarsa → `400` dengan `errors.token` generik. Password baru yang melanggar kebijakan → `400` dengan `errors.newPassword`, dan token **tidak** terpakai sehingga pengguna dapat mencoba lagi. Reset bersamaan dengan token yang sama hanya berhasil sekali.
 

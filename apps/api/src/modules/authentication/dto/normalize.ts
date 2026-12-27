@@ -4,9 +4,13 @@ import { buildMessage, ValidateBy } from 'class-validator';
 
 // Nilai non-string dibiarkan apa adanya agar ditolak oleh validator tipe, bukan diubah diam-diam.
 
-/** Email disimpan sebagai `lower(btrim(email))` (CHECK `users_email_normalized_check`). */
+/**
+ * Email disimpan sebagai `lower(btrim(email))` (CHECK `users_email_normalized_check`) dalam bentuk
+ * Unicode NFC, karena `@nestjs/authentication` mencari akun dengan bentuk itu.
+ */
 export function normalizeEmailValue(value: string): string {
-  return value.trim().toLowerCase();
+  // NFC diulang setelah huruf kecil: hasilnya harus tetap sama bila dinormalisasi lagi.
+  return value.trim().normalize('NFC').toLowerCase().normalize('NFC');
 }
 
 export function normalizeEmail({ value }: TransformFnParams): unknown {

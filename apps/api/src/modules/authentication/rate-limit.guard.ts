@@ -8,8 +8,9 @@ import { AUTHENTICATED_RATE_LIMIT, RATE_LIMIT_RULES, type RateLimitRule } from '
 import type { AuthenticatedRequest } from './session-auth.js';
 
 /**
- * Rate limit in-memory (IB-13) memakai penyimpanan `@nestjs/throttler`. Dijalankan setelah
- * `SessionGuard` agar batas per pengguna dapat memakai `request.user`.
+ * Rate limit in-memory (IB-13) memakai penyimpanan `@nestjs/throttler`. Guard terakhir: setelah
+ * pemeriksaan `Origin`, session, dan CSRF (DEC-055), agar batas per pengguna dapat memakai
+ * `request.user` dan request yang ditolak tidak menghabiskan kuota.
  *
  * Tidak memakai `ThrottlerGuard` bawaan: guard itu menerapkan setiap throttler global ke semua
  * endpoint, sedangkan FINORA membutuhkan aturan per endpoint dengan kunci email, IP, atau

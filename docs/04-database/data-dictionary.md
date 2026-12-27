@@ -41,7 +41,7 @@ Konvensi tipe:
 | Kolom | Tipe | Wajib | Keterangan |
 |---|---|---|---|
 | `id` | uuid | ya | PK |
-| `email` | string | ya | Unik. Backend menormalisasi (`trim` + huruf kecil) sebelum menyimpan dan mencari; CHECK `email = lower(btrim(email))` (DEC-046) |
+| `email` | string | ya | Unik. Backend menormalisasi (`trim`, Unicode NFC, huruf kecil) sebelum menyimpan dan mencari (DEC-055); CHECK `email = lower(btrim(email))` (DEC-046) |
 | `display_name` | string | ya | Nama tampilan |
 | `password_hash` | string | ya | Argon2id; tidak pernah dikembalikan ke klien |
 | `email_verified_at` | timestamptz | tidak | Kosong bila belum terverifikasi; login ditolak selama kosong. Diisi oleh konfirmasi verifikasi atau penyelesaian password reset (DEC-035) |

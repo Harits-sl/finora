@@ -144,6 +144,17 @@ describe('Login', () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
+  it('login gagal dengan email tidak lengkap tidak menawarkan kirim ulang', async () => {
+    fetchMock.mockResolvedValue(problem(401, 'UNAUTHENTICATED'));
+    render(<LoginForm />);
+    type('Email', 'budi@gmail');
+    type('Password', 'rahasia-panjang-sekali');
+    submit('Masuk');
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Email atau password salah.');
+    expect(screen.queryByText(/Email harus diverifikasi/)).toBeNull();
+  });
+
   it('rate limit menampilkan sisa waktu dari Retry-After', async () => {
     fetchMock.mockResolvedValue(problem(429, 'RATE_LIMITED', {}, { 'Retry-After': '540' }));
     render(<LoginForm />);

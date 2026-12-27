@@ -1089,6 +1089,8 @@ Per 25 Desember 2026 (Phase 1 dan backend Phase 2 selesai): DEC-009, DEC-019, DE
   | Tabel `auth_tokens` | Ditambah `email` dan `fingerprint`, `used_at` dihapus. Token yang dipakai atau digantikan token baru langsung dihapus. Migration membuang token yang ada |
   | Tabel `sessions` | Tidak berubah. ID session di library (SHA-256 token) disimpan di `token_hash`; API tetap memakai UUID v7 |
   | Perbaikan temuan | Login membaca ulang hash password dengan lock setelah membuat session; ganti password mengunci baris user dan memeriksa ulang; login mencabut session lama browser yang sama; urutan guard: `Origin`, session, CSRF, rate limit |
+  | Email | Disimpan dan dicari dalam bentuk Unicode NFC, sama dengan library; migration menormalisasi data lama |
+  | Reset bersamaan | Password baru hanya disimpan bila hash lama masih sama dengan yang diperiksa tautan |
 
 - **Alternatif:** memperbaiki kode sendiri tanpa library (rekomendasi awal; ditolak pengguna karena setiap celah harus ditutup sendiri); Better Auth (membawa tabel, endpoint, dan konvensi sendiri, integrasi NestJS dari komunitas).
 - **Konsekuensi:**

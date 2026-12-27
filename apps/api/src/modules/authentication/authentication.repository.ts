@@ -74,11 +74,23 @@ export class AuthenticationRepository {
   /**
    * Menyimpan password hasil reset dalam satu transaction: mengganti hash, mengisi
    * `email_verified_at` bila kosong, dan mencabut seluruh session (DEC-035, DEC-055). Baris user
-   * diubah lebih dulu, sehingga login bersamaan yang membacanya menunggu commit.
+   * diubah lebih dulu, sehingga login bersamaan yang membacanya menunggu commit. Mengembalikan
+   * `false` tanpa mengubah apa pun bila hash lama sudah bukan `expectedHash`.
    */
-  async setPasswordFromReset(userId: string, passwordHash: string, now: Date): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      await tx.user.update({ where: { id: userId }, data: { passwordHash } });
+  setPasswordFromReset(
+    userId: string,
+    expectedHash: string,
+    passwordHash: string,
+    now: Date,
+  ): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.user.updateMany({
+        where: { id: userId, passwordHash: expectedHash },
+        data: { passwordHash },
+      });
+      if (count === 0) {
+        return false;
+      }
       await tx.user.updateMany({
         where: { id: userId, emailVerifiedAt: null },
         data: { emailVerifiedAt: now },
@@ -87,6 +99,7 @@ export class AuthenticationRepository {
         where: { userId, revokedAt: null },
         data: { revokedAt: now },
       });
+      return true;
     });
   }
 

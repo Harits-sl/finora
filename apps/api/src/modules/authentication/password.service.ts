@@ -2,6 +2,7 @@ import { PasswordResetService } from '@nestjs/authentication';
 import { Injectable } from '@nestjs/common';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { AuthenticationRepository } from './authentication.repository.js';
+import { PasswordResetLinks } from './email-link.handlers.js';
 import { hashPassword, passwordPolicyViolation, verifyPassword } from './password.js';
 import type { AuthContext } from './session-auth.js';
 
@@ -15,6 +16,7 @@ export class PasswordService {
   constructor(
     private readonly repository: AuthenticationRepository,
     private readonly resets: PasswordResetService,
+    private readonly links: PasswordResetLinks,
   ) {}
 
   /**
@@ -30,7 +32,7 @@ export class PasswordService {
    * sehingga pengguna dapat mencoba lagi (`PasswordResetLinks`).
    */
   async resetPassword(token: string, newPassword: string): Promise<void> {
-    if (!(await this.resets.reset(token, newPassword))) {
+    if (!(await this.links.withinReset(() => this.resets.reset(token, newPassword)))) {
       throw fieldError('token', 'Token is invalid or expired');
     }
   }

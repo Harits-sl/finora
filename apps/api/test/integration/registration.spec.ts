@@ -313,6 +313,8 @@ describe('POST /auth/email-verification/resend', () => {
     await waitForEmail(email);
 
     await Promise.all([resend(email), resend(email), resend(email)]);
+    // Token dan email dibuat setelah respons.
+    await expect.poll(() => countEmails(email)).toBe(4);
 
     const user = await prisma.user.findUniqueOrThrow({ where: { email } });
     expect(
